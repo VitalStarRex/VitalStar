@@ -285,8 +285,10 @@ for(let i=-5;i<=5;i++)for(let j=-5;j<=5;j++){const skip=sr()>dens;if((!i&&!j)||s
 const mt=new T.MeshStandardMaterial(Object.assign({color:new T.Color().setHSL(L.h[0]+sr()*(L.h[1]-L.h[0]),L.s,L.l[0]+sr()*(L.l[1]-L.l[0])),metalness:.5,roughness:.5},t?{emissive:0xffffff,emissiveMap:t,map:t,emissiveIntensity:.9}:{}));
 const b=new T.Mesh(new T.BoxGeometry(14,h,14),mt);b.position.set(i*24,h/2,j*24);b.castShadow=b.receiveShadow=true;cityG.add(b);bmap.set(i+','+j,1);
 const c=new T.Mesh(new T.BoxGeometry(14.4,.5,14.4),neon[(i+j+11)%3]);c.position.set(i*24,h+.2,j*24);cityG.add(c)}
-const wm=new T.MeshStandardMaterial({color:0x10304a,emissive:L.wall,metalness:.6,roughness:.4});
-for(const[w,d,x,z]of[[290,2,0,138],[290,2,0,-138],[2,290,138,0],[2,290,-138,0]]){const m=new T.Mesh(new T.BoxGeometry(w,16,d),wm);m.position.set(x,8,z);cityG.add(m)}}
+const wm=new T.MeshStandardMaterial({color:0x10304a,emissive:L.wall,transparent:true,opacity:.04,depthWrite:false});
+for(const[w,d,x,z]of[[290,2,0,138],[290,2,0,-138],[2,290,138,0],[2,290,-138,0]]){const m=new T.Mesh(new T.BoxGeometry(w,16,d),wm);m.position.set(x,8,z);cityG.add(m)}
+const ln=new T.MeshBasicMaterial({color:L.cap[0]});
+for(const[w,d,x,z]of[[258,.6,0,128],[258,.6,0,-128],[.6,258,128,0],[.6,258,-128,0]]){const m=new T.Mesh(new T.BoxGeometry(w,.15,d),ln);m.position.set(x,.1,z);cityG.add(m)}}
 function coll(p,r){const i=Math.round(p.x/24),j=Math.round(p.z/24);if(!bmap.has(i+','+j))return;const dx=p.x-i*24,dz=p.z-j*24,l=7+r;if(Math.abs(dx)<l&&Math.abs(dz)<l){if(l-Math.abs(dx)<l-Math.abs(dz))p.x=i*24+(dx<0?-l:l);else p.z=j*24+(dz<0?-l:l)}}
 function hitB(p){const i=Math.round(p.x/24),j=Math.round(p.z/24);return bmap.has(i+','+j)&&Math.abs(p.x-i*24)<7&&Math.abs(p.z-j*24)<7}
 /* ================= mech model ================= */
@@ -478,7 +480,7 @@ if(S.run&&S.e.length===0){if(S.wave>=S.maxW)endCampaign(true);else{nextWave();p.
 function endCampaign(win){if(!S||!S.run)return;S.run=0;phase='ending';const rid=runId;
 if(win){sfx('win');slow=2;for(let i=0;i<12;i++)setTimeout(()=>{if(rid!==runId||!me)return;const q=me.o.position;burst(q.x+R(-8,8),R(6,14),q.z+R(-8,8),[0x22ffff,0xff44aa,0xffee66,0x44ff88][i%4],30,16);fx(q.x+R(-8,8),R(6,12),q.z+R(-8,8),0xffffff,5,.5)},i*250)}
 setTimeout(()=>{if(rid===runId)campEnd(win)},win?3500:1300)}
-function campEnd(win){phase='over';const reward=Math.floor(S.k/2),sc=S.sc,wv=S.wave,kl=S.k;
+function campEnd(win){phase='over';const reward=Math.floor(S.k/2)+(win?[10,20,40][ST.diff]:0),sc=S.sc,wv=S.wave,kl=S.k;
 if(recordOnce('camp-'+Date.now())){STATS.played++;STATS.kills+=kl;if(win)STATS.wins++;else STATS.losses++;if(sc>STATS.best)STATS.best=sc;xp+=10*kl+(win?50:10);ls.set('vsMechXP',xp);pushProfile();addCoins(reward);saveStats();missionTick(kl,win);submitBest(sc)}
 endScreen(win?'CITY LIBERATED!':'MECH DESTROYED','MISSION OVER',['Score '+sc,'Wave '+wv+' of 4','Hostiles destroyed '+kl,'Best score '+STATS.best],reward?'+'+reward+(reward>1?' coins':' coin')+' ('+kl+' kills)':'No coins this time ('+kl+' kills)')}
 /* ================= online arena ================= */
@@ -567,6 +569,7 @@ sendT-=dt;if(ref&&me&&phase!=='over'&&sendT<=0){sendT=.05;const p=me.o.position,
 function finishOnline(){if(phase==='over'||!me)return;phase='over';const arr=[me].concat(Object.values(RP)).sort((a,b)=>(b.kills-a.kills)||(a.deaths-b.deaths)),top=arr[0].kills,tied=arr.filter(p=>p.kills===top).length>1,mine=me.kills===top,res0=mine?(tied?'draw':'win'):'loss',tdm=isTdm(),ts=[0,0];arr.forEach(p=>{ts[p.team|0]+=p.kills});const res=tdm?(ts[0]===ts[1]?'draw':(ts[me.team|0]>ts[1-(me.team|0)]?'win':'loss')):res0,bg=Object.values(RP).some(q=>q.bot);
 const reward=Math.floor(me.kills/2),rid='on-'+(ref?ref.key:'')+'-'+startT+'-'+myId;let rtxt=bg?'Practice match with bots: no coins or stats':'';
 if(!bg&&recordOnce(rid)){STATS.played++;STATS.kills+=me.kills;if(res==='win'){STATS.wins++;STATS.ow++}else if(res==='loss')STATS.losses++;else STATS.draws++;xp+=10*me.kills+(res==='win'?50:res==='draw'?20:10);ls.set('vsMechXP',xp);pushProfile();addCoins(reward);saveStats();missionTick(me.kills,res==='win');rtxt=reward?'+'+reward+(reward>1?' coins':' coin')+' ('+me.kills+' kills)':'No coins this time ('+me.kills+' kills)';submitLeader(res,me.kills).catch(()=>{})}
+if(bg&&recordOnce(rid)){const bc=res==='win'?3:res==='draw'?1:0;if(bc){addCoins(bc);rtxt='+'+bc+' coins (bot match)'}}
 if(ref)ref.child('status').transaction(c=>c==='live'?'finished':undefined).catch(()=>{});
 endScreen(res==='win'?'VICTORY':res==='draw'?'DRAW':'DEFEATED','MATCH OVER',(tdm?['Blue '+ts[0]+' – '+ts[1]+' Red']:[]).concat(arr.map((p,i)=>(i+1)+'. '+p.name+' — '+p.kills+' kills'+(tdm?(p.team?' (Red)':' (Blue)'):''))),rtxt)}
 async function exitRoom(rm){const botIds=(amHost()&&R_&&R_.players)?Object.keys(R_.players).filter(i=>R_.players[i].bot):[];unsubs.forEach(f=>f());unsubs=[];clearRun();resetChat();const r=ref;ref=null;R_=null;phase='idle';mode='home';paused=false;hide('pauseOv');hideGameUI();hide('end');makeShow();show('menu');showCard('home');setWake(false);
