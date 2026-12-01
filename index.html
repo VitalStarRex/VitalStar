@@ -12,11 +12,16 @@ html{scroll-behavior:smooth}
 body{font-family:Arial,Helvetica,sans-serif;color:#fff;background:radial-gradient(circle at 15% 10%,rgba(100,0,255,.18),transparent 28%),radial-gradient(circle at 85% 35%,rgba(0,140,255,.10),transparent 30%),radial-gradient(circle at 50% 75%,rgba(255,0,190,.08),transparent 30%),#030313;min-height:100vh;overflow-x:hidden}
 body::before{content:"";position:fixed;inset:0;pointer-events:none;background-image:radial-gradient(circle,#fff 1px,transparent 1.5px),radial-gradient(circle,#00eaff 1px,transparent 1.5px),radial-gradient(circle,#ff35d5 1px,transparent 1.5px);background-size:190px 190px,260px 260px,330px 330px;background-position:20px 30px,80px 100px,150px 40px;opacity:.3;z-index:0}
 .container{width:88%;max-width:900px;margin:auto;position:relative;z-index:2}
-.hero{text-align:center;padding:45px 10px 30px}
+.hero{text-align:center;padding:30px 10px 30px}
 .hero p{font-size:20px;line-height:1.55;font-weight:500}
 .pink{color:#ff38d5;text-shadow:0 0 12px rgba(255,56,213,.6)}
 .blue{color:#00ddff;text-shadow:0 0 12px rgba(0,221,255,.6)}
 .yellow{color:#ffd000;text-shadow:0 0 12px rgba(255,208,0,.6)}
+
+/* TOP INSTALL BUTTON */
+.top-install{text-align:center;padding:24px 0 0}
+.top-install.hidden{display:none}
+.install-help{display:none;max-width:420px;margin:14px auto 0;font-size:13px;line-height:1.5;color:#00ddff}
 
 .cta{width:100%;min-height:285px;margin:20px 0 45px;padding:32px 25px;border-radius:25px;text-align:center;position:relative;overflow:hidden;border:2px solid transparent;background:linear-gradient(#08051e,#08051e) padding-box,linear-gradient(100deg,#ff27c7,#ff32e0,#ffd000) border-box;box-shadow:0 0 25px rgba(255,30,210,.25),0 0 45px rgba(255,180,0,.08),inset 0 0 45px rgba(150,0,255,.09)}
 .cta::before{content:"✦";position:absolute;left:65px;top:65px;font-size:48px;color:#ffd000;text-shadow:0 0 18px #ffbb00}
@@ -70,20 +75,6 @@ footer{border-top:1px solid rgba(255,205,0,.75);padding:25px 0;position:relative
 .copyright{font-size:15px;color:#eeeef5}
 .copyright strong{color:#ffd000}
 
-/* INSTALL POPUP */
-.install-overlay{position:fixed;inset:0;z-index:999;display:none;align-items:center;justify-content:center;padding:20px;background:rgba(3,3,19,.8);backdrop-filter:blur(6px)}
-.install-overlay.show{display:flex}
-.install-card{width:100%;max-width:380px;padding:32px 24px 26px;border-radius:25px;text-align:center;border:2px solid transparent;background:linear-gradient(#08051e,#08051e) padding-box,linear-gradient(100deg,#ff27c7,#00eaff,#ffd000) border-box;box-shadow:0 0 35px rgba(255,30,210,.3);animation:popIn .4s ease}
-@keyframes popIn{from{transform:scale(.85);opacity:0}to{transform:scale(1);opacity:1}}
-.install-star{font-size:46px;color:#ffd000;text-shadow:0 0 18px #ffbb00}
-.install-card h2{font-size:26px;margin:8px 0 10px}
-.install-card p{font-size:15px;line-height:1.6;color:#f4f4f7}
-.install-buttons{display:flex;gap:12px;margin-top:22px}
-.install-buttons .btn{flex:1;text-align:center;text-decoration:none;padding:12px 10px;font-size:15px;font-family:inherit}
-.install-buttons .join{border:none;background:linear-gradient(90deg,#ff416c,#ff21b8,#773cff)}
-.install-buttons button{cursor:pointer}
-.install-help{display:none;margin-top:14px;font-size:13px;line-height:1.5;color:#00ddff}
-
 /* BLINKING INSTALL APP BUTTON */
 .install-prompt-btn{position:relative;animation:installBlink 1.15s ease-in-out infinite;will-change:transform,filter;outline:none}
 .install-prompt-btn::after{content:"";position:absolute;inset:-5px;border:2px solid rgba(255,208,0,.8);border-radius:35px;pointer-events:none;animation:installRing 1.15s ease-out infinite}
@@ -102,7 +93,8 @@ footer{border-top:1px solid rgba(255,205,0,.75);padding:25px 0;position:relative
 
 @media(max-width:600px){
 .container{width:91%;max-width:390px}
-.hero{padding:28px 5px 25px}
+.top-install{padding-top:18px}
+.hero{padding:22px 5px 25px}
 .hero p{font-size:17px;line-height:1.5}
 .cta{min-height:230px;margin:8px 0 30px;padding:24px 14px;border-radius:20px}
 .cta h1{font-size:31px;margin-bottom:8px}
@@ -124,10 +116,6 @@ footer{padding:20px 0}
 .footer-inner{width:91%;flex-direction:column;text-align:center;gap:9px}
 .logo{font-size:29px}
 .copyright{font-size:12px;line-height:1.4}
-.install-card{padding:28px 18px 22px}
-.install-card h2{font-size:23px}
-.install-buttons{gap:9px}
-.install-buttons .btn{font-size:14px}
 }
 
 @media(max-width:380px){
@@ -140,8 +128,6 @@ footer{padding:20px 0}
 .features{gap:10px}
 .feature{height:150px;min-height:150px}
 .feature p{font-size:10.5px}
-.install-buttons{gap:7px}
-.install-buttons .btn{padding:11px 6px;font-size:12px}
 }
 </style>
 </head>
@@ -149,6 +135,12 @@ footer{padding:20px 0}
 <body>
 
 <main class="container">
+
+<!-- TOP INSTALL BUTTON -->
+<div class="top-install" id="topInstall">
+<a class="btn join install-prompt-btn" id="installNow" href="https://github.com/VitalStarRex/VitalStar/releases/download/v2.0.0/base.apk" download="Vitalstar.apk">⬇ Install App</a>
+<div class="install-help" id="installHelp" aria-live="polite"></div>
+</div>
 
 <section class="hero">
 <p>A colorful world where everyone can <span class="pink">connect</span>, <span class="blue">share</span> and <span class="yellow">shine.</span></p>
@@ -184,22 +176,6 @@ footer{padding:20px 0}
 </section>
 
 </main>
-
-<!-- INSTALL POPUP -->
-<div class="install-overlay" id="installPopup" role="dialog" aria-modal="true" aria-labelledby="installTitle">
-<div class="install-card">
-<div class="install-star">✦</div>
-<h2 id="installTitle">Get the <span class="yellow">VitalStar</span> App</h2>
-<p>Install VitalStar on your phone and enjoy <span class="pink">uninterrupted fun</span>. Faster, smoother, and always one tap away. ✨</p>
-
-<div class="install-buttons">
-<button type="button" class="btn login" id="installLater">App Installed</button>
-<a class="btn join install-prompt-btn" id="installNow" href="https://github.com/VitalStarRex/VitalStar/releases/download/v1.0.0/Vitalstar.apk" download="Vitalstar.apk">⬇ Install App</a>
-</div>
-
-<div class="install-help" id="installHelp" aria-live="polite"></div>
-</div>
-</div>
 
 <footer>
 <div class="footer-inner">
@@ -330,19 +306,15 @@ onAuthStateChanged(auth, async (user) => {
 });
 </script>
 
-<!-- INSTALL POPUP AND 24-HOUR DISMISSAL -->
+<!-- INSTALL BUTTON -->
 <script>
 (() => {
-    const popup = document.getElementById("installPopup");
+    const topInstall = document.getElementById("topInstall");
     const installNow = document.getElementById("installNow");
-    const installLater = document.getElementById("installLater");
     const installHelp = document.getElementById("installHelp");
 
     const apkUrl =
-        "https://github.com/VitalStarRex/VitalStar/releases/download/v1.0.0/Vitalstar.apk";
-
-    const DISMISS_KEY = "vitalstar_install_popup_dismissed";
-    const ONE_DAY = 24 * 60 * 60 * 1000;
+        "https://github.com/VitalStarRex/VitalStar/releases/download/v2.0.0/base.apk";
 
     const isStandalone =
         window.matchMedia("(display-mode: standalone)").matches ||
@@ -351,62 +323,14 @@ onAuthStateChanged(auth, async (user) => {
     const isAndroid = /android/i.test(navigator.userAgent);
     const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
 
+    // Hide the button when the app is already running installed.
+    if (isStandalone) {
+        topInstall.classList.add("hidden");
+        return;
+    }
+
     installNow.href = apkUrl;
     installNow.setAttribute("download", "Vitalstar.apk");
-
-    function dismissedForOneDay() {
-        try {
-            const dismissedAt = Number(localStorage.getItem(DISMISS_KEY));
-
-            if (!dismissedAt) return false;
-
-            if (Date.now() - dismissedAt < ONE_DAY) {
-                return true;
-            }
-
-            localStorage.removeItem(DISMISS_KEY);
-            return false;
-        } catch (error) {
-            console.warn("Unable to read popup preference:", error);
-            return false;
-        }
-    }
-
-    function closePopupForOneDay() {
-        try {
-            localStorage.setItem(DISMISS_KEY, String(Date.now()));
-        } catch (error) {
-            console.warn("Unable to save popup preference:", error);
-        }
-
-        popup.classList.remove("show");
-    }
-
-    // Show after two seconds unless dismissed within the last 24 hours.
-    if (!isStandalone && !dismissedForOneDay()) {
-        window.setTimeout(() => {
-            if (!dismissedForOneDay()) {
-                popup.classList.add("show");
-            }
-        }, 2000);
-    }
-
-    // App Installed: dismiss for 24 hours.
-    installLater.addEventListener("click", closePopupForOneDay);
-
-    // Clicking outside also dismisses for 24 hours.
-    popup.addEventListener("click", (event) => {
-        if (event.target === popup) {
-            closePopupForOneDay();
-        }
-    });
-
-    // Escape also dismisses for 24 hours.
-    document.addEventListener("keydown", (event) => {
-        if (event.key === "Escape" && popup.classList.contains("show")) {
-            closePopupForOneDay();
-        }
-    });
 
     installNow.addEventListener("click", (event) => {
         if (isIOS) {
