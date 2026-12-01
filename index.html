@@ -12,14 +12,14 @@ html{scroll-behavior:smooth}
 body{font-family:Arial,Helvetica,sans-serif;color:#fff;background:radial-gradient(circle at 15% 10%,rgba(100,0,255,.18),transparent 28%),radial-gradient(circle at 85% 35%,rgba(0,140,255,.10),transparent 30%),radial-gradient(circle at 50% 75%,rgba(255,0,190,.08),transparent 30%),#030313;min-height:100vh;overflow-x:hidden}
 body::before{content:"";position:fixed;inset:0;pointer-events:none;background-image:radial-gradient(circle,#fff 1px,transparent 1.5px),radial-gradient(circle,#00eaff 1px,transparent 1.5px),radial-gradient(circle,#ff35d5 1px,transparent 1.5px);background-size:190px 190px,260px 260px,330px 330px;background-position:20px 30px,80px 100px,150px 40px;opacity:.3;z-index:0}
 .container{width:88%;max-width:900px;margin:auto;position:relative;z-index:2}
-.hero{text-align:center;padding:30px 10px 30px}
+.hero{text-align:center;padding:45px 10px 30px}
 .hero p{font-size:20px;line-height:1.55;font-weight:500}
 .pink{color:#ff38d5;text-shadow:0 0 12px rgba(255,56,213,.6)}
 .blue{color:#00ddff;text-shadow:0 0 12px rgba(0,221,255,.6)}
 .yellow{color:#ffd000;text-shadow:0 0 12px rgba(255,208,0,.6)}
 
 /* TOP INSTALL BUTTON */
-.top-install{text-align:center;padding:24px 0 0}
+.top-install{text-align:center;padding:0 0 22px}
 .top-install.hidden{display:none}
 .install-help{display:none;max-width:420px;margin:14px auto 0;font-size:13px;line-height:1.5;color:#00ddff}
 
@@ -93,8 +93,8 @@ footer{border-top:1px solid rgba(255,205,0,.75);padding:25px 0;position:relative
 
 @media(max-width:600px){
 .container{width:91%;max-width:390px}
-.top-install{padding-top:18px}
-.hero{padding:22px 5px 25px}
+.top-install{padding:0 0 16px}
+.hero{padding:28px 5px 25px}
 .hero p{font-size:17px;line-height:1.5}
 .cta{min-height:230px;margin:8px 0 30px;padding:24px 14px;border-radius:20px}
 .cta h1{font-size:31px;margin-bottom:8px}
@@ -136,17 +136,18 @@ footer{padding:20px 0}
 
 <main class="container">
 
-<!-- TOP INSTALL BUTTON -->
-<div class="top-install" id="topInstall">
-<a class="btn join install-prompt-btn" id="installNow" href="https://github.com/VitalStarRex/VitalStar/releases/download/v2.0.0/base.apk" download="Vitalstar.apk">⬇ Install App</a>
-<div class="install-help" id="installHelp" aria-live="polite"></div>
-</div>
-
 <section class="hero">
 <p>A colorful world where everyone can <span class="pink">connect</span>, <span class="blue">share</span> and <span class="yellow">shine.</span></p>
 </section>
 
 <section class="cta">
+
+<!-- INSTALL BUTTON (inside the box, before the heading) -->
+<div class="top-install" id="topInstall">
+<a class="btn join install-prompt-btn" id="installNow" href="https://github.com/VitalStarRex/VitalStar/releases/download/v2.0.0/base.apk" download="Vitalstar.apk">⬇ Install Vitalstar App</a>
+<div class="install-help" id="installHelp" aria-live="polite"></div>
+</div>
+
 <h1>Ready to <span class="yellow">Shine?</span></h1>
 <p id="welcomeText">Join VitalStar and become part of a colorful community where people connect, share and shine.</p>
 
