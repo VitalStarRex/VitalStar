@@ -486,7 +486,7 @@ if(S.run&&S.e.length===0){if(S.wave>=S.maxW)endCampaign(true);else{nextWave();p.
 function endCampaign(win){if(!S||!S.run)return;S.run=0;phase='ending';const rid=runId;
 if(win){sfx('win');slow=2;for(let i=0;i<12;i++)setTimeout(()=>{if(rid!==runId||!me)return;const q=me.o.position;burst(q.x+R(-8,8),R(6,14),q.z+R(-8,8),[0x22ffff,0xff44aa,0xffee66,0x44ff88][i%4],30,16);fx(q.x+R(-8,8),R(6,12),q.z+R(-8,8),0xffffff,5,.5)},i*250)}
 setTimeout(()=>{if(rid===runId)campEnd(win)},win?3500:1300)}
-function campEnd(win){phase='over';const reward=Math.floor(S.k/2)+(win?[10,20,40][ST.diff]:0),sc=S.sc,wv=S.wave,kl=S.k;
+function campEnd(win){phase='over';const reward=win?1:0,sc=S.sc,wv=S.wave,kl=S.k;
 if(recordOnce('camp-'+Date.now())){STATS.played++;STATS.kills+=kl;if(win)STATS.wins++;else STATS.losses++;if(sc>STATS.best)STATS.best=sc;xp+=10*kl+(win?50:10);ls.set('vsMechXP',xp);pushProfile();addCoins(reward);saveStats();missionTick(kl,win);submitBest(sc)}
 endScreen(win?'CITY LIBERATED!':'MECH DESTROYED','MISSION OVER',['Score '+sc,'Wave '+wv+' of 4','Hostiles destroyed '+kl,'Best score '+STATS.best],reward?'+'+reward+(reward>1?' coins':' coin')+' ('+kl+' kills)':'No coins this time ('+kl+' kills)')}
 /* ================= online arena ================= */
@@ -647,7 +647,7 @@ $('start').onclick=()=>{const b=$('start');if(b.classList.contains('ld'))return;
 $('oSet').onclick=()=>showCard('setC');$('oShop').onclick=()=>{shopTab='arm';renderShop();showCard('shopC')};$('oSoc').onclick=()=>{renderMissions();showCard('socC')};
 document.querySelectorAll('[data-back]').forEach(b=>{b.onclick=()=>showCard('home')});
 function renderShop(msg){if(!shopLoaded){$('coinLine').replaceChildren(loadingEl('Loading your coins… (needs a connection)'));$('shopMsg').textContent='';$('shopList').replaceChildren();return}
-$('coinLine').textContent='Coins: '+SHOP.coins+'. Campaign: 1 coin per 2 kills. Online: 1 coin per 2 kills, +4 for the winner. Bot match: 1 coin for a win.';$('shopMsg').textContent=msg||'';$('tArm').setAttribute('aria-pressed',String(shopTab==='arm'));$('tCol').setAttribute('aria-pressed',String(shopTab==='col'));$('tGear').setAttribute('aria-pressed',String(shopTab==='gear'));const L=$('shopList');L.replaceChildren();
+$('coinLine').textContent='Coins: '+SHOP.coins+'. Campaign: 1 coin for a win. Online: 1 coin per 2 kills, +4 for the winner. Bot match: 1 coin for a win.';$('shopMsg').textContent=msg||'';$('tArm').setAttribute('aria-pressed',String(shopTab==='arm'));$('tCol').setAttribute('aria-pressed',String(shopTab==='col'));$('tGear').setAttribute('aria-pressed',String(shopTab==='gear'));const L=$('shopList');L.replaceChildren();
 if(shopTab==='arm'){for(let n=0;n<=10;n++){const own=n<=SHOP.arm,cur=n===SHOP.arm,next=n===SHOP.arm+1,d=document.createElement('div');d.className='shr';d.style.opacity=own||next?1:.5;const s=document.createElement('span'),t=document.createElement('b');t.textContent=TN[n]+' (Lv '+n+')';const sm=document.createElement('small');sm.textContent=(n*3)+'% less damage · extra armor parts';s.append(t,document.createElement('br'),sm);
 const b=document.createElement('button');b.className='b';b.textContent=cur?'In use':own?'Owned':'Buy '+ARMC[n];if(next)b.style.borderColor='var(--yl)';
 b.onclick=()=>{if(own)return;if(!next)return renderShop('Buy '+TN[SHOP.arm+1]+' first.');if(SHOP.coins<ARMC[n])return renderShop('Not enough coins. '+TN[n]+' costs '+ARMC[n]+'.');SHOP.coins-=ARMC[n];SHOP.arm=n;saveShop();sfx('pick');makeShow();renderShop('Upgraded to '+TN[n]+'.')};d.append(s,b);L.append(d)}}
