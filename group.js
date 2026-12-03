@@ -686,7 +686,7 @@ async function loadGroup() {
       showNotFound();
 
       showToast(
-        'This group no longer exists.',
+        'This community no longer exists.',
         'error'
       );
 
@@ -797,7 +797,7 @@ async function loadGroup() {
     showNotFound();
 
     showToast(
-      'Unable to load this group.',
+      'Unable to load this community.',
       'error'
     );
 
@@ -828,13 +828,13 @@ function renderHeader() {
 
 
   document.title =
-    `${group.name || 'Group'} · VitalStar`;
+    `${group.name || 'Community'} · VitalStar`;
 
 
   setText(
     navGroupTitle,
     group.name ||
-    'VitalStar Group'
+    'VitalStar Community'
   );
 
 
@@ -861,7 +861,7 @@ function renderHeader() {
   setText(
     groupName,
     group.name ||
-    'VitalStar Group'
+    'VitalStar Community'
   );
 
 
@@ -1121,7 +1121,7 @@ function renderJoinLeaveState() {
     'btn-join-leave';
 
   joinLeaveBtn.innerHTML =
-    '<i class="fa-solid fa-plus"></i> Join group';
+    '<i class="fa-solid fa-plus"></i> Join community';
 
 
   setDisplay(
@@ -1545,7 +1545,7 @@ function activateTab(tabName) {
   ) {
 
     showToast(
-      'Join the group to access this section.',
+      'Join the community to access this section.',
       'info'
     );
 
@@ -1559,7 +1559,7 @@ function activateTab(tabName) {
   ) {
 
     showToast(
-      'You do not have permission to manage this group.',
+      'You do not have permission to manage this community.',
       'error'
     );
 
@@ -1981,7 +1981,7 @@ function bindHeaderActions() {
       if (!canManageGroup()) {
 
         showToast(
-          'You do not have permission to edit this group.',
+          'You do not have permission to edit this community.',
           'error'
         );
 
@@ -2187,7 +2187,7 @@ async function sendGroupNotification({
 
   groupName =
     state.groupData?.name ||
-    'VitalStar Group',
+    'VitalStar Community',
 
   postId = null,
 
@@ -2511,7 +2511,7 @@ async function sendJoinRequestNotification() {
 
     const groupName =
       group.name ||
-      'your group';
+      'your community';
 
 
     // --------------------------------------------------------
@@ -2729,7 +2729,7 @@ async function joinGroup() {
     ) {
 
       showToast(
-        'You are already a member of this group.',
+        'You are already a member of this community.',
         'info'
       );
 
@@ -2834,7 +2834,7 @@ async function joinGroup() {
     );
 
     showToast(
-      'Could not join this group.',
+      'Could not join this community.',
       'error'
     );
 
@@ -2857,7 +2857,7 @@ async function cancelJoinRequest() {
 
   if (
     !window.confirm(
-      'Cancel your request to join this group?'
+      'Cancel your request to join this community?'
     )
   ) {
     return;
@@ -3102,7 +3102,7 @@ async function leaveGroup() {
     );
 
     showToast(
-      'Could not leave the group.',
+      'Could not leave the community.',
       'error'
     );
 
@@ -3138,7 +3138,7 @@ async function handleShareClick() {
 
         title:
           state.groupData?.name ||
-          'VitalStar Group',
+          'VitalStar Community',
 
         text:
           state.groupData?.description ||
@@ -3156,7 +3156,7 @@ async function handleShareClick() {
 
 
     showToast(
-      'Group link copied.',
+      'Community link copied.',
       'success'
     );
 
