@@ -376,7 +376,7 @@ onAuthStateChanged(auth, async user => {
   } catch (error) {
     logFirestoreError("Groups page initialization", error);
     clearSkeletons();
-    showToast("Could not load groups. Please refresh.", "error");
+    showToast("Could not load communities. Please refresh.", "error");
   }
 });
 
@@ -613,7 +613,7 @@ function buildTrendingCard(group, rank) {
     initialsFrom(group.name)
   );
 
-  setText(node, ".trending-card__name", group.name || "Untitled group");
+  setText(node, ".trending-card__name", group.name || "Untitled community");
   setText(node, ".trending-card__member-count", formatCount(group.memberCount));
 
   return node;
@@ -648,7 +648,7 @@ function buildGroupCard(group) {
     initialsFrom(group.name)
   );
 
-  setText(node, ".group-card__name", group.name || "Untitled group");
+  setText(node, ".group-card__name", group.name || "Untitled community");
   setText(node, ".group-card__desc", group.description || "");
   setText(node, ".group-card__member-count", formatCount(group.memberCount));
   setText(node, ".group-card__post-count", formatCount(group.postCount));
@@ -714,7 +714,7 @@ function applyJoinButtonState(button, group) {
 
   // Owner
   if (group.ownerId === state.currentUser?.uid) {
-    button.textContent = "Manage group";
+    button.textContent = "Manage community";
     button.classList.add("is-primary");
     return;
   }
@@ -757,7 +757,7 @@ function applyJoinButtonState(button, group) {
   }
 
   // Public
-  button.textContent = "Join group";
+  button.textContent = "Join community";
   button.classList.add("is-primary");
 }
 
@@ -789,7 +789,7 @@ async function handleJoinClick(group, button) {
   if (state.membershipMap.has(group.id) || state.blockedGroups.has(group.id)) return;
 
   if (group.status === "pending_payment") {
-    showToast("This premium group is not active yet.", "info");
+    showToast("This premium community is not active yet.", "info");
     return;
   }
 
@@ -868,7 +868,7 @@ async function handleJoinClick(group, button) {
     refreshJoinButtonsFor(group);
 
     if (result.already) {
-      showToast("You're already part of this group.", "info");
+      showToast("You're already part of this community.", "info");
     } else if (isPrivate) {
       showToast("Join request sent successfully.", "success");
     } else {
@@ -888,11 +888,11 @@ async function handleJoinClick(group, button) {
     if (error?.message === "blocked") {
       state.blockedGroups.add(group.id);
       refreshJoinButtonsFor(group);
-      showToast("You can't join this group.", "error");
+      showToast("You can't join this community.", "error");
     } else if (error?.message === "group-missing") {
-      showToast("This group no longer exists.", "error");
+      showToast("This community no longer exists.", "error");
     } else {
-      showToast("Could not join this group. Please try again.", "error");
+      showToast("Could not join this community. Please try again.", "error");
     }
   }
 }
@@ -1170,7 +1170,7 @@ async function loadGroupsForActiveView(reset = false) {
     logFirestoreError(`Loading groups — ${state.activeTab}`, error);
 
     clearSkeletons();
-    showToast("Could not load groups right now.", "error");
+    showToast("Could not load communities right now.", "error");
   } finally {
     // Only the newest request controls the loading flag / button
     if (requestId === state.requestId) {
@@ -1192,25 +1192,25 @@ async function loadGroupsForActiveView(reset = false) {
 function buildEmptyMessage() {
   if (state.searchQuery) {
     return state.activeTab === "my-groups"
-      ? `None of your groups matched "${state.searchQuery}".`
-      : `No groups matched "${state.searchQuery}".`;
+      ? `None of your communities matched "${state.searchQuery}".`
+      : `No communities matched "${state.searchQuery}".`;
   }
 
   if (state.activeTab === "my-groups") {
     return state.activeCategory !== "all"
-      ? `You have no groups in ${CATEGORY_LABELS[state.activeCategory] || state.activeCategory}.`
-      : "You haven't created or joined any groups yet.";
+      ? `You have no communities in ${CATEGORY_LABELS[state.activeCategory] || state.activeCategory}.`
+      : "You haven't created or joined any communities yet.";
   }
 
   if (state.activeTab === "recommended") {
-    return "No recommended groups are available right now.";
+    return "No recommended communities are available right now.";
   }
 
   if (state.activeCategory !== "all") {
-    return `No groups found in ${CATEGORY_LABELS[state.activeCategory] || state.activeCategory}.`;
+    return `No communities found in ${CATEGORY_LABELS[state.activeCategory] || state.activeCategory}.`;
   }
 
-  return "No groups available right now.";
+  return "No communities available right now.";
 }
 
 
