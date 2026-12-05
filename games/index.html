@@ -116,12 +116,13 @@ body.light footer{text-shadow:none}
 body.light dialog{background:#fff;color:#17213a}
 body.light .loader{background:#edf3fff2;color:#14275c}
 /* movie banner */
-.hero.movie{height:clamp(430px,60vw,540px);padding:0;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;background:#000}
+.hero.movie{height:clamp(290px,38vw,400px);padding:0;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;background:#000}
 .hero.movie:before,.hero.movie:after{content:"";position:absolute;left:0;right:0;inset-inline:0;z-index:1;height:16px;background:#000;animation:none}
 .hero.movie:before{top:0;bottom:auto;width:auto}.hero.movie:after{top:auto;bottom:0}
 #movie{position:absolute;inset:0;width:100%;height:100%;z-index:-1}
 .movie .badge{position:absolute;top:26px;left:14px;margin:0}
-.movie .title{width:100%;padding:60px 8px 30px;background:linear-gradient(transparent,#000a 60%)}
+.movie .title{width:100%;padding:28px 8px 16px;background:linear-gradient(transparent,#000a 55%)}
+.hero.movie h1{font-size:clamp(30px,5.2vw,62px)}.hero.movie .hero-sub{font-size:clamp(17px,2.6vw,28px);margin:0 0 2px}.hero.movie p{margin:2px 0;font-size:14px}.movie .badge{top:22px}
 .movie .cta{margin-top:6px;padding:11px 26px}
 </style>
 </head>
@@ -275,11 +276,11 @@ body.light .loader{background:#edf3fff2;color:#14275c}
  const poly=(c,p)=>{x.fillStyle=c;x.beginPath();p.forEach(([a,b],i)=>i?x.lineTo(a,b):x.moveTo(a,b));x.closePath();x.fill()};
  const dot=(a,b,r,c)=>{x.fillStyle=c;x.beginPath();x.arc(a,b,Math.max(0,r),0,TAU);x.fill()};
  const line=(a,b,c,d,col,w)=>{x.strokeStyle=col;x.lineWidth=w;x.lineCap='round';x.beginPath();x.moveTo(a,b);x.lineTo(c,d);x.stroke()};
- const sky=(a,b)=>{const g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,a);g.addColorStop(1,b);x.fillStyle=g;x.fillRect(-20,-20,W+40,H+200)};
+ const sky=(a,b)=>{const g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,a);g.addColorStop(1,b);x.fillStyle=g;x.fillRect(-700,-300,W+1400,H+700)};
  const glow=(a,b,r,c)=>{const g=x.createRadialGradient(a,b,0,a,b,r);g.addColorStop(0,c);g.addColorStop(1,'transparent');x.fillStyle=g;x.fillRect(a-r,b-r,r*2,r*2)};
  const boom=(a,b,p,s)=>{if(p<0||p>1)return;x.globalAlpha=1-p;glow(a,b,s*(.4+p),'#ffb12e');dot(a,b,s*.25*(1-p),'#fff');
   for(let i=0;i<16;i++){const g=i/16*TAU,d=p*s*(.6+rnd(i));dot(a+Math.cos(g)*d,b+Math.sin(g)*d+p*p*30,3*(1-p)+1,'#ffd25a')}x.globalAlpha=1};
- const hills=(base,amp,col,off)=>{const p=[[-20,H+180]];for(let i=-20;i<=420;i+=20)p.push([i,base+Math.sin((i+off)*.021)*amp+Math.sin((i+off)*.057)*amp*.4]);p.push([420,H+180]);poly(col,p)};
+ const hills=(base,amp,col,off)=>{const p=[[-700,H+400]];for(let i=-700;i<=1100;i+=20)p.push([i,base+Math.sin((i+off)*.021)*amp+Math.sin((i+off)*.057)*amp*.4]);p.push([1100,H+400]);poly(col,p)};
 
  function space(t){
   sky('#02030f','#1b1047');
@@ -309,7 +310,7 @@ body.light .loader{background:#edf3fff2;color:#14275c}
   if(t%3>1.4)for(let i=0;i<34;i++){const k=(rnd(i)+t*2.2)%1;x.globalAlpha=1-k;dot(dx+72+k*130,dy-18+k*70+(rnd(i+5)-.5)*k*60,3+k*13,k<.4?'#fff1a0':'#ff6a1f')}
   x.globalAlpha=1;
   for(let i=0;i<22;i++){const tx=((i*34-t*60)%480+480)%480-40,h=45+rnd(i)*50;poly('#12081c',[[tx-18,H-50],[tx,H-60-h],[tx+18,H-50]])}
-  x.fillStyle='#12081c';x.fillRect(-20,H-52,W+40,80);
+  x.fillStyle='#12081c';x.fillRect(-700,H-52,W+1400,300);
  }
  function tank(a,b,dir,col,fire){
   x.save();x.translate(a-fire*7*dir,b);x.scale(dir,1);
@@ -334,7 +335,7 @@ body.light .loader{background:#edf3fff2;color:#14275c}
  function duel(t){
   sky('#050a24','#274a7a');glow(200,150,160,'#bfe4ff77');dot(200,150,74,'#eaf6ff');
   for(let i=0;i<9;i++){const bx=i*52-10;line(bx,H+140,bx+Math.sin(t+i)*7,120+rnd(i)*100,'#061a1c',6+rnd(i)*5)}
-  x.fillStyle='#050d14';x.fillRect(-20,320,W+40,320);
+  x.fillStyle='#050d14';x.fillRect(-700,320,W+1400,400);
   const rush=Math.min(1,t/2),hit=t>2,w=hit?Math.sin(t*9)*14:0,jump=hit?Math.abs(Math.sin(t*4.5))*26:0,l=20+rush*148+w,r=380-rush*148+w;
   ninja(l,294-jump,1,'#0b0f19',Math.sin(t*14)*(hit?3:12),hit?Math.sin(t*13)*1.3-.3:-1);
   ninja(r,294-jump,-1,'#131a2b',Math.cos(t*14)*(hit?3:12),hit?Math.cos(t*13)*1.3-.3:-1);
@@ -344,7 +345,7 @@ body.light .loader{background:#edf3fff2;color:#14275c}
  const box=(a,b,w,h,c)=>{x.fillStyle=c;x.fillRect(a,b,w,h)};
  function mechs(t){
   sky('#071a2e','#1f6f78');for(let i=0;i<12;i++){const h=60+rnd(i)*130;box(i*36-10,320-h,30,h,'#0a1a26');box(i*36-2,330-h,5,7,'#7ff7ff')}
-  box(-20,320,W+40,300,'#0b1218');
+  box(-700,320,W+1400,400,'#0b1218');
   const bot=(a,dir,col)=>{const w=t<2?Math.sin(t*10)*9:0;x.save();x.translate(a,262);x.scale(dir,1);
    line(-12,18,-18+w,56,'#39434f',12);line(12,18,18-w,56,'#39434f',12);box(-26,-30,52,50,col);box(-14,-52,28,20,col);box(0,-47,16,6,'#fff36b');box(14,-22,44,14,'#222a33');x.restore()};
   const a=Math.min(90,-40+t*65),b=Math.max(310,440-t*65);bot(a,1,'#3f86ff');bot(b,-1,'#d9485f');
@@ -352,7 +353,7 @@ body.light .loader{background:#edf3fff2;color:#14275c}
    boom(b,240,(t-3.2)/.9,60);boom(a,250,(t-4.4)/.9,60)}
  }
  function arena(t){
-  sky('#14052b','#4b1366');for(let i=0;i<=10;i++){line(200,200,i*80-200,470,'#ff3dd755',2);line(-20,320+i*i*2,420,320+i*i*2,'#21efff55',2)}
+  sky('#14052b','#4b1366');for(let i=0;i<=10;i++){line(200,200,i*80-200,470,'#ff3dd755',2);line(-700,320+i*i*2,1100,320+i*i*2,'#21efff55',2)}
   const man=(a,b,dir,col)=>{x.save();x.translate(a,b);x.scale(dir,1);const w=Math.sin(t*12+a*.01)*10;
    line(0,0,-10-w,32,col,9);line(0,0,10+w,32,col,9);line(0,0,0,-30,col,18);dot(0,-46,13,col);box(2,-50,12,6,'#fff');box(6,-24,34,9,'#cfd8e3');
    if((t*5+a*.02)%1<.25)glow(46,-20,20,'#ffe34b');x.restore()};
@@ -361,15 +362,15 @@ body.light .loader{background:#edf3fff2;color:#14275c}
   boom(200,190,(t-2)/.8,45);boom(b,255,(t-4.5)/1,60);
  }
  function lastTank(t){
-  sky('#0b1023','#6b2b2b');hills(285,26,'#2b1a22',40);box(-20,320,W+40,300,'#1c1114');
+  sky('#0b1023','#6b2b2b');hills(285,26,'#2b1a22',40);box(-700,320,W+1400,400,'#1c1114');
   [[80,0],[320,1]].forEach(([a,i])=>{const dead=t>1.4+i*1.6;tank(a,306,i?-1:1,dead?'#3a3a3a':'#b9473a',0);
    boom(a,292,(t-1.4-i*1.6)/1,75);if(dead)for(let k=0;k<6;k++){const p=(t*.6+k/6)%1;x.globalAlpha=.5*(1-p);dot(a+p*25,285-p*90,8+p*16,'#777');x.globalAlpha=1}});
   tank(200,308,t<2.2?-1:1,'#d6a62e',Math.max(0,1-((t+.2)%1.6)*5));
-  if(t>3.8){x.fillStyle='#ffe34b';x.font='900 28px system-ui';x.textAlign='center';x.fillText('LAST ONE STANDING',200,225)}
+  if(t>3.8){x.fillStyle='#ffe34b';x.font='900 28px system-ui';x.textAlign='center';x.fillText('LAST ONE STANDING',200,250)}
  }
  function treasure(t){
   sky('#120a05','#5a3a14');for(let i=0;i<12;i++)poly('#0d0703',[[i*38-12,-20],[i*38+30,-20],[i*38+9,80+rnd(i)*80]]);
-  box(-20,320,W+40,300,'#2a1a0a');const open=Math.max(0,Math.min(1,(t-2.5)*1.5)),c=290;
+  box(-700,320,W+1400,400,'#2a1a0a');const open=Math.max(0,Math.min(1,(t-2.5)*1.5)),c=290;
   if(open)glow(c,285,150*open,'#ffd84dcc');box(c-40,285,80,40,'#8a4b1f');box(c-44,271-open*34,88,16,'#a85d28');box(c-6,285,12,18,'#ffd23f');
   const a=Math.min(215,-30+t*100),w=t<2.45?Math.sin(t*12)*11:0;
   line(a,288,a-9-w,320,'#2e5d8a',9);line(a,288,a+9+w,320,'#2e5d8a',9);line(a,288,a,258,'#c9893a',17);dot(a,242,12,'#e8b98a');box(a-18,229,36,6,'#5a3217');box(a-10,218,20,12,'#5a3217');line(a,265,a+22,278,'#c9893a',7);
@@ -380,20 +381,25 @@ body.light .loader{background:#edf3fff2;color:#14275c}
 
  function frame(sec){
   const i=Math.floor(sec/LEN)%scenes.length,t=sec%LEN,[draw,name,hits]=scenes[i];
-  const s=Math.max(cv.width/W,cv.height/H);
+  // zoom so about 125 scene units fit above the title; the wider backgrounds fill the sides
+  const s=Math.min(cv.width/W,Math.max(free/125,cv.height/(H+120)));
   x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,cv.width,cv.height);
-  x.translate(cv.width/2,cv.height/2);x.scale(s,s);x.translate(-W/2,-H/2);
+  // put this scene's action (focus) in the open space above the title
+  const fy=focus.get(draw)||230;
+  x.translate(cv.width/2,anchor);x.scale(s,s);x.translate(-W/2,-fy);
   // slow camera zoom, plus a shake after explosions
   const z=1+t*.012,shake=hits.some(h=>t>h&&t<h+.35)?5:0;
-  x.translate(W/2+Math.sin(sec*90)*shake,H/2+Math.cos(sec*70)*shake);x.scale(z,z);x.translate(-W/2,-H/2);
-  const lift=draw===tanks||draw===mechs||draw===arena||draw===lastTank||draw===treasure?-110:draw===duel?-100:draw===dragon?-20:0; // keep the action above the title
-  x.translate(0,lift);draw(t);
+  x.translate(W/2+Math.sin(sec*90)*shake,fy+Math.cos(sec*70)*shake);x.scale(z,z);x.translate(-W/2,-fy);
+  draw(t);
   const fade=Math.max(0,1-t/.5,(t-(LEN-.5))/.5);
   if(fade>0){x.setTransform(1,0,0,1,0,0);x.globalAlpha=Math.min(1,fade);x.fillStyle='#000';x.fillRect(0,0,cv.width,cv.height);x.globalAlpha=1}
   if(cap.textContent!==name)cap.textContent=name;
  }
+ // where each scene's action happens (scene y), so it stays visible in a short banner
+ const focus=new Map([[tanks,285],[mechs,245],[arena,255],[lastTank,268],[treasure,262],[duel,235],[dragon,150],[space,190]]);
+ const titleBox=cv.parentElement.querySelector('.title');let anchor=0,free=1;
  let clock=0,last=0,seen=true;
- const size=()=>{const d=Math.min(devicePixelRatio||1,1.5);cv.width=cv.clientWidth*d;cv.height=cv.clientHeight*d;frame(clock||3.2)};
+ const size=()=>{const d=Math.min(devicePixelRatio||1,1.5);cv.width=cv.clientWidth*d;cv.height=cv.clientHeight*d;free=Math.max(60,cv.clientHeight-titleBox.offsetHeight)*d;anchor=Math.max(40*d,free/2+14*d);frame(clock||3.2)};
  new ResizeObserver(size).observe(cv);
  if(matchMedia('(prefers-reduced-motion:reduce)').matches)return; // still picture only
  new IntersectionObserver(e=>seen=e[0].isIntersecting).observe(cv); // saves battery when off screen
@@ -401,13 +407,16 @@ body.light .loader{background:#edf3fff2;color:#14275c}
  requestAnimationFrame(tick);
 })();
 </script>
-<script type="module">
-import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { getAuth, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { getFirestore, collection, doc, getDoc, setDoc, addDoc, query, orderBy, limit, onSnapshot, serverTimestamp, increment } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-
-const app = initializeApp({apiKey:'AIzaSyAvkpeMcgoJ6k7n_VergJnqvDNjgi681lc',authDomain:'vitalstargames.firebaseapp.com',projectId:'vitalstargames',appId:'1:969606402370:web:503ca884ac1b01f355b8db'});
-const auth = getAuth(app), db = getFirestore(app);
+<!-- Firebase compat SDK, then the shared VitalStar setup (same file every page uses) -->
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="firebase.js"></script>
+<script>
+(()=>{
+const auth = firebase.auth(), db = firebase.firestore(), FV = firebase.firestore.FieldValue;
+// resolves once Firebase knows whether someone is signed in
+const authReady = new Promise(r=>{const off=auth.onAuthStateChanged(()=>{off();r()})});
 
 const games = window.VS.rows.flatMap(r=>r.items);
 const $ = id => document.getElementById(id);
@@ -442,14 +451,14 @@ $('gamesRows').addEventListener('click',e=>{const a=e.target.closest('a.game');i
 async function loadProfile(user){
  try{
   const [userSnap,statsSnap,settingsSnap,walletSnap]=await Promise.all([
-   getDoc(doc(db,'users',user.uid)),getDoc(doc(db,'users',user.uid,'gameStats','summary')),
-   getDoc(doc(db,'users',user.uid,'gameProfile','settings')),
-   getDoc(doc(db,'wallets',user.uid,'game','profile')).catch(()=>null)
+   db.doc('users/'+user.uid).get(),db.doc('users/'+user.uid+'/gameStats/summary').get(),
+   db.doc('users/'+user.uid+'/gameProfile/settings').get(),
+   db.doc('wallets/'+user.uid+'/game/profile').get().catch(()=>null)
   ]);
-  const u=userSnap.exists()?userSnap.data():{};
-  playerName=String((settingsSnap.exists()&&settingsSnap.data().playerName)||u.fullName||u.username||user.displayName||user.email?.split('@')[0]||'Player').slice(0,30);
-  if(statsSnap.exists())stats={played:Number(statsSnap.data().played)||0,wins:Number(statsSnap.data().wins)||0,coins:Number(statsSnap.data().coins)||0,best:Number(statsSnap.data().best)||0};
-  if(walletSnap&&walletSnap.exists()){
+  const u=userSnap.exists?userSnap.data():{};
+  playerName=String((settingsSnap.exists&&settingsSnap.data().playerName)||u.fullName||u.username||user.displayName||user.email?.split('@')[0]||'Player').slice(0,30);
+  if(statsSnap.exists)stats={played:Number(statsSnap.data().played)||0,wins:Number(statsSnap.data().wins)||0,coins:Number(statsSnap.data().coins)||0,best:Number(statsSnap.data().best)||0};
+  if(walletSnap&&walletSnap.exists){
    const w=walletSnap.data(),ws=w.stats||{};
    // Nexora Tank saves its shared profile (coins, level, icon, stats) in wallets/{uid}/game/profile
    if(typeof w.coins==='number')stats.coins=Math.max(0,Math.floor(w.coins));
@@ -464,19 +473,19 @@ async function loadProfile(user){
 async function launchGame(game){
  if(saving)return;saving=true;
  try{
-  await auth.authStateReady();
+  await authReady;
   const user=auth.currentUser;
   if(!user||user.isAnonymous){$('popGame').textContent=game.name;$('loginPop').showModal();return}
   stats.played+=1;
   $('loaderText').textContent='Opening '+game.name+'…';$('loader').classList.remove('off');
   // A failed or slow save must not stop the player
-  const save=setDoc(doc(db,'users',user.uid,'gameStats','summary'),{played:increment(1),playerName,updatedAt:serverTimestamp()},{merge:true}).catch(console.warn);
+  const save=db.doc('users/'+user.uid+'/gameStats/summary').set({played:FV.increment(1),playerName,updatedAt:FV.serverTimestamp()},{merge:true}).catch(console.warn);
   await Promise.race([save,new Promise(r=>setTimeout(r,1500))]);
   location.href=new URL(game.file,location.href).href;
  }finally{saving=false}
 }
 $('popClose').onclick=()=>$('loginPop').close();
-$('authBtn').addEventListener('click',e=>{if(currentUser){e.preventDefault();signOut(auth)}});
+$('authBtn').addEventListener('click',e=>{if(currentUser){e.preventDefault();auth.signOut()}});
 $('search').addEventListener('input',e=>{
  const q=e.target.value.trim().toLowerCase();let any=false;
  document.querySelectorAll('.row-block').forEach(row=>{
@@ -498,7 +507,7 @@ const music=$('backgroundMusic'),musicToggle=$('musicToggle');let musicOn=true;m
 musicToggle.addEventListener('click',async()=>{if(musicOn){music.pause();musicOn=false;musicToggle.textContent='♫ Music: Off'}else{try{await music.play();musicOn=true;musicToggle.textContent='♫ Music: On'}catch{musicToggle.textContent='Tap to play music'}}});
 document.addEventListener('pointerdown',()=>{if(musicOn&&music.paused)music.play().catch(()=>{})},{once:true});
 setAuthUI(null);updateProfile();
-onAuthStateChanged(auth,async found=>{
+auth.onAuthStateChanged(async found=>{
  const user=found&&!found.isAnonymous?found:null; // guests count as logged out
  if(user)$('loginPop').close();
  setAuthUI(user);
@@ -508,6 +517,7 @@ onAuthStateChanged(auth,async found=>{
  }
  notice('Signed in. Loading your game profile…');await loadProfile(user);renderGames();
 });
+})();
 </script>
 </body>
 </html>
