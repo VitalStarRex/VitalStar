@@ -66,7 +66,8 @@ button,select,input{font:700 16px var(--bd);letter-spacing:.04em}
 #radar{position:fixed;right:12px;top:calc(env(safe-area-inset-top,0px) + 64px);width:96px;height:96px;z-index:4;pointer-events:none;border-radius:50%;border:2px solid rgba(25,211,255,.4);box-shadow:0 6px 16px rgba(0,0,0,.5)}
 #setC .sm{letter-spacing:.18em;text-transform:uppercase;color:var(--cy);margin:14px 0 2px}#setC .seg{margin:4px 0 0}
 #bf{width:var(--fsz,104px);height:var(--fsz,104px)}.btn,#zone{opacity:var(--fop,1)}
-</style></head><body>
+</style><style>button,select,input{border-radius:10px!important;font-family:Georgia,serif!important}button{border:2px solid #ff4a2a!important}h1,h2{font-family:Georgia,serif!important;color:#ff4a2a!important}</style>
+</head><body>
 <canvas id="c"></canvas>
 <div id="hud" hidden><div><span class="sm">Hull</span><div class="bar"><i id="hp" style="background:linear-gradient(90deg,#f46,#3ddc84)"></i></div><span class="sm">Stamina</span><div class="bar"><i id="stm" style="background:#ffd34a"></i></div><span class="sm">Fury</span><div class="bar"><i id="fu" style="background:#19d3ff"></i></div></div><div style="text-align:right"><b id="i1" style="font-size:22px"></b><div id="i2" class="sm"></div><div id="i3" class="sm"></div></div></div>
 <div id="ban"></div><canvas id="radar" width="192" height="192" hidden></canvas><div id="tb" hidden><button id="pz" hidden>II</button><button id="leave">LEAVE</button></div>
@@ -76,7 +77,7 @@ button,select,input{font:700 16px var(--bd);letter-spacing:.04em}
 <div class="card" id="home"><p class="sm" style="letter-spacing:.2em">VITALSTAR CLASSICS</p><h1>DRAGON<br>FURY</h1>
 <p>Take to the sky, breathe fire and ice, and slay the Storm Wyrm. Fight alone or battle up to 5 rivals online.</p>
 <p>Rider <b id="nm" style="color:var(--cy)">Dragon Rider</b> · Coins <b id="cn">0</b></p>
-<button class="b go" id="mCamp">CAMPAIGN</button><button class="b go" id="mOn" style="background:linear-gradient(90deg,#19d3ff,#a855f7)">ONLINE ARENA</button>
+<button class="b go" id="mCamp">CAMPAIGN</button><button class="b go" id="mOn" style="background:linear-gradient(90deg,#19d3ff,#a855f7)">ONLINE ARENA</button><button class="b go" id="vsQuick">QUICK MATCH</button>
 <button class="b" id="oShop">Armory (weapons, skins, upgrades)</button><button class="b" id="oSoc">Missions and leaderboard</button><button class="b" id="oSet">Settings</button>
 <p class="sm">Left side: fly. Right side: turn the camera. BREATH fires at the nearest enemy in front of you. BOOST burns stamina. FURY unleashes a blast when full. Keys: WASD, Space, Shift, E, Q/R, 1-3.</p><p class="sm" id="net">Connecting…</p></div>
 <div class="card" id="cCamp" hidden><h1 style="font-size:28px">CAMPAIGN</h1><p>Clear 4 waves, then slay the Storm Wyrm.</p><div class="seg" id="dif"></div><button class="b go" id="start">TAKE OFF</button><button class="b" data-back>Back</button></div>
@@ -323,9 +324,9 @@ const gen=()=>Array.from({length:6},()=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.
 function mkRemote(id,v){const col=v.col!=null?v.col:0x66aaff,m=dragon(col,1,v.ar||0,0,1);dyn.add(m.g);return RP[id]={id,name:v.name||'Rider',col,m,g:m.g,x:0,y:LANE,z:0,tx:0,ty:LANE,tz:0,h:0,th:0,hp:100,dead:false,kills:0,deaths:0,ph:0,init:false}}
 async function createRoom(){aInit();if(!db)return toast('Online needs a connection.');if(!auth||!auth.currentUser)return toast('Still signing in. Try again in a moment.');myId=auth.currentUser.uid;const nm=$('rname').value.trim().slice(0,24);if(!nm)return toast('Enter a room name first.');
 try{let c=gen(),r=db.ref('dragonRooms/'+c);await r.set({status:'waiting',host:myId,name:nm,dur:120,created:TS()});await enter(c,r)}catch(e){toast('Could not create room: '+e.message)}}
-async function joinRoom(c){aInit();if(!auth||!auth.currentUser)return toast('Still signing in. Try again in a moment.');myId=auth.currentUser.uid;try{const r=db.ref('dragonRooms/'+c),d=(await r.get()).val();if(!d)return toast('Room not found.');const ps=d.players||{};if(d.status!=='waiting'&&!ps[myId])return toast('That match already started.');if(Object.keys(ps).length>=6&&!ps[myId])return toast('Room is full.');await enter(c,r)}catch(e){toast('Could not join: '+e.message)}}
+async function joinRoom(c){aInit();if(!auth||!auth.currentUser)return toast('Still signing in. Try again in a moment.');myId=auth.currentUser.uid;try{const r=db.ref('dragonRooms/'+c),d=(await r.get()).val();if(!d)return toast('Room not found.');const ps=d.players||{};if(d.status!=='waiting'&&!ps[myId])return toast('That match already started.');if(Object.keys(ps).length>=5&&!ps[myId])return toast('Room is full.');await enter(c,r)}catch(e){toast('Could not join: '+e.message)}}
 let roomsRef=null,roomsL=null;function watchRooms(on){if(roomsRef){roomsRef.off('value',roomsL);roomsRef=null}if(!on||!db)return;const box=$('rooms');roomsRef=db.ref('dragonRooms').orderByChild('created').limitToLast(40);
-roomsL=roomsRef.on('value',s=>{box.replaceChildren();let n=0;s.forEach(c=>{const d=c.val()||{},ids=Object.keys(d.players||{});if(d.status!=='waiting'||!ids.length||ids.length>=6)return;n++;const b=document.createElement('button');b.className='b';b.textContent=(d.name||'Room')+'  '+ids.length+'/6';b.onclick=()=>joinRoom(c.key);box.append(b)});if(!n)box.innerHTML='<p class="sm">No open rooms. Create one!</p>'})}
+roomsL=roomsRef.on('value',s=>{box.replaceChildren();let n=0;s.forEach(c=>{const d=c.val()||{},ids=Object.keys(d.players||{});if(d.status!=='waiting'||!ids.length||ids.length>=5)return;n++;const b=document.createElement('button');b.className='b';b.textContent=(d.name||'Room')+'  '+ids.length+'/6';b.onclick=()=>joinRoom(c.key);box.append(b)});if(!n)box.innerHTML='<p class="sm">No open rooms. Create one!</p>'})}
 const RK=['status','go','dur','host','name','players'],seen={};
 async function enter(c,r){watchRooms(false);await r.child('players/'+myId).set({name:myName,col:myCol(),ar:SH.arm,ready:false,hp:100,k:0,d:0,dead:false});r.child('players/'+myId).onDisconnect().remove();r.child('pos/'+myId).onDisconnect().remove();
 ref=r;mode='online';phase='lobby';RC={};for(const k in seen)delete seen[k];
@@ -363,7 +364,7 @@ function drawLB(){const r=$('lead');r.replaceChildren();const t=LBT.find(z=>z[0]
 LBT.forEach(t=>{const b=document.createElement('button');b.className='b';b.textContent=t[1];b.setAttribute('aria-pressed',String(t[0]===lbTab));b.onclick=()=>{lbTab=t[0];[...$('lbt').children].forEach(c=>c.setAttribute('aria-pressed','false'));b.setAttribute('aria-pressed','true');watchLB()};$('lbt').append(b)});
 let lbRef=null,lbL=null;function watchLB(){if(!db)return;if(lbRef)lbRef.off('value',lbL);lbRef=db.ref('dragonLeaderboard').orderByChild(lbTab).limitToLast(20);lbL=lbRef.on('value',s=>{LBD=[];s.forEach(x=>{LBD.push(x.val())});drawLB()},()=>$('lead').textContent='Leaderboard unavailable')}
 watchLB();
-function daily(){const day=new Date().toDateString();let D=ls.get('vsDragDaily',null);if(!D||D.day!==day){D={day,m:[{t:'k',n:20,g:0,r:10,done:0},{t:'p',n:2,g:0,r:6,done:0},{t:'w',n:1,g:0,r:8,done:0}]};ls.set('vsDragDaily',D)}return D}
+function daily(){const day=new Date().toDateString();let D=ls.get('vsDragDaily',null);if(!D||D.day!==day){D={day,m:[{t:'k',n:10,g:0,r:5,done:0},{t:'p',n:1,g:0,r:3,done:0},{t:'w',n:1,g:0,r:7,done:0}]};ls.set('vsDragDaily',D)}return D}
 const MT={k:n=>'Defeat '+n+' enemies',p:n=>'Finish '+n+' matches',w:n=>'Win '+n+' match'};
 function renderM(){const b=$('dm');b.replaceChildren();daily().m.forEach(m=>{const e=document.createElement('div');e.className='row'+(m.done?' on':'');e.innerHTML='<span></span><span></span>';e.children[0].textContent=MT[m.t](m.n);e.children[1].textContent=m.done?'Done +'+m.r:m.g+'/'+m.n+' · '+m.r+' coins';b.append(e)})}
 function missions(k,win,p){const D=daily();D.m.forEach(m=>{if(m.done)return;m.g+=m.t==='k'?k:m.t==='p'?p:(win?1:0);if(m.g>=m.n){m.g=m.n;m.done=1;coins(m.r);toast('Mission complete: +'+m.r+' coins')}});ls.set('vsDragDaily',D)}
@@ -415,4 +416,16 @@ else{const l=Math.max(0,Math.ceil((endT-tn)/1000));$('i1').textContent=Math.floo
 addEventListener('beforeunload',()=>{if(ref){ref.child('players/'+myId).remove();ref.child('pos/'+myId).remove()}});
 buildWorld(7);mkShow();updCoins();requestAnimationFrame(frame);
 })();
-</script></body></html>
+</script><script>
+document.getElementById('vsQuick').onclick=async function(){
+  if(!db||!auth||!auth.currentUser)return toast('Still signing in. Try again in a moment.');
+  this.disabled=true;
+  try{
+    const rooms=(await db.ref('dragonRooms').orderByChild('created').limitToLast(40).get()).val()||{};
+    const code=Object.keys(rooms).reverse().find(k=>{const d=rooms[k],c=Object.keys(d.players||{}).length;return d.status==='waiting'&&!d.pw&&c>0&&c<5});
+    if(code)await joinRoom(code);else await createRoom();
+  }catch(e){toast('Quick match failed: '+e.message)}
+  this.disabled=false;
+};
+</script>
+</body></html>
