@@ -16,6 +16,8 @@ button:disabled{opacity:.5}
 .link{background:none;color:#9db5ff}
 #msg{min-height:20px;text-align:center;color:#ffd166}
 a{color:#9db5ff}
+.show{display:flex;align-items:center;gap:8px;margin:4px 0;font-size:14px}
+.show input{width:auto;margin:0}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -26,6 +28,8 @@ a{color:#9db5ff}
     <input id="name" placeholder="Player name" maxlength="20" autocomplete="nickname" hidden>
     <input id="email" type="email" placeholder="Email" autocomplete="email" required>
     <input id="pass" type="password" placeholder="Password (6+ characters)" minlength="6" autocomplete="current-password" required>
+    <input id="pass2" type="password" placeholder="Re-enter password" minlength="6" autocomplete="new-password" hidden>
+    <label class="show"><input id="see" type="checkbox"> Show password</label>
     <button id="go">Login</button>
   </form>
   <button class="link" id="switch">New player? Register</button>
@@ -68,6 +72,9 @@ $('switch').onclick=()=>{
   registering=!registering;
   $('name').hidden=!registering;
   $('name').required=registering;
+  $('pass2').hidden=!registering;
+  $('pass2').required=registering;
+  $('pass2').value='';
   $('forgot').hidden=registering;
   $('title').textContent=$('go').textContent=registering?'Register':'Login';
   $('switch').textContent=registering?'Have an account? Login':'New player? Register';
@@ -78,6 +85,7 @@ $('form').onsubmit=async e=>{
   e.preventDefault();
   const email=$('email').value.trim(), pass=$('pass').value, name=$('name').value.trim();
   if(registering&&!name){$('msg').textContent='Enter a player name.';return}
+  if(registering&&pass!==$('pass2').value){$('msg').textContent='Passwords do not match.';return}
   busy=true; $('go').disabled=true; $('msg').textContent='Please wait...';
   try{
     if(registering){
@@ -88,7 +96,9 @@ $('form').onsubmit=async e=>{
     }else{
       await auth.signInWithEmailAndPassword(email,pass);
     }
-    $('msg').textContent='';
+    $('msg').textContent='Success! Opening games...';
+    location.replace('index.html');
+    return;
   }catch(err){
     $('msg').textContent=err.message.replace('Firebase: ','');
   }
@@ -103,6 +113,7 @@ $('forgot').onclick=async()=>{
   catch(err){$('msg').textContent=err.message.replace('Firebase: ','')}
 };
 $('switch').click();   // this page opens on the Register form
+$('see').onchange=()=>{$('pass').type=$('pass2').type=$('see').checked?'text':'password'};
 $('play').onclick=()=>location.href=$('game').value;
 $('out').onclick=()=>auth.signOut();
 </script>
