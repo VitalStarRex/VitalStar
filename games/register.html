@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>VitalStar Games Register</title>
+<style>
+*{box-sizing:border-box;font-family:system-ui,sans-serif}
+body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:16px;background:#0b1020;color:#fff}
+.box{width:100%;max-width:360px;background:#171f38;padding:24px;border-radius:16px}
+h1{margin:0 0 16px;font-size:22px;text-align:center}
+input,button,select{width:100%;padding:12px;margin:6px 0;border-radius:10px;border:1px solid #34406a;font-size:16px}
+input,select{background:#0f162b;color:#fff}
+button{background:#4f7cff;color:#fff;border:0;cursor:pointer}
+button:disabled{opacity:.5}
+.link{background:none;color:#9db5ff}
+#msg{min-height:20px;text-align:center;color:#ffd166}
+a{color:#9db5ff}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="box">
+  <h1 id="title">Login</h1>
+  <form id="form">
+    <input id="name" placeholder="Player name" maxlength="20" autocomplete="nickname" hidden>
+    <input id="email" type="email" placeholder="Email" autocomplete="email" required>
+    <input id="pass" type="password" placeholder="Password (6+ characters)" minlength="6" autocomplete="current-password" required>
+    <button id="go">Login</button>
+  </form>
+  <button class="link" id="switch">New player? Register</button>
+  <button class="link" id="forgot">Forgot password?</button>
+  <div id="signed" hidden>
+    <select id="game">
+      <option value="arena-blaster.html">Arena Blaster</option>
+      <option value="dragon-fury.html">Dragon Fury</option>
+      <option value="galaxy-defender.html">Galaxy Defender</option>
+      <option value="last-tank.html">Last Tank Standing</option>
+      <option value="mech-warriors.html">Mech Warrior</option>
+      <option value="nexora-tank.html">Nexora War Tank</option>
+      <option value="ninja-showdown.html">Ninja Showdown</option>
+      <option value="treasure-hunters.html">Treasure Hunters</option>
+    </select>
+    <button id="play">Play</button>
+    <button class="link" id="out">Log out</button>
+  </div>
+  <p id="msg" role="status"></p>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="firebase.js"></script>
+<script>
+const auth=firebase.auth(), db=firebase.firestore();
+const $=id=>document.getElementById(id);
+let registering=false, busy=false;
+
+function show(user){
+  const real=user&&!user.isAnonymous;   // guests still see the login form
+  $('form').hidden=$('switch').hidden=$('forgot').hidden=!!real;
+  $('signed').hidden=!real;
+  $('title').textContent=real?'Welcome, '+(user.displayName||'player'):(registering?'Register':'Login');
+}
+auth.onAuthStateChanged(u=>{ if(!busy) show(u); });
+
+$('switch').onclick=()=>{
+  registering=!registering;
+  $('name').hidden=!registering;
+  $('name').required=registering;
+  $('forgot').hidden=registering;
+  $('title').textContent=$('go').textContent=registering?'Register':'Login';
+  $('switch').textContent=registering?'Have an account? Login':'New player? Register';
+  $('msg').textContent='';
+};
+
+$('form').onsubmit=async e=>{
+  e.preventDefault();
+  const email=$('email').value.trim(), pass=$('pass').value, name=$('name').value.trim();
+  if(registering&&!name){$('msg').textContent='Enter a player name.';return}
+  busy=true; $('go').disabled=true; $('msg').textContent='Please wait...';
+  try{
+    if(registering){
+      const {user}=await auth.createUserWithEmailAndPassword(email,pass);
+      await user.updateProfile({displayName:name});
+      // The account already exists here, so a failed profile save should not block it
+      await db.collection('users').doc(user.uid).set({displayName:name},{merge:true}).catch(console.warn);
+    }else{
+      await auth.signInWithEmailAndPassword(email,pass);
+    }
+    $('msg').textContent='';
+  }catch(err){
+    $('msg').textContent=err.message.replace('Firebase: ','');
+  }
+  busy=false; $('go').disabled=false;
+  show(auth.currentUser);
+};
+
+$('forgot').onclick=async()=>{
+  const email=$('email').value.trim();
+  if(!email){$('msg').textContent='Type your email first.';return}
+  try{await auth.sendPasswordResetEmail(email);$('msg').textContent='If that email has an account, a reset link is on its way.'}
+  catch(err){$('msg').textContent=err.message.replace('Firebase: ','')}
+};
+$('switch').click();   // this page opens on the Register form
+$('play').onclick=()=>location.href=$('game').value;
+$('out').onclick=()=>auth.signOut();
+</script>
+</body>
+</html>
