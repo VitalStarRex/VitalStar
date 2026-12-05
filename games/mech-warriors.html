@@ -86,6 +86,7 @@ button.ld::after{content:"";display:inline-block;width:.8em;height:.8em;margin-l
 </style><script>(function(){var seed={"maxiTankDiff":"normal","rexweb-theme":"dark","nexoraShop":"{\"coins\":0,\"armBy\":{\"auto\":0,\"fire\":0},\"col\":\"olive\",\"own\":{\"olive\":1},\"gren\":0}","theme":"dark","zipcreator:pref":"{\"name\":\"\",\"compress\":true}","vitalstar_pong_pid":"p1h3x5w5x0t151a3i","nx_tank_pid":"p1f1g0x0x0m69343k","firebase:previous_websocket_failure":"true","nxTankShop":"{\"coins\":0,\"arm\":0,\"col\":\"olive\",\"own\":{\"olive\":1},\"gren\":0}","nxTankStats":"{\"played\":0,\"wins\":0,\"losses\":0,\"draws\":0,\"kills\":0}","vs_mech_pid":"p033t27545h161g5c","vsMechStats":"{\"played\":0,\"wins\":0,\"losses\":0,\"draws\":0,\"kills\":0,\"best\":0}"};function mk(init,cb){var d={};for(var k in init)d[k]=String(init[k]);return{getItem:function(k){return Object.prototype.hasOwnProperty.call(d,k)?d[k]:null},setItem:function(k,v){d[k]=String(v);cb&&cb("set",k,d[k])},removeItem:function(k){delete d[k];cb&&cb("del",k)},clear:function(){d={};cb&&cb("clear")},key:function(i){return Object.keys(d)[i]||null},get length(){return Object.keys(d).length}}}function ok(n){try{window[n].getItem("x");return true}catch(e){return false}}if(!ok("localStorage")){try{Object.defineProperty(window,"localStorage",{value:mk(seed,function(o,k,v){try{parent.postMessage({rexs:1,o:o,k:k,v:v},"*")}catch(e){}}),configurable:true})}catch(e){}}if(!ok("sessionStorage")){try{Object.defineProperty(window,"sessionStorage",{value:mk({}),configurable:true})}catch(e){}}})();</script><script>(function(){function s(a){return Array.prototype.map.call(a,function(x){try{return typeof x==="object"?JSON.stringify(x):String(x)}catch(e){return String(x)}}).join(" ")}function p(t,m){parent.postMessage({rexc:1,t:t,m:m},"*")}["log","info","warn","error"].forEach(function(k){var o=console[k];console[k]=function(){p(k,s(arguments));o.apply(console,arguments)}});window.addEventListener("error",function(e){p("error",e.message+(e.lineno?" (line "+e.lineno+")":""))});window.addEventListener("unhandledrejection",function(e){p("error","Promise: "+(e.reason&&e.reason.message||e.reason))})})();</script><style>
 
 </style>
+<style>button,select,input{border-radius:4px 14px!important;font-family:"Arial Narrow",sans-serif!important}button{border:2px solid #ff9a2f!important}h1,h2{font-family:"Arial Narrow",sans-serif!important;color:#ff9a2f!important}</style>
 </head>
 <body>
 <canvas id="c"></canvas><div id="hit"></div>
@@ -105,7 +106,7 @@ button.ld::after{content:"";display:inline-block;width:.8em;height:.8em;margin-l
     <p class="kick">VITALSTAR · CLASSICS</p><h1>MECH<br>WARRIOR</h1>
     <p>Pilot a neon battle mech. Defend the city in a 4-wave campaign, or fight up to 3 friends in the online arena.</p>
     <p>Pilot <b id="autoName" style="color:var(--cy)"></b> · Coins <b id="coinN">0</b></p>
-    <div class="g2"><button class="go" id="mCamp" style="font-size:16px">CAMPAIGN</button><button class="go alt" id="mOn" style="font-size:16px">ONLINE ARENA</button></div>
+    <div class="g2"><button class="go" id="mCamp" style="font-size:16px">CAMPAIGN</button><button class="go alt" id="mOn" style="font-size:16px">ONLINE ARENA</button><button class="go" id="vsQuick">QUICK MATCH</button></div>
     <div class="g4"><button class="b" id="oShop">Shop</button><button class="b" id="oSoc">Stats</button><button class="b" id="oSet">Settings</button><button class="b" id="oSnd" aria-label="Sound">🔊</button></div>
     <div id="onPanel" hidden><p class="kick" style="margin-top:18px">ONLINE ARENA · 2 TO 4 PILOTS</p><div class="g2"><button class="go" id="mCreate" style="margin-top:0;font-size:15px">CREATE ROOM</button><button class="go" id="mJoin" style="margin-top:0;font-size:15px">JOIN ROOM</button></div></div>
     <p class="small">Keyboard: WASD move · Space or click fire · Shift dash · E overdrive · Q/R or right-drag turn camera · scroll zoom. Touch: drag left side to move, drag right side to turn the camera. Aiming is manual: on desktop your mech aims at the mouse pointer, on touch, hold FIRE and drag it to aim (drag the right side of the screen to turn the camera). A pink laser and reticle show where your bullets will land.</p>
@@ -345,7 +346,7 @@ const keys={},RP={},bl=[],eb=[],pt=[],fxl=[],crates=[];
 const dyn=new T.Group();scn.add(dyn);
 const mC={},bm=c=>mC[c]||(mC[c]=new T.MeshBasicMaterial({color:c})),pg=new T.BoxGeometry(.25,.25,.25),fxg=new T.SphereGeometry(1,12,10),rgG=new T.RingGeometry(.92,1,48),bgG=new T.BoxGeometry(.18,.18,1.8),ebg=new T.SphereGeometry(.35,8,8);
 const barG=new T.PlaneGeometry(2.8,.28),barBg=new T.MeshBasicMaterial({color:0x101828,transparent:true,opacity:.7,depthTest:false}),barFg=new T.MeshBasicMaterial({color:0x3ddc84,depthTest:false});
-const ODMG=10,SPW=[[84,84],[-84,84],[-84,-84],[84,-84]];
+const ODMG=10,SPW=[[84,84],[-84,84],[-84,-84],[84,-84],[0,84]];
 const CR=[[12,12,'h'],[-12,12,'e'],[12,-12,'e'],[-12,-12,'h'],[60,60,'h'],[-60,-60,'h'],[60,-60,'e'],[-60,60,'e']],CYC=20000;
 function clearRun(){runId++;bl.length=eb.length=pt.length=fxl.length=crates.length=0;for(const k in RP)delete RP[k];
 while(dyn.children.length){const c=dyn.children[0];c.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.isSprite&&o.material&&o.material.map)o.material.map.dispose()});dyn.remove(c)}
@@ -498,10 +499,10 @@ function rmRemote(id){const q=RP[id];if(!q)return;dyn.remove(q.o);dyn.remove(q.b
 const gen=()=>Array.from({length:6},()=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.floor(Math.random()*32)]).join('');
 async function createRoom(){aInit();lockLand();if(!db)return toast('Online needs a connection.');const nm=$('roomName').value.replace(/\s+/g,' ').trim().slice(0,24);if(!nm){$('roomName').focus();return toast('Enter a room name first.')}
 try{await nameReady;await authReady();if(auth&&auth.currentUser&&!ref)myId=auth.currentUser.uid;let c=gen(),r=db.ref('mechRooms/'+c);if((await r.get()).exists()){c=gen();r=db.ref('mechRooms/'+c)}await r.set({status:'waiting',hostId:myId,duration:+$('durO').value,land:ST.land,dens:ST.dens<.3?.3:ST.dens,name:nm,created:TS()});await enter(c,r)}catch(e){toast('Could not create room: '+e.message)}}
-async function joinRoom(c){aInit();lockLand();if(!db)return toast('Online needs a connection.');try{await nameReady;await authReady();if(auth&&auth.currentUser&&!ref)myId=auth.currentUser.uid;const r=db.ref('mechRooms/'+c),d=(await r.get()).val();if(!d)return toast('Room not found.');const ps=d.players||{};if(d.status!=='waiting'&&!ps[myId])return toast('That match already started.');if(Object.keys(ps).length>=4&&!ps[myId])return toast('Room is full (4 pilots).');await enter(c,r)}catch(e){toast('Could not join: '+e.message)}}
+async function joinRoom(c){aInit();lockLand();if(!db)return toast('Online needs a connection.');try{await nameReady;await authReady();if(auth&&auth.currentUser&&!ref)myId=auth.currentUser.uid;const r=db.ref('mechRooms/'+c),d=(await r.get()).val();if(!d)return toast('Room not found.');const ps=d.players||{};if(d.status!=='waiting'&&!ps[myId])return toast('That match already started.');if(Object.keys(ps).length>=5&&!ps[myId])return toast('Room is full (5 pilots).');await enter(c,r)}catch(e){toast('Could not join: '+e.message)}}
 let roomsRef=null,roomsL=null;
 function watchRooms(on){if(roomsRef){roomsRef.off('value',roomsL);roomsRef=null}if(!on||!db)return;const box=$('rooms');box.replaceChildren(loadingEl('Loading rooms…'));roomsRef=db.ref('mechRooms').orderByChild('created').limitToLast(60);
-roomsL=roomsRef.on('value',s=>{box.replaceChildren();let n=0;s.forEach(c=>{const d=c.val()||{},ps=d.players||{},ids=Object.keys(ps);if(!ids.length&&now()-(Number(d.created)||0)>600000){c.ref.remove().catch(()=>{});return}if(d.status!=='waiting'||!ids.length||ids.length>=4)return;n++;
+roomsL=roomsRef.on('value',s=>{box.replaceChildren();let n=0;s.forEach(c=>{const d=c.val()||{},ps=d.players||{},ids=Object.keys(ps);if(!ids.length&&now()-(Number(d.created)||0)>600000){c.ref.remove().catch(()=>{});return}if(d.status!=='waiting'||!ids.length||ids.length>=5)return;n++;
 const b=document.createElement('button');b.className='b';b.style.cssText='display:flex;justify-content:space-between;gap:8px;text-align:left';const a=document.createElement('span');a.textContent=d.name||((ps[ids[0]].name||'Pilot')+"'s room");const q=document.createElement('span');q.textContent=ids.length+'/4 · '+Math.round((d.duration||120)/60)+' min';b.append(a,q);b.onclick=withLoad(b,()=>joinRoom(c.key));box.append(b)});
 if(!n){const p=document.createElement('p');p.className='small';p.textContent='No open rooms yet. Create one!';box.append(p)}},e=>{box.textContent='Could not load rooms: '+e.message})}
 function loadingEl(t){const p=document.createElement('p');p.className='small';const i=document.createElement('span');i.className='spin';p.append(i,document.createTextNode(t));return p}
@@ -537,7 +538,7 @@ function toLobby(){phase='lobby';mode='online';clearRun();hideGameUI();hide('end
 function isReady(){return !!(R_&&R_.players&&R_.players[myId]&&R_.players[myId].ready)}
 const hostOf=(d,ids)=>d&&d.hostId&&(d.players||{})[d.hostId]?d.hostId:ids[0];
 function drawLobby(d,ids,ps){$('rc').textContent=d.name||'ROOM';const t=$('tags');t.replaceChildren();ids.forEach(i=>{const e=document.createElement('div');e.className='tag'+(ps[i].ready?' on':'');const a=document.createElement('span');a.textContent=(ps[i].name||'Pilot')+(i===hostOf(d,ids)?' (host)':'');a.style.color=hx(ps[i].col!=null?ps[i].col:0xffffff);const b=document.createElement('span');b.textContent=ps[i].ready?'READY':'waiting';e.append(a,b);t.append(e)});
-const host=hostOf(d,ids)===myId;$('rdur').value=d.duration;$('rdur').disabled=!host;$('rland').value=d.land||'city';$('rland').disabled=!host;$('rmode').value=d.tmode||'ffa';$('rmode').disabled=!host;$('addBot').hidden=!host||ids.length>=4;$('rmBot').hidden=!host||!ids.some(i=>ps[i].bot);$('ready').textContent=isReady()?'CANCEL READY':"I'M READY";
+const host=hostOf(d,ids)===myId;$('rdur').value=d.duration;$('rdur').disabled=!host;$('rland').value=d.land||'city';$('rland').disabled=!host;$('rmode').value=d.tmode||'ffa';$('rmode').disabled=!host;$('addBot').hidden=!host||ids.length>=5;$('rmBot').hidden=!host||!ids.some(i=>ps[i].bot);$('ready').textContent=isReady()?'CANCEL READY':"I'M READY";
 const left=d.status==='live'?0:null;$('note').textContent=ids.length<2?'Waiting for another pilot…':'Everyone must press Ready.';buildCity(d.land||'city',d.dens==null?.3:d.dens,hashStr(ref?ref.key:'x'))}
 const amHost=()=>!!(ref&&R_&&hostOf(R_,Object.keys(R_.players||{}).sort())===myId);
 const BOT={},BCOL=[0xff8844,0x88ff44,0xdd66ff,0xffd24a],TCOL=[0x2f8fff,0xff4455];
@@ -554,14 +555,14 @@ const P={x:b.x+mx*dt,z:b.z+mz*dt};coll(P,1.2);b.x=clamp(P.x,-128,128);b.z=clamp(
 b.st-=dt;if(b.st<=0){b.st=.05;ref.child('pos/'+id).set({x:+b.x.toFixed(2),z:+b.z.toFixed(2),h:+b.h.toFixed(2),a:+aim.toFixed(2),vx:+mx.toFixed(1),vz:+mz.toFixed(1),t:TS()}).catch(()=>{})}}
 const sg=Math.round(b.hp)+'|'+b.k+'|'+b.d+'|'+(b.dead?1:0);if(sg!==b.sg){b.sg=sg;ref.child('players/'+id).update({hp:Math.round(b.hp),k:b.k,d:b.d,dead:b.dead}).catch(()=>{})}}}
 $('rmode').onchange=()=>{if(!amHost()){if(R_)$('rmode').value=R_.tmode||'ffa';return toast('Only the host can change the room.')}ref.child('tmode').set($('rmode').value).catch(e=>toast('Could not change: '+e.message))};
-$('addBot').onclick=()=>{if(!ref||!amHost())return;const ps=(R_&&R_.players)||{},ids=Object.keys(ps);if(ids.length>=4)return;const n=ids.filter(i=>ps[i].bot).length+1,id='bot'+Date.now().toString(36)+n;ref.child('players/'+id).set({name:'Bot '+n,col:BCOL[n%4],ar:0,ready:true,bot:1,x:0,z:0,h:0,a:0,hp:100,k:0,d:0,dead:false}).then(()=>{ref.child('players/'+id).onDisconnect().remove();ref.child('pos/'+id).onDisconnect().remove()}).catch(e=>toast('Could not add bot: '+e.message))};
+$('addBot').onclick=()=>{if(!ref||!amHost())return;const ps=(R_&&R_.players)||{},ids=Object.keys(ps);if(ids.length>=5)return;const n=ids.filter(i=>ps[i].bot).length+1,id='bot'+Date.now().toString(36)+n;ref.child('players/'+id).set({name:'Bot '+n,col:BCOL[n%4],ar:0,ready:true,bot:1,x:0,z:0,h:0,a:0,hp:100,k:0,d:0,dead:false}).then(()=>{ref.child('players/'+id).onDisconnect().remove();ref.child('pos/'+id).onDisconnect().remove()}).catch(e=>toast('Could not add bot: '+e.message))};
 $('rmBot').onclick=()=>{if(!ref||!amHost())return;const ps=(R_&&R_.players)||{},id=Object.keys(ps).filter(i=>ps[i].bot).pop();if(!id)return;ref.child('players/'+id).remove().catch(e=>toast(e.message));ref.child('pos/'+id).remove().catch(()=>{})};
 $('rdur').onchange=()=>{if(!amHost()){if(R_)$('rdur').value=R_.duration;return toast('Only the host can change the room.')}ref.child('duration').set(+$('rdur').value).catch(e=>toast('Could not change: '+e.message))};$('rland').onchange=()=>{if(!amHost()){if(R_)$('rland').value=R_.land||'city';return toast('Only the host can change the room.')}ref.child('land').set($('rland').value).catch(e=>toast('Could not change: '+e.message))};
 $('ready').onclick=()=>{aInit();lockLand();if(!ref)return;const v=!isReady(),b=$('ready');b.classList.add('ld');b.disabled=true;ref.child('players/'+myId+'/ready').set(v).catch(e=>toast('Could not update ready: '+e.message)).finally(()=>{b.classList.remove('ld');b.disabled=false})};
 function beginOnline(d,ids){try{beginOnline2(d,ids)}catch(e){console.error(e);toast('DEBUG start error: '+(e&&e.message))}}
 function beginOnline2(d,ids){clearRun();mode='online';dur=d.duration||120;startT=d.go;endT=d.go+dur*1000;phase='count';lastN=-1;
 buildCity(d.land||'city',d.dens==null?.3:d.dens,hashStr(ref.key));const tdm=isTdm();for(const k in BOT)delete BOT[k];const tm0=Math.max(0,ids.indexOf(myId))%2;createMe(tdm?TCOL[tm0]:undefined);me.team=tdm?tm0:0;camPit=.83;
-ids.forEach((id,i)=>{const s=SPW[tdm?(i%2)*2+((i>>1)%2):i%4];if(id===myId)placeMe(s[0],s[1]);else{const q=mkRemote(id,tdm?Object.assign({},d.players[id],{col:TCOL[i%2]}):d.players[id]);q.team=tdm?i%2:0;q.x=q.tx=s[0];q.z=q.tz=s[1];q.h=q.th=Math.atan2(-s[0],-s[1]);q.aim=q.ta=q.h}});
+ids.forEach((id,i)=>{const s=SPW[tdm?(i===4?4:(i%2)*2+((i>>1)%2)):i%5];if(id===myId)placeMe(s[0],s[1]);else{const q=mkRemote(id,tdm?Object.assign({},d.players[id],{col:TCOL[i%2]}):d.players[id]);q.team=tdm?i%2:0;q.x=q.tx=s[0];q.z=q.tz=s[1];q.h=q.th=Math.atan2(-s[0],-s[1]);q.aim=q.ta=q.h}});
 CR.forEach(([x,z,k])=>{const m=new T.Mesh(new T.OctahedronGeometry(.9),bm(k==='h'?0x44ff88:0x33ccff));m.position.set(x,1.2,z);dyn.add(m);crates.push({x,z,k,m,taken:-1})});
 $('feed').replaceChildren();uiPlay();aInit()}
 function updOnline(dt,tn){updBots(dt,tn);
@@ -590,7 +591,7 @@ function drawLeader(){const r=$('lead');r.replaceChildren();const t=LBT.find(z=>
 function loadLeader(){if(!db)return;db.ref('mechLeaderboard').orderByChild('wins').limitToLast(100).on('value',s=>{LBD=[];s.forEach(x=>{LBD.push(x.val())});drawLeader()},e=>{$('lead').textContent='Leaderboard unavailable: '+e.message})}
 async function submitBest(sc){if(!db||!sc)return;try{await db.ref('mechLeaderboard/'+myId).transaction(c=>{c=c||{id:myId,name:myName,wins:0,losses:0,draws:0,played:0,kills:0};if(sc<=(c.best||0))return;c.name=myName;c.best=sc;return c})}catch(e){}}
 /* ---------- daily missions ---------- */
-function getDaily(){const day=new Date().toDateString();let D=ls.get('vsMechDaily',null);if(!D||D.day!==day){const n=Math.floor(Date.now()/864e5);D={day,m:[{t:'k',n:15+(n%3)*5,g:0,r:10,done:0},{t:'p',n:2,g:0,r:6,done:0},{t:'w',n:1,g:0,r:8,done:0}]};ls.set('vsMechDaily',D)}return D}
+function getDaily(){const day=new Date().toDateString();let D=ls.get('vsMechDaily',null);if(!D||D.day!==day){const n=Math.floor(Date.now()/864e5);D={day,m:[{t:'k',n:10,g:0,r:5,done:0},{t:'p',n:1,g:0,r:3,done:0},{t:'w',n:1,g:0,r:7,done:0}]};ls.set('vsMechDaily',D)}return D}
 const MTX={k:n=>'Destroy '+n+' enemies',p:n=>'Finish '+n+' matches',w:n=>'Win '+n+' match'};
 function renderMissions(){const D=getDaily(),b=$('dm');b.replaceChildren();D.m.forEach(m=>{const e=document.createElement('div');e.className='tag'+(m.done?' on':'');const a=document.createElement('span');a.textContent=MTX[m.t](m.n);const c=document.createElement('span');c.textContent=m.done?'Done +'+m.r:m.g+'/'+m.n+' · '+m.r+' coins';e.append(a,c);b.append(e)})}
 function missionTick(kl,win){const D=getDaily();D.m.forEach(m=>{if(m.done)return;m.g+=m.t==='k'?kl:m.t==='p'?1:(win?1:0);if(m.g>=m.n){m.g=m.n;m.done=1;addCoins(m.r);toast('Mission complete: +'+m.r+' coins')}});ls.set('vsMechDaily',D);renderMissions()}
@@ -695,4 +696,16 @@ addEventListener('beforeunload',()=>{if(ref){ref.child('players/'+myId).remove()
 buildCity(ST.land,ST.dens,7);makeShow();saveStats();updShop();
 requestAnimationFrame(frame);
 })();
-</script></body></html>
+</script><script>
+document.getElementById('vsQuick').onclick=async function(){
+  if(!db||!auth||!auth.currentUser)return toast('Still signing in. Try again in a moment.');
+  this.disabled=true;
+  try{
+    const rooms=(await db.ref('mechRooms').orderByChild('created').limitToLast(40).get()).val()||{};
+    const code=Object.keys(rooms).reverse().find(k=>{const d=rooms[k],c=Object.keys(d.players||{}).length;return d.status==='waiting'&&!d.pw&&c>0&&c<5});
+    if(code)await joinRoom(code);else await createRoom();
+  }catch(e){toast('Quick match failed: '+e.message)}
+  this.disabled=false;
+};
+</script>
+</body></html>
