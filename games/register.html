@@ -7,42 +7,66 @@
 <style>
 *{box-sizing:border-box;font-family:system-ui,sans-serif}
 body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:16px;background:#0b1020;color:#fff}
-.box{width:100%;max-width:360px;background:#171f38;padding:24px;border-radius:16px}
+.box{width:100%;max-width:380px;background:#171f38;padding:24px;border-radius:16px}
 h1{margin:0 0 16px;font-size:22px;text-align:center}
 input,button,select{width:100%;padding:12px;margin:6px 0;border-radius:10px;border:1px solid #34406a;font-size:16px}
 input,select{background:#0f162b;color:#fff}
+input[type=date]{color-scheme:dark}
 button{background:#4f7cff;color:#fff;border:0;cursor:pointer}
 button:disabled{opacity:.5}
 .link{background:none;color:#9db5ff}
 #msg{min-height:20px;text-align:center;color:#ffd166}
 a{color:#9db5ff}
-.show{display:flex;align-items:center;gap:8px;margin:4px 0;font-size:14px}
-.show input{width:auto;margin:0}
+.show,.check{display:flex;align-items:center;gap:8px;margin:6px 0;font-size:14px}
+.show input,.check input{width:auto;margin:0;flex:none}
+.check{align-items:flex-start;line-height:1.35}
+.hint{margin:0 0 6px 4px;font-size:12px;color:#9aa7cc}
+.label{margin:10px 0 2px 4px;font-size:13px;color:#c7d2f5}
+.avatars{display:grid;grid-template-columns:repeat(8,1fr);gap:6px;margin:6px 0}
+.avatars button{margin:0;padding:8px 0;font-size:22px;background:#0f162b;border:1px solid #34406a}
+.avatars button.on{border:2px solid #ffd166;background:#25305a}
+#verify{font-size:14px;text-align:center;color:#ffd166}
 [hidden]{display:none!important}
 </style>
 </head>
 <body>
 <div class="box">
-  <h1 id="title">Login</h1>
-  <form id="form">
-    <input id="name" placeholder="Player name" maxlength="20" autocomplete="nickname" hidden>
-    <input id="email" type="email" placeholder="Email" autocomplete="email" required>
-    <input id="pass" type="password" placeholder="Password (6+ characters)" minlength="6" autocomplete="current-password" required>
-    <input id="pass2" type="password" placeholder="Re-enter password" minlength="6" autocomplete="new-password" hidden>
-    <label class="show"><input id="see" type="checkbox"> Show password</label>
-    <button id="go">Login</button>
+  <h1 id="title">Register</h1>
+  <form id="form" novalidate>
+    <div data-show="register">
+      <p class="label">Pick your icon</p>
+      <div class="avatars" id="avatars"></div>
+      <input id="name" placeholder="Player name" maxlength="20" autocomplete="nickname">
+      <p class="hint">3–20 letters, numbers or _ . Must be unique.</p>
+    </div>
+    <div data-show="login register">
+      <input id="email" type="email" placeholder="Email" autocomplete="email">
+      <input id="pass" type="password" placeholder="Password" autocomplete="current-password">
+    </div>
+    <div data-show="register">
+      <input id="pass2" type="password" placeholder="Re-enter password" autocomplete="new-password">
+      <p class="hint">At least 8 characters, with a letter and a number.</p>
+    </div>
+    <label class="show" data-show="login register"><input id="see" type="checkbox"> Show password</label>
+    <div data-show="register">
+      <p class="label">Date of birth</p>
+      <input id="dob" type="date" autocomplete="bday">
+      <p class="hint">You must be 13 or older. We only save that you are.</p>
+      <label class="check"><input id="terms" type="checkbox"> <span>I agree to the <a href="terms.html" target="_blank">Terms of Service</a> and <a href="privacy.html" target="_blank">Privacy Policy</a></span></label>
+    </div>
+    <button id="go">Register</button>
   </form>
-  <button class="link" id="switch">New player? Register</button>
-  <button class="link" id="forgot">Forgot password?</button>
+  <button class="link" id="switch">Have an account? Login</button>
   <div id="signed" hidden>
+    <p id="verify" hidden>Please verify your email. <button class="link" id="resend" type="button">Resend link</button></p>
     <select id="game">
-      <option value="arena-blaster.html">Arena Blaster</option>
+      <option value="star-tank.html">Nexora Tank</option>
+      <option value="mech-warriors.html">Mech Warriors</option>
       <option value="dragon-fury.html">Dragon Fury</option>
       <option value="galaxy-defender.html">Galaxy Defender</option>
-      <option value="last-tank.html">Last Tank Standing</option>
-      <option value="mech-warriors.html">Mech Warrior</option>
-      <option value="nexora-tank.html">Nexora War Tank</option>
       <option value="ninja-showdown.html">Ninja Showdown</option>
+      <option value="arena-blaster.html">Arena Blasters</option>
+      <option value="last-tank.html">Last Tank Standing</option>
       <option value="treasure-hunters.html">Treasure Hunters</option>
     </select>
     <button id="play">Play</button>
@@ -56,66 +80,126 @@ a{color:#9db5ff}
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="firebase.js"></script>
 <script>
-const auth=firebase.auth(), db=firebase.firestore();
+const auth=firebase.auth(), db=firebase.firestore(), FV=firebase.firestore.FieldValue;
 const $=id=>document.getElementById(id);
-let registering=false, busy=false;
+const STARTER_COINS=100;
+const AVATARS=['🦊','🐯','🐉','🤖','🥷','👾','🚀','🦄'];
+let mode=location.hash==='#login'?'login':'register', avatar=AVATARS[0];
+let busy=false;
 
-function show(user){
-  const real=user&&!user.isAnonymous;   // guests still see the login form
-  $('form').hidden=$('switch').hidden=$('forgot').hidden=!!real;
-  $('signed').hidden=!real;
-  $('title').textContent=real?'Welcome, '+(user.displayName||'player'):(registering?'Register':'Login');
+/* ---------- friendly messages ---------- */
+const ERR={
+ 'auth/email-already-in-use':'That email already has an account. Try logging in.',
+ 'auth/invalid-email':"That email address doesn't look right.",
+ 'auth/weak-password':'Password is too weak. Use at least 8 characters.',
+ 'auth/invalid-credential':'Wrong email or password.',
+ 'auth/invalid-login-credentials':'Wrong email or password.',
+ 'auth/wrong-password':'Wrong email or password.',
+ 'auth/user-not-found':'Wrong email or password.',
+ 'auth/missing-password':'Enter your password.',
+ 'auth/too-many-requests':'Too many tries. Wait a few minutes and try again.',
+ 'auth/network-request-failed':'No internet connection. Check it and try again.',
+ 'auth/operation-not-allowed':"This sign-in method isn't turned on yet.",
+ 'permission-denied':"Couldn't save your profile. Please try again later.",
+ 'name-taken':'That player name is taken. Try another one.'
+};
+const say=t=>{$('msg').textContent=t};
+const nice=e=>typeof e==='string'?e:(ERR[e&&e.code]||'Something went wrong. Please try again.');
+const fail=e=>{if(typeof e!=='string')console.warn(e);say(nice(e));busy=false;$('go').disabled=false;show(auth.currentUser)};
+const done=t=>{say(t+' Opening games...');setTimeout(()=>location.replace('index.html'),t.includes('verification')?2500:600)};
+
+/* ---------- icon picker ---------- */
+AVATARS.forEach(a=>{const b=document.createElement('button');b.type='button';b.textContent=a;b.setAttribute('aria-label','Icon '+a);
+ b.onclick=()=>{avatar=a;[...$('avatars').children].forEach(x=>x.classList.toggle('on',x===b))};if(a===avatar)b.classList.add('on');$('avatars').append(b)});
+
+/* ---------- modes: login / register ---------- */
+function setMode(m){
+ mode=m;
+ document.querySelectorAll('[data-show]').forEach(el=>el.hidden=!el.dataset.show.split(' ').includes(m));
+ $('title').textContent=m==='login'?'Login':'Register';
+ $('go').textContent=m==='login'?'Login':'Register';
+ $('switch').textContent=m==='register'?'Have an account? Login':'New player? Register';
+ $('pass').autocomplete=m==='register'?'new-password':'current-password';
+ $('pass').placeholder=m==='register'?'Password (8+ characters)':'Password';
 }
-auth.onAuthStateChanged(u=>{ if(!busy) show(u); });
+function show(user){
+ const real=user&&!user.isAnonymous;
+ if(real){
+  $('form').hidden=$('switch').hidden=true;$('signed').hidden=false;
+  $('title').textContent='Welcome, '+(user.displayName||'player');
+  const pw=user.providerData.some(p=>p.providerId==='password');
+  $('verify').hidden=!(pw&&!user.emailVerified);
+ }else{$('form').hidden=$('switch').hidden=false;$('signed').hidden=true;setMode(mode)}
+}
+auth.onAuthStateChanged(u=>{if(!busy)show(u)});
 
-$('switch').onclick=()=>{
-  registering=!registering;
-  $('name').hidden=!registering;
-  $('name').required=registering;
-  $('pass2').hidden=!registering;
-  $('pass2').required=registering;
-  $('pass2').value='';
-  $('forgot').hidden=registering;
-  $('title').textContent=$('go').textContent=registering?'Register':'Login';
-  $('switch').textContent=registering?'Have an account? Login':'New player? Register';
-  $('msg').textContent='';
-};
+/* ---------- checks ---------- */
+function profileFields(){
+ const name=$('name').value.trim();
+ if(!/^[A-Za-z0-9_]{3,20}$/.test(name))throw 'Player name: 3–20 letters, numbers or _ (no spaces).';
+ const dob=$('dob').value;
+ if(!dob)throw 'Enter your date of birth.';
+ const b=new Date(dob+'T00:00'),now=new Date();
+ let age=now.getFullYear()-b.getFullYear();
+ if(now.getMonth()<b.getMonth()||(now.getMonth()===b.getMonth()&&now.getDate()<b.getDate()))age--;
+ if(isNaN(age)||age>120)throw 'Enter a real date of birth.';
+ if(age<13)throw 'Sorry, you must be 13 or older to create an account.';
+ if(!$('terms').checked)throw 'Please agree to the Terms of Service and Privacy Policy.';
+ return {name,key:name.toLowerCase(),avatar};
+}
+async function nameFree(f,uid){
+ const n=await db.doc('usernames/'+f.key).get();
+ if(n.exists&&n.data().uid!==uid)throw {code:'name-taken'};
+}
+/* claims the name, saves the profile and gives starter coins, all at once */
+async function claimProfile(user,f){
+ const nameRef=db.doc('usernames/'+f.key),userRef=db.doc('users/'+user.uid),walletRef=db.doc('wallets/'+user.uid+'/game/profile');
+ await db.runTransaction(async tx=>{
+  const n=await tx.get(nameRef),w=await tx.get(walletRef);
+  if(n.exists&&n.data().uid!==user.uid)throw {code:'name-taken'};
+  tx.set(nameRef,{uid:user.uid,name:f.name});
+  tx.set(userRef,{username:f.name,usernameLower:f.key,displayName:f.name,avatar:f.avatar,over13:true,
+   termsAcceptedAt:FV.serverTimestamp(),createdAt:FV.serverTimestamp()},{merge:true});
+  if(!w.exists)tx.set(walletRef,{coins:STARTER_COINS,level:1,xp:0,icon:f.avatar,stats:{played:0,wins:0}});
+ });
+ await user.updateProfile({displayName:f.name});
+}
 
+/* ---------- email + password ---------- */
 $('form').onsubmit=async e=>{
-  e.preventDefault();
-  const email=$('email').value.trim(), pass=$('pass').value, name=$('name').value.trim();
-  if(registering&&!name){$('msg').textContent='Enter a player name.';return}
-  if(registering&&pass!==$('pass2').value){$('msg').textContent='Passwords do not match.';return}
-  busy=true; $('go').disabled=true; $('msg').textContent='Please wait...';
-  try{
-    if(registering){
-      const {user}=await auth.createUserWithEmailAndPassword(email,pass);
-      await user.updateProfile({displayName:name});
-      // The account already exists here, so a failed profile save should not block it
-      await db.collection('users').doc(user.uid).set({displayName:name},{merge:true}).catch(console.warn);
-    }else{
-      await auth.signInWithEmailAndPassword(email,pass);
-    }
-    $('msg').textContent='Success! Opening games...';
-    location.replace('index.html');
-    return;
-  }catch(err){
-    $('msg').textContent=err.message.replace('Firebase: ','');
+ e.preventDefault();if(busy)return;
+ const email=$('email').value.trim(),pass=$('pass').value;
+ try{
+  if(!email)throw 'Enter your email.';
+  if(!pass)throw 'Enter your password.';
+  let f;
+  if(mode==='register'){
+   f=profileFields();
+   if(pass.length<8||!/[A-Za-z]/.test(pass)||!/\d/.test(pass))throw 'Password needs at least 8 characters, with a letter and a number.';
+   if(pass!==$('pass2').value)throw 'Passwords do not match.';
   }
-  busy=false; $('go').disabled=false;
-  show(auth.currentUser);
+  busy=true;$('go').disabled=true;say('Please wait...');
+  if(mode==='login'){await auth.signInWithEmailAndPassword(email,pass);return done('Welcome back!')}
+  await nameFree(f);
+  const {user}=await auth.createUserWithEmailAndPassword(email,pass);
+  try{await claimProfile(user,f)}
+  catch(err){
+   if(err&&err.code==='name-taken'){await user.delete().catch(()=>{});throw err} // someone grabbed it a moment ago
+   console.warn('Profile save failed',err);await user.updateProfile({displayName:f.name}).catch(()=>{});
+  }
+  await user.sendEmailVerification().catch(console.warn);
+  done('Account created! We sent a verification link to '+email+'.');
+ }catch(err){fail(err)}
 };
 
-$('forgot').onclick=async()=>{
-  const email=$('email').value.trim();
-  if(!email){$('msg').textContent='Type your email first.';return}
-  try{await auth.sendPasswordResetEmail(email);$('msg').textContent='If that email has an account, a reset link is on its way.'}
-  catch(err){$('msg').textContent=err.message.replace('Firebase: ','')}
-};
-$('switch').click();   // this page opens on the Register form
+/* ---------- other buttons ---------- */
+$('switch').onclick=()=>{setMode(mode==='register'?'login':'register');say('')};
+$('resend').onclick=async()=>{try{await auth.currentUser.sendEmailVerification();say('Verification link sent. Check your inbox and spam.')}catch(err){say(nice(err))}};
 $('see').onchange=()=>{$('pass').type=$('pass2').type=$('see').checked?'text':'password'};
 $('play').onclick=()=>location.href=$('game').value;
 $('out').onclick=()=>auth.signOut();
+$('dob').max=new Date().toISOString().slice(0,10);
+setMode(mode);
 </script>
 </body>
 </html>
