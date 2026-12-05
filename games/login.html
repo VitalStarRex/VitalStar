@@ -50,9 +50,8 @@ a{color:#9db5ff}
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="firebase.js"></script>
 <script>
-const CFG={apiKey:'AIzaSyAvkpeMcgoJ6k7n_VergJnqvDNjgi681lc',authDomain:'vitalstargames.firebaseapp.com',projectId:'vitalstargames',appId:'1:969606402370:web:503ca884ac1b01f355b8db'};
-firebase.initializeApp(CFG);
 const auth=firebase.auth(), db=firebase.firestore();
 const $=id=>document.getElementById(id);
 let registering=false, busy=false;
