@@ -468,7 +468,7 @@ async function loadProfile(user){
   }
   updateProfile();
   notice('Signed in. Your profile and game activity are connected to Firebase.');
- }catch(e){notice('Signed in, but Firestore could not load. Check your Firestore rules: '+e.message,true)}
+ }catch(e){playerName=String(user.displayName||user.email?.split('@')[0]||'Player').slice(0,30);updateProfile();notice('Signed in, but your saved stats could not load. Check your Firestore rules: '+e.message,true)}
 }
 async function launchGame(game){
  if(saving)return;saving=true;
