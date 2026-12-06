@@ -7,54 +7,49 @@
 <title>VitalStar Games Login</title>
 <style>
 *{box-sizing:border-box;font-family:system-ui,-apple-system,Segoe UI,sans-serif}
-html{color-scheme:dark;scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+html{color-scheme:dark;-webkit-text-size-adjust:100%}
 body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:28px 14px;background:#0b1020;color:#f2f5ff}
-.box{width:100%;max-width:390px;padding:26px 22px 20px;border-radius:20px;background:#151c33;border:1px solid #2a3458;box-shadow:0 12px 32px #0006}
-.logo{text-align:center;font-weight:800;letter-spacing:3px;font-size:12px;color:#8ea2d8}
-h1{margin:6px 0 18px;text-align:center;font-size:30px;font-weight:800;color:#fff}
-input,button,select{width:100%;padding:13px 15px;margin:7px 0;border-radius:12px;font-size:16px}
-input,select{background:#0e1428;color:#fff;border:1px solid #2f3a62;outline:none;transition:border-color .15s}
-input::placeholder{color:#7b88ad}
-input:focus,select:focus{border-color:#5b84ff}
-input[type=date]{color-scheme:dark}
-button{cursor:pointer;border:0;color:#fff;font-weight:700;background:#4f7cff;transition:background .15s,transform .1s}
-button:hover{background:#3f6cf0}
+.box{width:100%;max-width:390px;padding:26px 22px 20px;border-radius:20px;background:#151c33;border:1px solid #2a3458;box-shadow:0 12px 32px #0006;text-align:center}
+.logo{font-weight:800;letter-spacing:3px;font-size:12px;color:#8ea2d8}
+h1{margin:6px 0 16px;font-size:28px;font-weight:800;color:#fff}
+p{margin:8px 0;color:#c4cde8;line-height:1.45}
+.who{background:#0e1428;border:1px solid #2f3a62;border-radius:14px;padding:14px;margin:12px 0}
+.who b{display:block;font-size:20px;color:#fff;overflow-wrap:anywhere}
+.who span{font-size:14px;color:#8ea2d8;overflow-wrap:anywhere}
+button,select,.btn{display:block;width:100%;padding:14px 15px;margin:8px 0;border-radius:12px;font-size:16px}
+select{background:#0e1428;color:#fff;border:1px solid #2f3a62}
+button,.btn{cursor:pointer;border:0;color:#fff;font-weight:700;background:#4f7cff;text-decoration:none;transition:background .15s,transform .1s}
+button:hover,.btn:hover{background:#3f6cf0}
 button:active{transform:scale(.97)}
 button:disabled{opacity:.5;cursor:wait}
-.link{display:block;text-align:center;background:none;color:#9db5ff;font-weight:600;padding:10px;margin:4px 0;text-decoration:none}
+.link{background:none;color:#9db5ff;font-weight:600;padding:10px}
 .link:hover{background:none;text-decoration:underline}
-a{color:#9db5ff}
-.show,.check{display:flex;align-items:center;gap:9px;margin:8px 0;font-size:14px;color:#c4cde8}
-.check{align-items:flex-start;line-height:1.4}
-.show input,.check input{width:18px;height:18px;margin:0;flex:none;accent-color:#4f7cff}
-.hint{margin:0 0 6px 4px;font-size:12px;color:#8592b8}
-.label{margin:12px 0 2px 4px;font-size:13px;font-weight:600;color:#c4cde8}
-.avatars{display:grid;grid-template-columns:repeat(8,1fr);gap:6px;margin:8px 0}
-.avatars button{margin:0;padding:7px 0;font-size:22px;border-radius:10px;background:#0e1428;border:1px solid #2f3a62}
-.avatars button:hover{background:#1a2340}
-.avatars button.on{border:2px solid #ffd166;background:#232d52}
-#msg{min-height:20px;margin:10px 0 0;text-align:center;color:#ffd166}
-#verify{font-size:14px;text-align:center;color:#ffd166}
+#msg{min-height:20px;margin:10px 0 0;color:#ffd166}
 [hidden]{display:none!important}
 </style>
 </head>
 <body>
- <div class="box">
+<div class="box">
   <div class="logo">✦ VITALSTAR GAMES ✦</div>
   <h1 id="title">Login</h1>
-  <form id="form" novalidate>
-    <input id="email" type="email" placeholder="Email" autocomplete="email">
-    <input id="pass" type="password" placeholder="Password" autocomplete="current-password">
-    <label class="show"><input id="see" type="checkbox"> Show password</label>
+
+  <p id="checking">Checking...</p>
+
+  <!-- details from VitalStar sit in this hidden form; one tap submits it -->
+  <form id="form" hidden>
+    <input type="hidden" id="hEmail"><input type="hidden" id="hPass"><input type="hidden" id="hName"><input type="hidden" id="hUser">
+    <p>Player name</p>
+    <div class="who"><b id="pName"></b><span id="pEmail"></span></div>
     <button id="go">Login</button>
   </form>
-  <div id="loggedOut">
-    <a class="link" href="register.html">New player? Register</a>
-    <button class="link" id="forgot" type="button">Forgot password?</button>
+
+  <div id="nologin" hidden>
+    <p>Log in with your VitalStar account to play.</p>
+    <a class="btn" id="vsLink" href="/play-games.html">Login with VitalStar</a>
   </div>
+
   <div id="signed" hidden>
-    <p id="verify" hidden>Please verify your email. <button class="link" id="resend" type="button">Resend link</button></p>
-    <select id="game">
+    <select id="game" aria-label="Choose a game">
       <option value="star-tank.html">Nexora Tank</option>
       <option value="mech-warriors.html">Mech Warriors</option>
       <option value="dragon-fury.html">Dragon Fury</option>
@@ -65,7 +60,7 @@ a{color:#9db5ff}
       <option value="treasure-hunters.html">Treasure Hunters</option>
     </select>
     <button id="play">Play</button>
-    <a class="link" href="index.html">All games</a>
+    <a class="btn link" href="index.html">All games</a>
     <button class="link" id="out" type="button">Log out</button>
   </div>
   <p id="msg" role="status"></p>
@@ -76,56 +71,66 @@ a{color:#9db5ff}
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="firebase.js"></script>
 <script>
-const auth=firebase.auth();
+/* ===== address of the bridge page on the main VitalStar website ===== */
+const MAIN_PLAY_URL='https://vitalstar.web.app/play-games.html';
+/* ==================================================================== */
+const auth=firebase.auth(), db=firebase.firestore();
 const $=id=>document.getElementById(id);
+const STARTER_COINS=100;
 let busy=false;
-
-const ERR={
- 'auth/invalid-email':"That email address doesn't look right.",
- 'auth/invalid-credential':'Wrong email or password.',
- 'auth/invalid-login-credentials':'Wrong email or password.',
- 'auth/wrong-password':'Wrong email or password.',
- 'auth/user-not-found':'Wrong email or password.',
- 'auth/missing-password':'Enter your password.',
- 'auth/user-disabled':'This account has been disabled.',
- 'auth/too-many-requests':'Too many tries. Wait a few minutes and try again.',
- 'auth/network-request-failed':'No internet connection. Check it and try again.'
-};
 const say=t=>{$('msg').textContent=t};
-const nice=e=>typeof e==='string'?e:(ERR[e&&e.code]||'Something went wrong. Please try again.');
+const view=v=>{['checking','form','nologin','signed'].forEach(id=>$(id).hidden=id!==v);
+ $('title').textContent=v==='signed'?'Welcome, '+(auth.currentUser&&auth.currentUser.displayName||'player'):'Login';
+ if(v==='nologin')$('vsLink').href=MAIN_PLAY_URL};
 
-function show(user){
- const real=user&&!user.isAnonymous;   // guests still see the login form
- $('form').hidden=$('loggedOut').hidden=!!real;
- $('signed').hidden=!real;
- $('title').textContent=real?'Welcome, '+(user.displayName||'player'):'Login';
- $('verify').hidden=!(real&&user.providerData.some(p=>p.providerId==='password')&&!user.emailVerified);
+async function ensureProfile(user,name,uname){
+ try{
+  await db.doc('users/'+user.uid).set({displayName:name,username:uname||name,fullName:name,lastLoginAt:firebase.firestore.FieldValue.serverTimestamp()},{merge:true});
+  const w=db.doc('wallets/'+user.uid+'/game/profile');
+  if(!(await w.get()).exists)await w.set({coins:STARTER_COINS,level:1,xp:0,stats:{played:0,wins:0}});
+ }catch(e){console.warn('Profile save skipped',e)}
 }
-auth.onAuthStateChanged(u=>{if(!busy)show(u)});
-
+/* VitalStar sends email, full name and username after the # in the address */
+function loadDetails(){
+ const q=new URLSearchParams(location.hash.slice(1));
+ const email=(q.get('e')||'').trim().toLowerCase(),name=(q.get('n')||'').trim(),user=(q.get('u')||'').trim().toLowerCase();
+ if(!email||!name||!user)return false;
+ history.replaceState(null,'',location.pathname); // clean the address bar
+ // the username is the password (Firebase needs 6+ characters, so very short names get a fixed ending)
+ $('hEmail').value=email;$('hName').value=name;$('hUser').value=user;
+ $('hPass').value=user.length>=6?user:user+'@vitalstar';
+ $('pName').textContent=name;$('pEmail').textContent=email;
+ return true;
+}
 $('form').onsubmit=async e=>{
  e.preventDefault();if(busy)return;
- const email=$('email').value.trim(),pass=$('pass').value;
- if(!email)return say('Enter your email.');
- if(!pass)return say('Enter your password.');
- busy=true;$('go').disabled=true;say('Please wait...');
+ const email=$('hEmail').value,pass=$('hPass').value,name=$('hName').value,user=$('hUser').value;
+ busy=true;$('go').disabled=true;say('Logging you in...');
  try{
-  await auth.signInWithEmailAndPassword(email,pass);
-  say('Welcome back! Opening games...');
-  location.replace('index.html');
-  return;
- }catch(err){console.warn(err);say(nice(err))}
- busy=false;$('go').disabled=false;show(auth.currentUser);
+  let cred;
+  try{cred=await auth.signInWithEmailAndPassword(email,pass)}
+  catch(err){
+   if(!['auth/user-not-found','auth/invalid-credential','auth/invalid-login-credentials'].includes(err.code))throw err;
+   try{cred=await auth.createUserWithEmailAndPassword(email,pass)} // first time in the games
+   catch(e2){
+    if(e2.code==='auth/email-already-in-use')throw 'Your VitalStar username changed since you first joined the games, so the games account no longer matches. Please contact support.';
+    throw e2;
+   }
+  }
+  await cred.user.updateProfile({displayName:name}).catch(()=>{});
+  await ensureProfile(cred.user,name,user);
+  say('Welcome, '+name+'! Opening games...');
+  setTimeout(()=>location.replace('index.html'),500);
+ }catch(err){
+  console.warn(err);busy=false;$('go').disabled=false;
+  say(typeof err==='string'?err:(err&&err.code==='auth/network-request-failed'?'No internet connection. Try again.':'Could not log you in. Please try again.'));
+ }
 };
-
-$('forgot').onclick=async()=>{
- const email=$('email').value.trim();
- if(!email)return say('Type your email first, then tap Forgot password.');
- try{await auth.sendPasswordResetEmail(email);say('If that email has an account, a reset link is on its way. Check your spam too.')}
- catch(err){say(nice(err))}
-};
-$('resend').onclick=async()=>{try{await auth.currentUser.sendEmailVerification();say('Verification link sent. Check your inbox and spam.')}catch(err){say(nice(err))}};
-$('see').onchange=()=>{$('pass').type=$('see').checked?'text':'password'};
+auth.onAuthStateChanged(u=>{
+ if(busy)return;
+ if(u&&!u.isAnonymous)return view('signed');
+ view(loadDetails()?'form':'nologin');
+});
 $('play').onclick=()=>location.href=$('game').value;
 $('out').onclick=()=>{say('');auth.signOut()};
 </script>
@@ -166,5 +171,4 @@ $('out').onclick=()=>{say('');auth.signOut()};
 })();
 </script>
 </body>
-
 </html>
