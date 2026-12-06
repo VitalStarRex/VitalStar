@@ -6,26 +6,32 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>VitalStar Games Login</title>
 <style>
-*{box-sizing:border-box;font-family:system-ui,-apple-system,Segoe UI,sans-serif}
+*{box-sizing:border-box}
 html{color-scheme:dark;-webkit-text-size-adjust:100%}
-body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:28px 14px;background:#0b1020;color:#f2f5ff}
-.box{width:100%;max-width:390px;padding:26px 22px 20px;border-radius:20px;background:#151c33;border:1px solid #2a3458;box-shadow:0 12px 32px #0006;text-align:center}
-.logo{font-weight:800;letter-spacing:3px;font-size:12px;color:#8ea2d8}
-h1{margin:6px 0 16px;font-size:28px;font-weight:800;color:#fff}
-p{margin:8px 0;color:#c4cde8;line-height:1.45}
-.who{background:#0e1428;border:1px solid #2f3a62;border-radius:14px;padding:14px;margin:12px 0}
+body{margin:0;min-height:100vh;padding:24px 16px;display:flex;align-items:center;justify-content:center;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;color:#eef2ff;
+ background:radial-gradient(ellipse at 15% 0%,#1d2b5a 0,transparent 55%),radial-gradient(ellipse at 95% 100%,#14403f 0,transparent 50%),#0d1426}
+.box{width:100%;max-width:400px;padding:34px 26px 26px;border-radius:28px;background:linear-gradient(180deg,rgba(255,255,255,.06),rgba(255,255,255,.03));border:1px solid rgba(255,255,255,.09);box-shadow:0 24px 60px rgba(0,0,0,.45);text-align:center;animation:rise .5s ease both}
+@keyframes rise{from{opacity:0;transform:translateY(12px)}}
+.logo{font-size:12px;font-weight:700;letter-spacing:.28em;color:#8fa3d9;text-transform:uppercase}
+h1{margin:18px 0 20px;font-size:26px;font-weight:700;letter-spacing:-.01em;color:#fff;overflow-wrap:anywhere}
+p{margin:8px 0;color:#aab8e0;line-height:1.55}
+.avatar{width:92px;height:92px;margin:20px auto 14px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:38px;font-weight:700;color:#fff;background:linear-gradient(135deg,#6c8cff,#47d1c1);box-shadow:0 0 0 6px rgba(108,140,255,.14),0 10px 28px rgba(71,209,193,.25)}
+.who{margin:6px 0 20px;padding:14px 18px;border-radius:18px;background:rgba(10,16,34,.55);border:1px solid rgba(255,255,255,.07);text-align:left}
+.who small{display:block;margin-bottom:3px;font-size:11px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:#7f92c4}
 .who b{display:block;font-size:20px;color:#fff;overflow-wrap:anywhere}
-.who span{font-size:14px;color:#8ea2d8;overflow-wrap:anywhere}
-button,select,.btn{display:block;width:100%;padding:14px 15px;margin:8px 0;border-radius:12px;font-size:16px}
-select{background:#0e1428;color:#fff;border:1px solid #2f3a62}
-button,.btn{cursor:pointer;border:0;color:#fff;font-weight:700;background:#4f7cff;text-decoration:none;transition:background .15s,transform .1s}
-button:hover,.btn:hover{background:#3f6cf0}
-button:active{transform:scale(.97)}
-button:disabled{opacity:.5;cursor:wait}
-.link{background:none;color:#9db5ff;font-weight:600;padding:10px}
-.link:hover{background:none;text-decoration:underline}
-#msg{min-height:20px;margin:10px 0 0;color:#ffd166}
+.who span{display:block;margin-top:8px;font-size:15px;color:#9fb0dc;overflow-wrap:anywhere}
+button,select,input[type=password],.btn{display:block;width:100%;padding:15px;margin:10px 0;border-radius:16px;font-size:16px}
+select,input[type=password]{background:rgba(10,16,34,.7);color:#fff;border:1px solid rgba(255,255,255,.12)}
+input[type=password]:focus{outline:none;border-color:#6c8cff}
+button,.btn{cursor:pointer;border:0;color:#fff;font-weight:700;text-align:center;text-decoration:none;background:linear-gradient(135deg,#5f82ff,#7b6cff);box-shadow:0 10px 26px rgba(95,130,255,.38);transition:transform .15s,filter .15s}
+button:hover,.btn:hover{filter:brightness(1.07)}
+button:active,.btn:active{transform:scale(.98)}
+button:disabled{opacity:.6;cursor:wait}
+.link,.btn.link{background:none;box-shadow:none;color:#9db5ff;font-weight:600;padding:12px}
+.link:hover{filter:none;text-decoration:underline}
+#msg{min-height:18px;margin:12px 0 0;font-size:14px;color:#ffd58a}
 [hidden]{display:none!important}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
 </style>
 </head>
 <body>
@@ -35,12 +41,15 @@ button:disabled{opacity:.5;cursor:wait}
 
   <p id="checking">Checking...</p>
 
-  <!-- details from VitalStar sit in this hidden form; one tap submits it -->
+  <!-- details from VitalStar sit in this form; the player types their games password -->
   <form id="form" hidden>
-    <input type="hidden" id="hEmail"><input type="hidden" id="hPass"><input type="hidden" id="hName"><input type="hidden" id="hUser">
-    <p>Player name</p>
-    <div class="who"><b id="pName"></b><span id="pEmail"></span></div>
+    <input type="hidden" id="hEmail"><input type="hidden" id="hName"><input type="hidden" id="hUser">
+    <div class="avatar" id="av"></div>
+    <div class="who"><small>Player name</small><b id="pName"></b><span id="pEmail"></span></div>
+    <input type="password" id="pw" placeholder="Games password" autocomplete="current-password">
+    <input type="password" id="pw2" placeholder="Repeat password" autocomplete="new-password" hidden>
     <button id="go">Login</button>
+    <button class="link" id="mode" type="button">First time? Create a password</button>
   </form>
 
   <div id="nologin" hidden>
@@ -72,12 +81,12 @@ button:disabled{opacity:.5;cursor:wait}
 <script src="firebase.js"></script>
 <script>
 /* ===== address of the bridge page on the main VitalStar website ===== */
-const MAIN_PLAY_URL='https://vitalstar.web.app/play-games.html';
+const MAIN_PLAY_URL='https://vitalstar.web.app/gamesreg.html';
 /* ==================================================================== */
 const auth=firebase.auth(), db=firebase.firestore();
 const $=id=>document.getElementById(id);
 const STARTER_COINS=100;
-let busy=false;
+let busy=false, creating=false;
 const say=t=>{$('msg').textContent=t};
 const view=v=>{['checking','form','nologin','signed'].forEach(id=>$(id).hidden=id!==v);
  $('title').textContent=v==='signed'?'Welcome, '+(auth.currentUser&&auth.currentUser.displayName||'player'):'Login';
@@ -96,26 +105,36 @@ function loadDetails(){
  const email=(q.get('e')||'').trim().toLowerCase(),name=(q.get('n')||'').trim(),user=(q.get('u')||'').trim().toLowerCase();
  if(!email||!name||!user)return false;
  history.replaceState(null,'',location.pathname); // clean the address bar
- // the username is the password (Firebase needs 6+ characters, so very short names get a fixed ending)
  $('hEmail').value=email;$('hName').value=name;$('hUser').value=user;
- $('hPass').value=user.length>=6?user:user+'@vitalstar';
- $('pName').textContent=name;$('pEmail').textContent=email;
+ $('pName').textContent=name;$('pEmail').textContent=email;$('av').textContent=name.charAt(0).toUpperCase();
  return true;
 }
+
+/* switch between "Login" and "Create a password" */
+$('mode').onclick=()=>{
+ creating=!creating;
+ $('pw2').hidden=!creating;
+ $('pw').autocomplete=creating?'new-password':'current-password';
+ $('go').textContent=creating?'Create account':'Login';
+ $('mode').textContent=creating?'Already have a password? Login':'First time? Create a password';
+ say('');
+};
+
 $('form').onsubmit=async e=>{
  e.preventDefault();if(busy)return;
- const email=$('hEmail').value,pass=$('hPass').value,name=$('hName').value,user=$('hUser').value;
- busy=true;$('go').disabled=true;say('Logging you in...');
+ const email=$('hEmail').value,name=$('hName').value,user=$('hUser').value,pass=$('pw').value;
+ if(pass.length<6)return say('Password must be at least 6 characters.');
+ if(creating&&pass!==$('pw2').value)return say('The two passwords do not match.');
+ busy=true;$('go').disabled=true;say(creating?'Creating your account...':'Logging you in...');
  try{
   let cred;
-  try{cred=await auth.signInWithEmailAndPassword(email,pass)}
-  catch(err){
-   if(!['auth/user-not-found','auth/invalid-credential','auth/invalid-login-credentials'].includes(err.code))throw err;
-   try{cred=await auth.createUserWithEmailAndPassword(email,pass)} // first time in the games
-   catch(e2){
-    if(e2.code==='auth/email-already-in-use')throw 'Your VitalStar username changed since you first joined the games, so the games account no longer matches. Please contact support.';
-    throw e2;
-   }
+  try{
+   cred=creating?await auth.createUserWithEmailAndPassword(email,pass)
+               :await auth.signInWithEmailAndPassword(email,pass);
+  }catch(err){
+   if(err.code==='auth/email-already-in-use')throw 'This email already has a games account. Tap "Already have a password? Login" and enter your password.';
+   if(['auth/user-not-found','auth/invalid-credential','auth/invalid-login-credentials','auth/wrong-password'].includes(err.code))throw 'Wrong password, or you have no games account yet. First time? Tap "Create a password".';
+   throw err;
   }
   await cred.user.updateProfile({displayName:name}).catch(()=>{});
   await ensureProfile(cred.user,name,user);
