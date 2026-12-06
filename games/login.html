@@ -172,5 +172,42 @@ addEventListener('pointerdown',e=>{
   document.body.appendChild(s);setTimeout(()=>s.remove(),720)}
 });
 </script>
+<script>
+/* laser-gun UI sounds (original, made in code, no sound files) */
+(()=>{
+ let ac,nb,out,verb;
+ const setup=()=>{ac=new(window.AudioContext||window.webkitAudioContext)();
+  out=ac.createDynamicsCompressor();out.threshold.value=-16;out.ratio.value=4;out.connect(ac.destination);
+  // short dark room reverb for a polished, grown-up feel
+  const len=ac.sampleRate*.45,ir=ac.createBuffer(2,len,ac.sampleRate);
+  for(let c=0;c<2;c++){const d=ir.getChannelData(c);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,3)}
+  verb=ac.createConvolver();verb.buffer=ir;const wet=ac.createGain();wet.gain.value=.12;verb.connect(wet).connect(out);
+  nb=ac.createBuffer(1,ac.sampleRate,ac.sampleRate);const d=nb.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1};
+ const bus=(node,t,vol,dur,atk)=>{const g=ac.createGain();g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+(atk||.004));g.gain.exponentialRampToValueAtTime(.0001,t+dur);node.connect(g);g.connect(out);g.connect(verb)};
+ const grit=n=>{const w=ac.createWaveShaper(),c=new Float32Array(256);for(let i=0;i<256;i++){const x=i/128-1;c[i]=Math.tanh(x*3)}w.curve=c;n.connect(w);return w};
+ const tone=(f1,f2,start,dur,type,vol,opt)=>{const t=ac.currentTime+start,o=ac.createOscillator();o.type=type;o.frequency.setValueAtTime(f1,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+dur);
+  bus(opt&&opt.grit?grit(o):o,t,vol,dur,opt&&opt.atk);o.start(t);o.stop(t+dur+.05)};
+ const noise=(start,dur,f1,f2,vol,type,atk)=>{const t=ac.currentTime+start,s=ac.createBufferSource(),f=ac.createBiquadFilter();s.buffer=nb;f.type=type||'bandpass';f.Q.value=.9;
+  f.frequency.setValueAtTime(f1,t);f.frequency.exponentialRampToValueAtTime(f2,t+dur);s.connect(f);bus(f,t,vol,dur,atk);s.start(t);s.stop(t+dur+.05)};
+ const laser=(f1,f2,start,dur,vol,type)=>{const t=ac.currentTime+start,o=ac.createOscillator(),lp=ac.createBiquadFilter();
+  o.type=type||'triangle';o.frequency.setValueAtTime(f1,t);o.frequency.exponentialRampToValueAtTime(f2,t+dur);
+  lp.type='lowpass';lp.frequency.value=8000;o.connect(lp);bus(lp,t,vol,dur,.002);o.start(t);o.stop(t+dur+.05)}; // clean "pew", no harsh noise
+ const play=big=>{try{if(!ac)setup();if(ac.state==='suspended')ac.resume();
+  if(big){ // charged blaster: quick charge chirp, then a big shot with a soft kick
+   laser(800,2800,0,.05,.09,'sine');
+   laser(3000,260,.05,.18,.22,'triangle');laser(1500,200,.05,.18,.06,'square');laser(6000,900,.05,.12,.05,'sine');
+   tone(160,70,.05,.12,'sine',.3);
+  }else{ // single laser-gun "pew"
+   laser(2600,500,0,.08,.2,'triangle');laser(1300,300,0,.08,.04,'square');laser(5200,1000,0,.05,.05,'sine');
+  }}catch(_){}};
+ document.addEventListener('click',e=>{
+  const el=e.target.closest('button,a,input[type=checkbox]');if(!el||el.disabled)return;
+  play(el.matches('.play,.cta,.game,#go,#play'));
+  // plain links wait a moment so the sound is heard before the page changes
+  if(el.tagName==='A'&&!e.defaultPrevented&&el.href&&!el.target&&(el.getAttribute('href')||'#')[0]!=='#'&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey){e.preventDefault();setTimeout(()=>location.href=el.href,el.matches('.cta,.play')?260:130)}
+ });
+})();
+</script>
 </body>
+
 </html>
