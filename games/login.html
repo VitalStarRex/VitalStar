@@ -23,6 +23,17 @@ p{margin:8px 0;color:#aab8e0;line-height:1.55}
 button,select,input[type=password],.btn{display:block;width:100%;padding:15px;margin:10px 0;border-radius:16px;font-size:16px}
 select,input[type=password]{background:rgba(10,16,34,.7);color:#fff;border:1px solid rgba(255,255,255,.12)}
 input[type=password]:focus{outline:none;border-color:#6c8cff}
+.field{position:relative;margin:10px 0}
+.field input[type=password],.field input[type=text]{margin:0;padding:15px 50px 15px 46px;display:block;width:100%;border-radius:16px;font-size:16px;background:rgba(10,16,34,.7);color:#fff;border:1px solid rgba(255,255,255,.12)}
+.field input:focus{outline:none;border-color:#6c8cff}
+.field .key{position:absolute;left:15px;top:50%;transform:translateY(-50%);width:20px;height:20px;color:#7f92c4;pointer-events:none}
+.field .eye{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:40px;height:40px;margin:0;padding:0;display:flex;align-items:center;justify-content:center;border-radius:12px;background:none;box-shadow:none;color:#9db5ff}
+.field .eye:hover{filter:none;background:rgba(255,255,255,.06)}
+.field .eye:active{transform:translateY(-50%) scale(.94)}
+.field .eye svg{width:22px;height:22px}
+.tabs{display:flex;gap:6px;margin:18px 0 0;padding:5px;border-radius:18px;background:rgba(10,16,34,.7);border:1px solid rgba(255,255,255,.08)}
+.tabs button{margin:0;padding:12px;border-radius:13px;background:none;box-shadow:none;color:#8fa3d9;font-size:15px}
+.tabs button.on{background:linear-gradient(135deg,#5f82ff,#7b6cff);color:#fff;box-shadow:0 6px 16px rgba(95,130,255,.35)}
 button,.btn{cursor:pointer;border:0;color:#fff;font-weight:700;text-align:center;text-decoration:none;background:linear-gradient(135deg,#5f82ff,#7b6cff);box-shadow:0 10px 26px rgba(95,130,255,.38);transition:transform .15s,filter .15s}
 button:hover,.btn:hover{filter:brightness(1.07)}
 button:active,.btn:active{transform:scale(.98)}
@@ -37,6 +48,7 @@ button:disabled{opacity:.6;cursor:wait}
 <body>
 <div class="box">
   <div class="logo">✦ VITALSTAR GAMES ✦</div>
+  <div class="tabs" id="tabs" hidden><button type="button" id="tLogin" class="on">Login</button><button type="button" id="tReg">Register</button></div>
   <h1 id="title">Login</h1>
 
   <p id="checking">Checking...</p>
@@ -46,10 +58,9 @@ button:disabled{opacity:.6;cursor:wait}
     <input type="hidden" id="hEmail"><input type="hidden" id="hName"><input type="hidden" id="hUser">
     <div class="avatar" id="av"></div>
     <div class="who"><small>Player name</small><b id="pName"></b><span id="pEmail"></span></div>
-    <input type="password" id="pw" placeholder="Games password" autocomplete="current-password">
-    <input type="password" id="pw2" placeholder="Repeat password" autocomplete="new-password" hidden>
+    <div class="field"><svg class="key" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M16 7l3 3M14 9l2 2"/></svg><input type="password" id="pw" placeholder="Games password" autocomplete="current-password"><button type="button" class="eye" data-for="pw" aria-label="Show password"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
+    <div class="field" id="pw2box" hidden><svg class="key" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M16 7l3 3M14 9l2 2"/></svg><input type="password" id="pw2" placeholder="Repeat password" autocomplete="new-password"><button type="button" class="eye" data-for="pw2" aria-label="Show password"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
     <button id="go">Login</button>
-    <button class="link" id="mode" type="button">First time? Create a password</button>
   </form>
 
   <div id="nologin" hidden>
@@ -89,6 +100,7 @@ const STARTER_COINS=100;
 let busy=false, creating=false;
 const say=t=>{$('msg').textContent=t};
 const view=v=>{['checking','form','nologin','signed'].forEach(id=>$(id).hidden=id!==v);
+ $('tabs').hidden=v!=='form';
  $('title').textContent=v==='signed'?'Welcome, '+(auth.currentUser&&auth.currentUser.displayName||'player'):'Login';
  if(v==='nologin')$('vsLink').href=MAIN_PLAY_URL};
 
@@ -110,15 +122,23 @@ function loadDetails(){
  return true;
 }
 
-/* switch between "Login" and "Create a password" */
-$('mode').onclick=()=>{
- creating=!creating;
- $('pw2').hidden=!creating;
- $('pw').autocomplete=creating?'new-password':'current-password';
- $('go').textContent=creating?'Create account':'Login';
- $('mode').textContent=creating?'Already have a password? Login':'First time? Create a password';
- say('');
-};
+/* switch between Login and Register (as many times as you like) */
+function setMode(reg,keepMsg){
+ creating=reg;
+ $('pw2box').hidden=!reg;$('pw2').value='';
+ $('pw').autocomplete=reg?'new-password':'current-password';
+ $('go').textContent=reg?'Register':'Login';
+ $('tLogin').classList.toggle('on',!reg);$('tReg').classList.toggle('on',reg);
+ if(!keepMsg)say('');
+}
+document.querySelectorAll('.eye').forEach(b=>b.onclick=()=>{
+ const i=$(b.dataset.for),show=i.type==='password';
+ i.type=show?'text':'password';
+ b.setAttribute('aria-label',show?'Hide password':'Show password');
+ b.style.color=show?'#fff':'';
+});
+$('tLogin').onclick=()=>setMode(false);
+$('tReg').onclick=()=>setMode(true);
 
 $('form').onsubmit=async e=>{
  e.preventDefault();if(busy)return;
@@ -132,8 +152,8 @@ $('form').onsubmit=async e=>{
    cred=creating?await auth.createUserWithEmailAndPassword(email,pass)
                :await auth.signInWithEmailAndPassword(email,pass);
   }catch(err){
-   if(err.code==='auth/email-already-in-use')throw 'This email already has a games account. Tap "Already have a password? Login" and enter your password.';
-   if(['auth/user-not-found','auth/invalid-credential','auth/invalid-login-credentials','auth/wrong-password'].includes(err.code))throw 'Wrong password, or you have no games account yet. First time? Tap "Create a password".';
+   if(err.code==='auth/email-already-in-use'){setMode(false,true);throw 'This email already has a games account. Enter your password and tap Login.'}
+   if(['auth/user-not-found','auth/invalid-credential','auth/invalid-login-credentials','auth/wrong-password'].includes(err.code))throw 'Wrong password, or you have no games account yet. If you are new, tap Register.';
    throw err;
   }
   await cred.user.updateProfile({displayName:name}).catch(()=>{});
