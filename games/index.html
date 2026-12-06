@@ -125,6 +125,137 @@ body.light .loader{background:#edf3fff2;color:#14275c}
 .hero.movie h1{font-size:clamp(30px,5.2vw,62px)}.hero.movie .hero-sub{font-size:clamp(17px,2.6vw,28px);margin:0 0 2px}.hero.movie p{margin:2px 0;font-size:14px}.movie .badge{top:22px}
 .movie .cta{margin-top:6px;padding:11px 26px}
 </style>
+<style id="threeD">
+/* ---- solid, bold backgrounds ---- */
+body{background:radial-gradient(ellipse at 50% -10%,#1d56b8 0,transparent 50%),radial-gradient(ellipse at 100% 70%,#4a14808c,transparent 45%),linear-gradient(#030817,#050b24)!important}
+body:before{opacity:.35!important}
+
+/* ---- 3D game cards ---- */
+.games{perspective:1100px}
+.game{
+ transform:perspective(900px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg))!important;
+ transition:transform .15s ease-out,box-shadow .3s!important;
+ border:3px solid #7ff3ff!important;border-radius:24px!important;
+ box-shadow:inset 0 3px 0 #ffffff77,inset 0 -26px 40px #0009,0 10px 0 -2px #04122c,0 12px 0 -2px #1c6fb5,0 26px 34px #000c!important;
+}
+.game:nth-child(4n+2),.game:nth-child(4n+3){border-color:#d58cff!important;box-shadow:inset 0 3px 0 #ffffff77,inset 0 -26px 40px #0009,0 10px 0 -2px #1b0636,0 12px 0 -2px #7a2bc4,0 26px 34px #000c!important}
+.game:hover,.game.live{border-color:#fff!important;box-shadow:inset 0 3px 0 #fff9,inset 0 -26px 40px #0009,0 10px 0 -2px #04122c,0 12px 0 -2px #35e7ff,0 32px 44px #000d,0 0 30px #21efff88!important}
+/* solid, vivid art: no faded overlay, no panning */
+.game:before{inset:0!important;animation:none!important;opacity:1!important;filter:saturate(1.6) contrast(1.15) brightness(1.1)}
+.game:after{background:linear-gradient(155deg,#ffffff55 0,#ffffff00 28%),linear-gradient(180deg,#0000 45%,#020817d0 100%)!important}
+/* big 3D emoji hero object */
+.game .emoji{font-size:clamp(64px,6.5vw,96px)!important;margin:0 auto auto!important;align-self:center!important;
+ filter:drop-shadow(2px 2px 0 #0007) drop-shadow(5px 6px 0 #0005) drop-shadow(0 18px 14px #000b) drop-shadow(0 0 22px #ffffff55)!important}
+.game:hover .emoji{transform:translateY(-6px) scale(1.12)}
+.game .emoji{transition:transform .25s}
+/* 3D extruded titles */
+.game h3{color:#ffe34b!important;text-shadow:0 1px 0 #d9a400,0 2px 0 #c28f00,0 3px 0 #a87a00,0 4px 0 #8a6200,0 5px 0 #6b4a00,0 12px 14px #000!important}
+.tag{box-shadow:0 3px 0 #02101f,0 6px 10px #0008}
+
+/* ---- chunky 3D buttons ---- */
+.play,.cta,.btn{transition:transform .08s,box-shadow .08s,filter .2s!important}
+.play{border:0!important;border-radius:16px!important;background:linear-gradient(#37d9ff,#1473ff 55%,#7a2bff)!important;box-shadow:inset 0 2px 0 #fff9,0 6px 0 #0b2f8a,0 12px 16px #000a!important}
+.play:active{transform:translateY(5px)!important;box-shadow:inset 0 2px 0 #fff6,0 1px 0 #0b2f8a,0 3px 6px #000a!important}
+.cta{box-shadow:inset 0 2px 0 #fff9,0 7px 0 #b34a00,0 14px 20px #000a!important}
+.cta:active{transform:translateY(6px)!important;box-shadow:inset 0 2px 0 #fff6,0 1px 0 #b34a00!important}
+.btn{box-shadow:inset 0 2px 0 #ffffff55,0 4px 0 #04122c,0 8px 12px #0009!important}
+.btn:active{transform:translateY(3px)!important;box-shadow:0 1px 0 #04122c!important}
+
+/* ---- 3D panels and stats ---- */
+.panel{border-width:2px!important;box-shadow:inset 0 2px 0 #ffffff33,0 8px 0 #050d22,0 20px 30px #000a!important}
+.stat{box-shadow:inset 0 2px 0 #ffffff33,0 5px 0 #040a18,0 10px 14px #0009!important;transform:perspective(500px) rotateX(6deg)}
+
+/* ---- 3D hero ---- */
+.hero.movie{border-width:3px!important;box-shadow:inset 0 3px 0 #ffffff44,0 10px 0 #17104a,0 26px 40px #000c,0 0 40px #7b4dff55!important}
+.hero.movie h1{filter:none!important;-webkit-text-fill-color:#fff;background:none;color:#fff;
+ text-shadow:0 1px 0 #7fd8ff,0 2px 0 #4ab4f0,0 3px 0 #2a86d0,0 4px 0 #1b5fa8,0 5px 0 #123f7a,0 6px 0 #0b2755,0 16px 22px #000,0 0 28px #21efff88}
+.hero.movie .hero-sub{text-shadow:0 2px 0 #b0009a,0 4px 0 #6d005f,0 10px 14px #000}
+.floor3d{position:absolute;left:-20%;right:-20%;bottom:-6%;height:46%;z-index:0;pointer-events:none;
+ background:linear-gradient(#0000,#21efff33),repeating-linear-gradient(90deg,#21efff55 0 2px,transparent 2px 54px),repeating-linear-gradient(0deg,#bd42ff55 0 2px,transparent 2px 40px);
+ transform:perspective(300px) rotateX(62deg);transform-origin:bottom}
+.hero.movie .title{position:relative;z-index:2}
+dialog{box-shadow:0 12px 0 #3b0f66,0 30px 50px #000d,0 0 50px #bd42ff66!important}
+</style>
+<style id="threeD2">
+#bg3d{position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}
+body:before{display:none!important}
+.hero.movie{transform:perspective(1400px) rotateY(calc(var(--mx,0)*3deg)) rotateX(calc(var(--my,0)*-2deg));transition:transform .25s ease-out}
+.logo{text-shadow:0 1px 0 #7fe9ff,0 2px 0 #38b8e8,0 3px 0 #1d7fb8,0 4px 0 #0f4f80,0 9px 12px #000,0 0 18px #21efff}
+.row-head h2,.group-title{text-shadow:0 1px 0 #1d7fb8,0 2px 0 #0f4f80,0 3px 0 #082a4a,0 8px 10px #000}
+.group-title{text-shadow:0 1px 0 #d9a400,0 2px 0 #a87a00,0 3px 0 #6b4a00,0 9px 12px #000}
+.panel{background:linear-gradient(145deg,#0b1d3cd9,#050b1de6)!important;transform:perspective(1200px) rotateX(1.5deg)}
+/* cards become real 3D objects: art in back, emoji/title/button floating in front */
+.game{transform-style:preserve-3d!important;overflow:visible!important;isolation:auto!important;contain:none!important}
+.game:before,.game:after{border-radius:inherit}
+.game:before{transform:translateZ(0)}.game:after{transform:translateZ(1px)}
+.game h3{transform:translateZ(48px)}.game .tag{transform:translateZ(38px)}.game .play{transform:translateZ(42px)}.game .card-loader{display:none}
+.game .emoji,.game:hover .emoji,.game.live .emoji{animation:emoji3d 3.6s ease-in-out infinite!important}
+@keyframes emoji3d{0%,100%{transform:translateZ(80px) translateY(0) rotateY(-14deg)}50%{transform:translateZ(105px) translateY(-12px) rotateY(14deg)}}
+.game:hover h3{transform:translateZ(64px)}.game:hover .play{transform:translateZ(58px)}
+@media(prefers-reduced-motion:reduce){.game .emoji,.game:hover .emoji,.game.live .emoji{animation:none!important;transform:translateZ(80px)}}
+</style>
+<style id="threeD3">
+/* solid card slabs: metal frame, inset art screen, thick extruded body */
+.game{background:linear-gradient(145deg,#4a6cb0 0,#1a2f5c 32%,#08112b 70%,#17315f 100%)!important;border:3px solid #a9deff!important;border-radius:26px!important;padding:24px 22px 22px!important;cursor:default;
+ box-shadow:inset 0 3px 0 #fffa,inset 0 -5px 0 #0007,0 1px 0 rgb(40,100,170),0 2px 0 rgb(37,94,160),0 3px 0 rgb(35,87,150),0 4px 0 rgb(32,81,140),0 5px 0 rgb(30,74,130),0 6px 0 rgb(27,68,120),0 7px 0 rgb(24,61,110),0 8px 0 rgb(22,55,100),0 9px 0 rgb(19,48,90),0 10px 0 rgb(16,42,80),0 11px 0 rgb(14,35,70),0 12px 0 rgb(11,29,60),0 13px 0 rgb(9,22,50),0 14px 0 rgb(6,16,40),0 44px 36px -8px #000d!important}
+.game:nth-child(4n+2),.game:nth-child(4n+3){background:linear-gradient(145deg,#8a5cc8 0,#38196a 32%,#13062b 70%,#4a2285 100%)!important;border-color:#e6b4ff!important;
+ box-shadow:inset 0 3px 0 #fffa,inset 0 -5px 0 #0007,0 1px 0 rgb(120,60,190),0 2px 0 rgb(113,56,179),0 3px 0 rgb(105,52,168),0 4px 0 rgb(98,48,157),0 5px 0 rgb(90,44,146),0 6px 0 rgb(83,40,135),0 7px 0 rgb(76,36,124),0 8px 0 rgb(68,32,114),0 9px 0 rgb(61,28,103),0 10px 0 rgb(54,24,92),0 11px 0 rgb(46,20,81),0 12px 0 rgb(39,16,70),0 13px 0 rgb(31,12,59),0 14px 0 rgb(24,8,48),0 44px 36px -8px #000d!important}
+.game:hover,.game.live{border-color:#fff!important;box-shadow:inset 0 3px 0 #fff,inset 0 -5px 0 #0007,0 1px 0 rgb(40,100,170),0 2px 0 rgb(37,94,160),0 3px 0 rgb(35,87,150),0 4px 0 rgb(32,81,140),0 5px 0 rgb(30,74,130),0 6px 0 rgb(27,68,120),0 7px 0 rgb(24,61,110),0 8px 0 rgb(22,55,100),0 9px 0 rgb(19,48,90),0 10px 0 rgb(16,42,80),0 11px 0 rgb(14,35,70),0 12px 0 rgb(11,29,60),0 13px 0 rgb(9,22,50),0 14px 0 rgb(6,16,40),0 44px 36px -8px #000d,0 0 34px #21efffaa!important}
+.game:nth-child(4n+2):hover,.game:nth-child(4n+3):hover,.game:nth-child(4n+2).live,.game:nth-child(4n+3).live{box-shadow:inset 0 3px 0 #fff,inset 0 -5px 0 #0007,0 1px 0 rgb(120,60,190),0 2px 0 rgb(113,56,179),0 3px 0 rgb(105,52,168),0 4px 0 rgb(98,48,157),0 5px 0 rgb(90,44,146),0 6px 0 rgb(83,40,135),0 7px 0 rgb(76,36,124),0 8px 0 rgb(68,32,114),0 9px 0 rgb(61,28,103),0 10px 0 rgb(54,24,92),0 11px 0 rgb(46,20,81),0 12px 0 rgb(39,16,70),0 13px 0 rgb(31,12,59),0 14px 0 rgb(24,8,48),0 44px 36px -8px #000d,0 0 34px #d070ffaa!important}
+.game:before{inset:10px!important;border-radius:18px!important;border:3px solid #02060f;box-shadow:inset 0 0 0 2px #ffffff2e,inset 0 0 34px #000b}
+.game:after{inset:10px!important;border-radius:18px!important;background:linear-gradient(160deg,#ffffff4d 0,#fff0 24%),linear-gradient(180deg,#0000 48%,#020817e6 100%)!important}
+.game .play{cursor:pointer}.game .play:focus-visible{outline:3px solid #ffe34b;outline-offset:3px}
+</style>
+<style id="threeD4">
+/* cards are still at rest; they only react to your finger or mouse */
+.game{transform:perspective(900px) translateY(calc(var(--lift,0)*-12px)) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg)) scale(calc(1 + var(--lift,0)*.045))!important;transition:box-shadow .35s,border-color .35s!important;will-change:transform}
+.game:before,.game:hover:before,.game.live:before{animation:none!important}
+.game .play:after,.game:hover .play:after,.game.live .play:after{animation:none!important;display:none}
+.game .emoji,.game:hover .emoji,.game.live .emoji{animation:none!important;transform:translateZ(80px)}
+.game:hover .emoji{transform:translateZ(112px)}
+.game .emoji,.game h3,.game .tag{transition:transform .35s cubic-bezier(.2,.9,.3,1.3)!important}
+.game .play{transition:transform .3s cubic-bezier(.2,.9,.3,1.3),box-shadow .08s,filter .2s!important}
+.game .play:active{transition-duration:.06s!important;transform:translateZ(34px) translateY(5px)!important}
+.game:hover .tag{transform:translateZ(52px)}
+/* light glare that follows the pointer across the card face */
+.game:after{background:radial-gradient(circle at var(--gx,22%) var(--gy,10%),#ffffff59 0,#fff0 55%),linear-gradient(180deg,#0000 48%,#020817e6 100%)!important}
+@media(prefers-reduced-motion:reduce){.game{transform:none!important}}
+</style>
+<style id="threeD5">
+/* smaller cards */
+.game{flex:0 0 clamp(170px,15vw,230px)!important;min-height:clamp(215px,19vw,285px)!important;padding:16px 14px 14px!important;border-radius:20px!important}
+.game:before,.game:after{inset:8px!important;border-radius:13px!important}
+.game .emoji{font-size:clamp(44px,4.4vw,64px)!important}
+.game h3{font-size:clamp(14px,1.25vw,18px)!important;margin:12px 0 6px!important}
+.game .tag{font-size:10px!important;padding:3px 6px!important;margin-bottom:6px!important}
+.game .play{font-size:13px!important;padding:8px!important;border-radius:12px!important}
+.row-block{contain-intrinsic-size:auto 330px}
+.games{gap:14px!important}
+@media(max-width:1050px){.game{flex-basis:clamp(160px,22vw,210px)!important}}
+@media(max-width:760px){.game{flex-basis:34vw!important;min-height:210px!important}}
+@media(max-width:520px){.game{flex-basis:43vw!important;min-height:205px!important;padding:14px 11px 12px!important}.game h3{font-size:13px!important}}
+</style>
+<style id="threeD6">
+/* Nothing moves. Still 3D-looking, built to scroll smoothly. */
+*,*:before,*:after{animation:none!important;transition:none!important}
+.ring{animation:cardSpin .8s linear infinite!important}
+html{scroll-behavior:auto!important}
+#bg3d{transform:translateZ(0);will-change:transform}
+header{transform:translateZ(0)}
+.hero.movie,.panel,.stat{transform:none!important}
+.games{scroll-snap-type:none!important;scroll-behavior:auto!important;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;contain:layout style}
+.row-block{content-visibility:auto;contain-intrinsic-size:auto 330px}
+.game{transform:none!important;transform-style:flat!important;will-change:auto!important;contain:layout style!important;
+ box-shadow:inset 0 2px 0 #fff9,inset 0 -4px 0 #0007,0 5px 0 #1f4f94,0 10px 0 #0a1a3a,0 18px 16px #000a!important}
+.game:hover,.game.live{border-color:#fff!important;box-shadow:inset 0 2px 0 #fff,inset 0 -4px 0 #0007,0 5px 0 #1f4f94,0 10px 0 #0a1a3a,0 18px 16px #000a!important}
+.game:nth-child(4n+2),.game:nth-child(4n+3),.game:nth-child(4n+2):hover,.game:nth-child(4n+3):hover,.game:nth-child(4n+2).live,.game:nth-child(4n+3).live{box-shadow:inset 0 2px 0 #fff9,inset 0 -4px 0 #0007,0 5px 0 #6a34a8,0 10px 0 #1b0636,0 18px 16px #000a!important}
+.game *{transform:none!important}
+.game .play:active{transform:translateY(4px)!important}
+.game:before{filter:none!important}
+.game .emoji{filter:drop-shadow(0 6px 6px #000a)!important}
+.game h3{text-shadow:0 2px 0 #8a6200,0 4px 6px #000!important}
+.game:after{background:linear-gradient(160deg,#ffffff40 0,#fff0 24%),linear-gradient(180deg,#0000 48%,#020817e6 100%)!important}
+</style>
 </head>
 <body>
 <div class="loader" id="loader" role="status"><div class="ring"></div><span id="loaderText">Loading games…</span></div>
@@ -221,12 +352,12 @@ body.light .loader{background:#edf3fff2;color:#14275c}
    prev.onclick=()=>row.scrollBy({left:-step()});next.onclick=()=>row.scrollBy({left:step()});
    r.items.forEach(g=>{
     const card=document.createElement(onPlay?'article':'a');card.className='game';
-    if(!onPlay)card.href=g.file;
+    if(!onPlay)card.dataset.file=g.file;
     const u=svgUrl(g,g.fx||r.fx);pre.add(u);card.style.setProperty('--game-bg','url("'+u+'")');card.draggable=false;
     const icon=document.createElement('div');icon.className='emoji';icon.textContent=g.emoji;
     const title=document.createElement('h3');title.textContent=g.name;
     const tag=document.createElement('span');tag.className='tag';tag.textContent=tagText(g);
-    let play;if(onPlay){play=document.createElement('button');play.type='button';play.addEventListener('click',()=>onPlay(g))}else play=document.createElement('span');
+    let play;if(onPlay){play=document.createElement('button');play.type='button';play.addEventListener('click',()=>onPlay(g))}else{play=document.createElement('span');play.tabIndex=0;play.setAttribute('role','button');play.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();play.click()}})}
     play.className='play';play.textContent='▶ PLAY NOW';
     card.append(icon,title,tag,play);row.appendChild(card);
    });
@@ -264,7 +395,7 @@ body.light .loader{background:#edf3fff2;color:#14275c}
   const [card,i]=seen.find(([,i])=>i>last)||seen[0];
   last=i;card.classList.add('live');
  };
- setInterval(next,2400);
+ 
 })();
 </script>
 <script>
@@ -401,7 +532,7 @@ body.light .loader{background:#edf3fff2;color:#14275c}
  let clock=0,last=0,seen=true;
  const size=()=>{const d=Math.min(devicePixelRatio||1,1.5);cv.width=cv.clientWidth*d;cv.height=cv.clientHeight*d;free=Math.max(60,cv.clientHeight-titleBox.offsetHeight)*d;anchor=Math.max(40*d,free/2+14*d);frame(clock||3.2)};
  new ResizeObserver(size).observe(cv);
- if(matchMedia('(prefers-reduced-motion:reduce)').matches)return; // still picture only
+ return; // still picture only: no animation, smooth scrolling
  new IntersectionObserver(e=>seen=e[0].isIntersecting).observe(cv); // saves battery when off screen
  const tick=now=>{if(seen&&last){clock+=Math.min(.05,(now-last)/1000);frame(clock)}last=now;requestAnimationFrame(tick)};
  requestAnimationFrame(tick);
@@ -446,7 +577,7 @@ function watchCardImage(card,image){
  probe.src=`https://images.unsplash.com/${image}?auto=format&fit=crop&w=900&q=80`;
 }
 function renderGames(){}
-$('gamesRows').addEventListener('click',e=>{const a=e.target.closest('a.game');if(!a)return;e.preventDefault();const g=games.find(x=>x.file===a.getAttribute('href'));if(g)launchGame(g)});
+$('gamesRows').addEventListener('click',e=>{const a=e.target.closest('a.game');if(!a)return;e.preventDefault();if(!e.target.closest('.play'))return;const g=games.find(x=>x.file===a.dataset.file);if(g)launchGame(g)});
 async function loadProfile(user){
  try{
   const [userSnap,statsSnap,settingsSnap,walletSnap]=await Promise.all([
@@ -547,11 +678,77 @@ auth.onAuthStateChanged(async found=>{
    laser(2600,500,0,.08,.2,'triangle');laser(1300,300,0,.08,.04,'square');laser(5200,1000,0,.05,.05,'sine');
   }}catch(_){}};
  document.addEventListener('click',e=>{
-  const el=e.target.closest('button,a,input[type=checkbox]');if(!el||el.disabled)return;
+  const el=e.target.closest('button,a,input[type=checkbox]');if(!el||el.disabled)return;if(el.matches('a.game')&&!e.target.closest('.play'))return;
   play(el.matches('.play,.cta,.game,#go,#play'));
   // plain links wait a moment so the sound is heard before the page changes
   if(el.tagName==='A'&&!e.defaultPrevented&&el.href&&!el.target&&(el.getAttribute('href')||'#')[0]!=='#'&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey){e.preventDefault();setTimeout(()=>location.href=el.href,el.matches('.cta,.play')?260:130)}
  });
+})();
+</script>
+<script id="threeDjs">
+/* mouse + touch tilt for every game card, and the hero floor grid */
+(()=>{
+ const root=document.getElementById('gamesRows');
+ if(!root)return;
+ const reset=c=>{c.style.setProperty('--rx','0deg');c.style.setProperty('--ry','0deg')};
+ const tilt=(c,e)=>{const r=c.getBoundingClientRect(),px=(e.clientX-r.left)/r.width-.5,py=(e.clientY-r.top)/r.height-.5;
+  c.style.setProperty('--ry',(px*18).toFixed(1)+'deg');c.style.setProperty('--rx',(-py*18).toFixed(1)+'deg')};
+ const hero=document.querySelector('.hero.movie');
+ if(hero&&!hero.querySelector('.floor3d')){const f=document.createElement('div');f.className='floor3d';hero.insertBefore(f,hero.querySelector('.title'))}
+})();
+</script>
+<script id="threeDjs2">
+/* 3D background: warp stars, floating glass solids, moving grid floor; reacts to mouse and scroll */
+(()=>{
+ const cv=document.createElement('canvas');cv.id='bg3d';document.body.prepend(cv);
+ const g=cv.getContext('2d'),root=document.documentElement,TAU=Math.PI*2;
+ let W,H,mx=0,my=0,tx=0,ty=0,sc=0,t0=0;
+ const size=()=>{const d=Math.min(devicePixelRatio||1,1.5);W=cv.width=innerWidth*d;H=cv.height=innerHeight*d};
+ addEventListener('resize',size);size();
+ 
+ 
+ const cube={v:[...Array(8)].map((_,i)=>[(i&1)*2-1,(i>>1&1)*2-1,(i>>2&1)*2-1]),f:[[0,1,3,2],[4,5,7,6],[0,1,5,4],[2,3,7,6],[0,2,6,4],[1,3,7,5]]};
+ const oct={v:[[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]],f:[[0,2,4],[0,2,5],[0,3,4],[0,3,5],[1,2,4],[1,2,5],[1,3,4],[1,3,5]]};
+ const S=[...Array(9)].map((_,i)=>({m:i%3?cube:oct,x:(i*53%11-5)*1.15,y:(i*37%7-3)*.95,z:5+i*1.15,s:.5+(i*29%5)*.17,a:i,b:i*2,va:.2+i%4*.1,vb:.3+i%3*.12,h:[185,285,325,45,150][i%5]}));
+ const ST=[...Array(220)].map((_,i)=>({x:Math.random()*2-1,y:Math.random()*2-1,z:Math.random()}));
+ const rot=(p,a,b)=>{let[x,y,z]=p,c=Math.cos(a),s=Math.sin(a);[x,z]=[x*c+z*s,-x*s+z*c];c=Math.cos(b);s=Math.sin(b);[y,z]=[y*c-z*s,y*s+z*c];return[x,y,z]};
+ function draw(now){
+  const dt=Math.min(.05,(now-t0)/1000||0);t0=now;mx+=(tx-mx)*.06;my+=(ty-my)*.06;
+  root.style.setProperty('--mx',mx.toFixed(3));root.style.setProperty('--my',my.toFixed(3));
+  const cx=W/2,hy=H*.64,f=H*.95;
+  g.globalCompositeOperation='source-over';g.clearRect(0,0,W,H);
+  const sky=g.createLinearGradient(0,0,0,H);sky.addColorStop(0,'#02030e');sky.addColorStop(.6,'#120a3a');sky.addColorStop(1,'#04163a');g.fillStyle=sky;g.fillRect(0,0,W,H);
+  const gl=g.createRadialGradient(cx+mx*W*.2,hy,0,cx+mx*W*.2,hy,W*.6);gl.addColorStop(0,'#7b3dff66');gl.addColorStop(1,'transparent');g.fillStyle=gl;g.fillRect(0,0,W,H);
+  /* bgTitle: big 3D "VITALSTAR GAMES" written in the background */
+  {g.save();g.textAlign='center';g.textBaseline='middle';g.font='900 italic 100px system-ui,Arial,sans-serif';
+   const w100=g.measureText('VITALSTAR').width,fs=Math.min(100*W*.92/w100,H*.2);g.font='900 italic '+fs+'px system-ui,Arial,sans-serif';
+   const lines=[['VITALSTAR',H*.3],['GAMES',H*.3+fs*.95]];
+   for(const[t,y]of lines){
+    for(let i=16;i>=1;i--){g.fillStyle='hsl('+(215+i*2)+',70%,'+(30-i)+'%)';g.globalAlpha=.55;g.fillText(t,cx+i*fs*.012,y+i*fs*.02)}
+    const gr=g.createLinearGradient(0,y-fs/2,0,y+fs/2);gr.addColorStop(0,'#e9fbff');gr.addColorStop(.5,'#35c8ff');gr.addColorStop(1,'#bd42ff');
+    g.globalAlpha=.5;g.fillStyle=gr;g.fillText(t,cx,y);g.globalAlpha=.7;g.lineWidth=Math.max(2,fs*.015);g.strokeStyle='#bff6ff';g.strokeText(t,cx,y)}
+   g.restore()}
+  g.globalCompositeOperation='lighter';
+  // warp stars
+  for(const s of ST){s.z-=dt*.12;if(s.z<.03){s.x=Math.random()*2-1;s.y=Math.random()*2-1;s.z=1}
+   const k=W*.5,x1=cx+(s.x/s.z)*k*.35-mx*60/s.z*.2,y1=H*.4+(s.y/s.z)*k*.35,x0=cx+(s.x/(s.z+.025))*k*.35-mx*60/s.z*.2,y0=H*.4+(s.y/(s.z+.025))*k*.35;
+   g.strokeStyle='rgba(190,230,255,'+(1-s.z).toFixed(2)+')';g.lineWidth=(1.8-s.z)*1.2;g.beginPath();g.moveTo(x0,y0);g.lineTo(x1,y1);g.stroke()}
+  // grid floor
+  const off=(now/1000*.35)%1;g.lineWidth=1.5;
+  for(let i=0;i<16;i++){const u=(i+off)/16,y=hy+(H-hy)*u*u;g.strokeStyle='rgba(33,239,255,'+(u*.5).toFixed(2)+')';g.beginPath();g.moveTo(0,y);g.lineTo(W,y);g.stroke()}
+  for(let k=-14;k<=14;k++){g.strokeStyle='rgba(189,66,255,.28)';g.beginPath();g.moveTo(cx+k*W*.02-mx*50,hy);g.lineTo(cx+k*W*.2-mx*200,H);g.stroke()}
+  // glass solids
+  const out=[];
+  for(const o of S){o.a+=dt*o.va;o.b+=dt*o.vb;
+   const P=o.m.v.map(v=>{let p=rot([v[0]*o.s,v[1]*o.s,v[2]*o.s],o.a,o.b);p=[p[0]+o.x,p[1]+o.y+Math.sin(now/1500+o.z)*.25-sc*.0012,p[2]+o.z];p=rot(p,mx*.5,my*.3);return p});
+   for(const fc of o.m.f){const q=fc.map(i=>P[i]);if(q.some(p=>p[2]<.6))continue;out.push([q.reduce((a,p)=>a+p[2],0)/q.length,q.map(p=>[cx+p[0]*f/p[2],H*.42+p[1]*f/p[2]]),o.h])}}
+  out.sort((a,b)=>b[0]-a[0]);
+  for(const[z,q,h]of out){const fa=Math.max(.1,1-z/16);g.beginPath();q.forEach(([a,b],i)=>i?g.lineTo(a,b):g.moveTo(a,b));g.closePath();
+   g.fillStyle='hsla('+h+',90%,58%,'+(.14*fa).toFixed(3)+')';g.fill();g.strokeStyle='hsla('+h+',100%,72%,'+(.85*fa).toFixed(3)+')';g.lineWidth=2;g.stroke()}
+  g.globalCompositeOperation='source-over';
+ }
+ const reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
+ draw(0);addEventListener('resize',()=>draw(0)); /* still picture */
 })();
 </script>
 </body>
