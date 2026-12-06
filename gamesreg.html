@@ -31,7 +31,7 @@ p{color:#e4d9ff;line-height:1.5;margin:8px 0}
   <form id="gamesForm" hidden>
     <input type="hidden" id="uid"><input type="hidden" id="fullName"><input type="hidden" id="username"><input type="hidden" id="email">
     <p>You're logged in as</p>
-    <div class="who"><small>Full name</small><b id="whoName"></b><small>Username</small><b id="whoUser"></b><small>Email</small><span id="whoEmail"></span></div>
+    <div class="who"><small>Nick Name</small><b id="whoName"></b><small>Username</small><b id="whoUser"></b><small>Email</small><span id="whoEmail"></span></div>
     <button class="main-btn" id="loginBtn" type="submit">Login to VitalStar Games</button>
   </form>
 
@@ -48,7 +48,7 @@ import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/f
 import { doc, getDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 /* ===== the games login page ===== */
-const GAMES_LOGIN_URL = "https://vitalstar.web.app/login.html";
+const GAMES_LOGIN_URL = "https://vitalstar.web.app/games/login.html";
 /* ================================ */
 
 const $ = (id) => document.getElementById(id);
