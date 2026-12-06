@@ -2,35 +2,78 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
+<meta name="theme-color" content="#030817">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>VitalStar Games Register</title>
 <style>
-*{box-sizing:border-box;font-family:system-ui,sans-serif}
-body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:16px;background:#0b1020;color:#fff}
-.box{width:100%;max-width:380px;background:#171f38;padding:24px;border-radius:16px}
-h1{margin:0 0 16px;font-size:22px;text-align:center}
-input,button,select{width:100%;padding:12px;margin:6px 0;border-radius:10px;border:1px solid #34406a;font-size:16px}
-input,select{background:#0f162b;color:#fff}
+@property --a{syntax:'<angle>';inherits:false;initial-value:0deg}
+*{box-sizing:border-box;font-family:system-ui,-apple-system,Segoe UI,sans-serif}
+html{color-scheme:dark}
+body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:28px 14px;background:#030817;color:#f4f8ff;overflow-x:hidden}
+/* ---- crazy background ---- */
+.fx{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none}
+.blob{position:absolute;width:70vmax;height:70vmax;border-radius:50%;filter:blur(70px);opacity:.55;mix-blend-mode:screen}
+.b1{background:#1f5bff;left:-30vmax;top:-30vmax;animation:drift1 14s ease-in-out infinite alternate}
+.b2{background:#bd42ff;right:-35vmax;top:10vh;animation:drift2 17s ease-in-out infinite alternate}
+.b3{background:#ff3dd7;left:10vw;bottom:-45vmax;opacity:.4;animation:drift3 12s ease-in-out infinite alternate}
+@keyframes drift1{to{transform:translate(25vw,20vh) scale(1.2)}}
+@keyframes drift2{to{transform:translate(-30vw,25vh) scale(.85)}}
+@keyframes drift3{to{transform:translate(20vw,-25vh) scale(1.15)}}
+.stars{position:absolute;inset:-200px 0 0;background-image:radial-gradient(1.6px 1.6px at 20px 30px,#fff,transparent),radial-gradient(1.2px 1.2px at 130px 80px,#9feaff,transparent),radial-gradient(1.8px 1.8px at 80px 150px,#ffb6f3,transparent),radial-gradient(1.3px 1.3px at 170px 170px,#fff,transparent);background-size:200px 200px;animation:fall 10s linear infinite;opacity:.8}
+@keyframes fall{to{transform:translateY(200px)}}
+.grid{position:absolute;left:-50%;right:-50%;bottom:-10%;height:55%;background:linear-gradient(transparent 0 92%,#21efffaa 92%) 0 0/100% 46px,linear-gradient(90deg,transparent 0 96%,#ff3dd7aa 96%) 0 0/52px 100%;transform:perspective(320px) rotateX(62deg);transform-origin:bottom;animation:grid 1.4s linear infinite;mask-image:linear-gradient(transparent,#000 70%);-webkit-mask-image:linear-gradient(transparent,#000 70%)}
+@keyframes grid{to{background-position:0 46px,0 0}}
+/* ---- card ---- */
+.box{position:relative;isolation:isolate;width:100%;max-width:390px;padding:26px 22px 20px;border-radius:24px;background:linear-gradient(160deg,#0b1a3acc,#120a2ecc);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 0 40px #21efff44,0 0 90px #bd42ff33,inset 0 0 30px #21efff14;animation:pop .7s cubic-bezier(.2,1.6,.4,1) both,pulse 3s ease-in-out .7s infinite}
+.box:before{content:"";position:absolute;inset:0;border-radius:24px;padding:2.5px;background:conic-gradient(from var(--a),#21efff,#376dff,#bd42ff,#ff3dd7,#ffca48,#21efff);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:spinb 3s linear infinite;z-index:-1}
+@keyframes spinb{to{--a:360deg}}
+@keyframes pop{from{transform:scale(.6) rotate(-4deg);opacity:0}}
+@keyframes pulse{50%{box-shadow:0 0 60px #21efff66,0 0 120px #ff3dd744,inset 0 0 30px #21efff22}}
+.logo{text-align:center;font-weight:1000;letter-spacing:4px;font-size:13px;color:#e9fbff;text-shadow:0 0 6px #21efff,0 0 18px #009dff;animation:flicker 4s linear infinite}
+@keyframes flicker{0%,18%,22%,62%,64%,100%{opacity:1}20%,63%{opacity:.35}}
+h1{margin:6px 0 18px;text-align:center;font-size:clamp(34px,10vw,46px);font-weight:1000;font-style:italic;text-transform:uppercase;letter-spacing:-1px;line-height:1;background:linear-gradient(90deg,#fff,#9feaff,#21efff,#bd42ff,#ff3dd7,#fff);background-size:300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 4s linear infinite,glitch 3.5s steps(1) infinite;overflow-wrap:anywhere}
+@keyframes shine{to{background-position:300% 0}}
+@keyframes glitch{0%,86%,100%{filter:drop-shadow(0 0 10px #21efff88);transform:none}88%{filter:drop-shadow(-3px 0 0 #ff3dd7) drop-shadow(3px 0 0 #21efff);transform:translate(2px,-1px) skewX(-8deg)}91%{filter:drop-shadow(3px 0 0 #ff3dd7) drop-shadow(-3px 0 0 #21efff);transform:translate(-2px,1px) skewX(6deg)}94%{filter:drop-shadow(0 0 14px #ff3dd7);transform:none}}
+/* ---- inputs ---- */
+input,button,select{width:100%;padding:13px 15px;margin:7px 0;border-radius:14px;font-size:16px}
+input,select{background:#030a19cc;color:#fff;border:1.5px solid #2b4d8a;outline:none;transition:border-color .2s,box-shadow .2s,transform .2s}
+input::placeholder{color:#7f93bf}
+input:focus,select:focus{border-color:#21efff;box-shadow:0 0 0 3px #21efff33,0 0 22px #21efff66;transform:scale(1.02)}
 input[type=date]{color-scheme:dark}
-button{background:#4f7cff;color:#fff;border:0;cursor:pointer}
-button:disabled{opacity:.5}
-.link{background:none;color:#9db5ff}
-#msg{min-height:20px;text-align:center;color:#ffd166}
-a{color:#9db5ff}
-.show,.check{display:flex;align-items:center;gap:8px;margin:6px 0;font-size:14px}
-.show input,.check input{width:auto;margin:0;flex:none}
-.check{align-items:flex-start;line-height:1.35}
-.hint{margin:0 0 6px 4px;font-size:12px;color:#9aa7cc}
-.label{margin:10px 0 2px 4px;font-size:13px;color:#c7d2f5}
-.avatars{display:grid;grid-template-columns:repeat(8,1fr);gap:6px;margin:6px 0}
-.avatars button{margin:0;padding:8px 0;font-size:22px;background:#0f162b;border:1px solid #34406a}
-.avatars button.on{border:2px solid #ffd166;background:#25305a}
-#verify{font-size:14px;text-align:center;color:#ffd166}
+button{position:relative;overflow:hidden;cursor:pointer;border:0;color:#fff;font-weight:900;letter-spacing:1px;text-transform:uppercase;background:linear-gradient(90deg,#00d9f4,#376dff,#bd42ff,#ff3dd7,#00d9f4);background-size:300% 100%;box-shadow:0 6px 24px #bd42ff66,0 0 14px #21efff66;animation:shine 3s linear infinite;transition:transform .15s,box-shadow .2s}
+button:after{content:"";position:absolute;top:0;bottom:0;width:35%;left:-40%;background:linear-gradient(90deg,transparent,#fff8,transparent);transform:skewX(-20deg);animation:sweep 2.6s ease-in-out infinite}
+@keyframes sweep{60%,100%{left:130%}}
+button:hover{transform:translateY(-2px) scale(1.02);box-shadow:0 10px 32px #ff3dd788,0 0 24px #21efffaa}
+button:active{transform:scale(.95)}
+button:disabled{opacity:.5;cursor:wait}
+.link{display:block;text-align:center;background:none;box-shadow:none;animation:none;color:#9feaff;font-weight:700;text-transform:none;letter-spacing:.3px;padding:10px;margin:4px 0;text-decoration:none;text-shadow:0 0 10px #21efff88;transition:color .2s,text-shadow .2s,transform .2s}
+.link:after{display:none}
+.link:hover{color:#ff8cf0;text-shadow:0 0 14px #ff3dd7;transform:scale(1.05);box-shadow:none}
+a{color:#9feaff}
+.show,.check{display:flex;align-items:center;gap:9px;margin:8px 0;font-size:14px;color:#c7d6ff}
+.check{align-items:flex-start;line-height:1.4}
+.show input,.check input{width:20px;height:20px;margin:0;flex:none;accent-color:#ff3dd7;transform:none!important;box-shadow:none!important}
+.hint{margin:0 0 6px 6px;font-size:12px;color:#8fa3d4}
+.label{margin:12px 0 2px 6px;font-size:12px;font-weight:800;letter-spacing:1.5px;text-transform:uppercase;color:#ffe34b;text-shadow:0 0 10px #ffb80077}
+.avatars{display:grid;grid-template-columns:repeat(8,1fr);gap:6px;margin:8px 0}
+.avatars button{margin:0;padding:7px 0;font-size:22px;border-radius:12px;background:#030a19cc;border:1.5px solid #2b4d8a;box-shadow:none;animation:none;text-transform:none}
+.avatars button:after{display:none}
+.avatars button:hover{transform:translateY(-4px) rotate(-8deg) scale(1.15)}
+.avatars button.on{border:2px solid #ffe34b;background:#2a1e52;box-shadow:0 0 16px #ffe34b99;animation:bop 1s ease-in-out infinite}
+@keyframes bop{50%{transform:translateY(-4px) scale(1.12)}}
+#msg{min-height:22px;margin:10px 0 0;text-align:center;font-weight:700;color:#ffe34b;text-shadow:0 0 12px #ffb800aa}
+#verify{font-size:14px;text-align:center;color:#ffe34b}
+/* click sparks */
+.spark{position:fixed;width:7px;height:7px;border-radius:50%;pointer-events:none;z-index:99;background:var(--c);box-shadow:0 0 10px var(--c);animation:boom .7s ease-out forwards}
+@keyframes boom{to{transform:translate(var(--dx),var(--dy)) scale(0);opacity:0}}
 [hidden]{display:none!important}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
+<div class="fx" aria-hidden="true"><i class="blob b1"></i><i class="blob b2"></i><i class="blob b3"></i><div class="stars"></div><div class="grid"></div></div>
 <div class="box">
+  <div class="logo">✦ VITALSTAR GAMES ✦</div>
   <h1 id="title">Register</h1>
   <form id="form" novalidate>
     <div data-show="register">
@@ -56,7 +99,7 @@ a{color:#9db5ff}
     </div>
     <button id="go">Register</button>
   </form>
-  <button class="link" id="switch">Have an account? Login</button>
+  <a class="link" id="switch" href="login.html">Have an account? Login</a>
   <div id="signed" hidden>
     <p id="verify" hidden>Please verify your email. <button class="link" id="resend" type="button">Resend link</button></p>
     <select id="game">
@@ -84,7 +127,7 @@ const auth=firebase.auth(), db=firebase.firestore(), FV=firebase.firestore.Field
 const $=id=>document.getElementById(id);
 const STARTER_COINS=100;
 const AVATARS=['🦊','🐯','🐉','🤖','🥷','👾','🚀','🦄'];
-let mode=location.hash==='#login'?'login':'register', avatar=AVATARS[0];
+let mode='register', avatar=AVATARS[0];
 let busy=false;
 
 /* ---------- friendly messages ---------- */
@@ -118,7 +161,6 @@ function setMode(m){
  document.querySelectorAll('[data-show]').forEach(el=>el.hidden=!el.dataset.show.split(' ').includes(m));
  $('title').textContent=m==='login'?'Login':'Register';
  $('go').textContent=m==='login'?'Login':'Register';
- $('switch').textContent=m==='register'?'Have an account? Login':'New player? Register';
  $('pass').autocomplete=m==='register'?'new-password':'current-password';
  $('pass').placeholder=m==='register'?'Password (8+ characters)':'Password';
 }
@@ -193,7 +235,6 @@ $('form').onsubmit=async e=>{
 };
 
 /* ---------- other buttons ---------- */
-$('switch').onclick=()=>{setMode(mode==='register'?'login':'register');say('')};
 $('resend').onclick=async()=>{try{await auth.currentUser.sendEmailVerification();say('Verification link sent. Check your inbox and spam.')}catch(err){say(nice(err))}};
 $('see').onchange=()=>{$('pass').type=$('pass2').type=$('see').checked?'text':'password'};
 $('play').onclick=()=>location.href=$('game').value;
@@ -201,5 +242,52 @@ $('out').onclick=()=>auth.signOut();
 $('dob').max=new Date().toISOString().slice(0,10);
 setMode(mode);
 </script>
+<script>
+/* neon sparks on every button tap */
+addEventListener('pointerdown',e=>{
+ const b=e.target.closest('button');if(!b||matchMedia('(prefers-reduced-motion:reduce)').matches)return;
+ const C=['#21efff','#ff3dd7','#ffe34b','#bd42ff','#fff'];
+ for(let i=0;i<14;i++){const s=document.createElement('i');s.className='spark';const a=Math.random()*6.283,d=40+Math.random()*60;
+  s.style.cssText='left:'+e.clientX+'px;top:'+e.clientY+'px;--c:'+C[i%5]+';--dx:'+Math.cos(a)*d+'px;--dy:'+Math.sin(a)*d+'px';
+  document.body.appendChild(s);setTimeout(()=>s.remove(),720)}
+});
+</script>
+<script>
+/* laser-gun UI sounds (original, made in code, no sound files) */
+(()=>{
+ let ac,nb,out,verb;
+ const setup=()=>{ac=new(window.AudioContext||window.webkitAudioContext)();
+  out=ac.createDynamicsCompressor();out.threshold.value=-16;out.ratio.value=4;out.connect(ac.destination);
+  // short dark room reverb for a polished, grown-up feel
+  const len=ac.sampleRate*.45,ir=ac.createBuffer(2,len,ac.sampleRate);
+  for(let c=0;c<2;c++){const d=ir.getChannelData(c);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,3)}
+  verb=ac.createConvolver();verb.buffer=ir;const wet=ac.createGain();wet.gain.value=.12;verb.connect(wet).connect(out);
+  nb=ac.createBuffer(1,ac.sampleRate,ac.sampleRate);const d=nb.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1};
+ const bus=(node,t,vol,dur,atk)=>{const g=ac.createGain();g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+(atk||.004));g.gain.exponentialRampToValueAtTime(.0001,t+dur);node.connect(g);g.connect(out);g.connect(verb)};
+ const grit=n=>{const w=ac.createWaveShaper(),c=new Float32Array(256);for(let i=0;i<256;i++){const x=i/128-1;c[i]=Math.tanh(x*3)}w.curve=c;n.connect(w);return w};
+ const tone=(f1,f2,start,dur,type,vol,opt)=>{const t=ac.currentTime+start,o=ac.createOscillator();o.type=type;o.frequency.setValueAtTime(f1,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+dur);
+  bus(opt&&opt.grit?grit(o):o,t,vol,dur,opt&&opt.atk);o.start(t);o.stop(t+dur+.05)};
+ const noise=(start,dur,f1,f2,vol,type,atk)=>{const t=ac.currentTime+start,s=ac.createBufferSource(),f=ac.createBiquadFilter();s.buffer=nb;f.type=type||'bandpass';f.Q.value=.9;
+  f.frequency.setValueAtTime(f1,t);f.frequency.exponentialRampToValueAtTime(f2,t+dur);s.connect(f);bus(f,t,vol,dur,atk);s.start(t);s.stop(t+dur+.05)};
+ const laser=(f1,f2,start,dur,vol,type)=>{const t=ac.currentTime+start,o=ac.createOscillator(),lp=ac.createBiquadFilter();
+  o.type=type||'triangle';o.frequency.setValueAtTime(f1,t);o.frequency.exponentialRampToValueAtTime(f2,t+dur);
+  lp.type='lowpass';lp.frequency.value=8000;o.connect(lp);bus(lp,t,vol,dur,.002);o.start(t);o.stop(t+dur+.05)}; // clean "pew", no harsh noise
+ const play=big=>{try{if(!ac)setup();if(ac.state==='suspended')ac.resume();
+  if(big){ // charged blaster: quick charge chirp, then a big shot with a soft kick
+   laser(800,2800,0,.05,.09,'sine');
+   laser(3000,260,.05,.18,.22,'triangle');laser(1500,200,.05,.18,.06,'square');laser(6000,900,.05,.12,.05,'sine');
+   tone(160,70,.05,.12,'sine',.3);
+  }else{ // single laser-gun "pew"
+   laser(2600,500,0,.08,.2,'triangle');laser(1300,300,0,.08,.04,'square');laser(5200,1000,0,.05,.05,'sine');
+  }}catch(_){}};
+ document.addEventListener('click',e=>{
+  const el=e.target.closest('button,a,input[type=checkbox]');if(!el||el.disabled)return;
+  play(el.matches('.play,.cta,.game,#go,#play'));
+  // plain links wait a moment so the sound is heard before the page changes
+  if(el.tagName==='A'&&!e.defaultPrevented&&el.href&&!el.target&&(el.getAttribute('href')||'#')[0]!=='#'&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey){e.preventDefault();setTimeout(()=>location.href=el.href,el.matches('.cta,.play')?260:130)}
+ });
+})();
+</script>
 </body>
+
 </html>
