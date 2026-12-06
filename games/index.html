@@ -128,13 +128,13 @@ body.light .loader{background:#edf3fff2;color:#14275c}
 </head>
 <body>
 <div class="loader" id="loader" role="status"><div class="ring"></div><span id="loaderText">Loading games…</span></div>
-<header><div class="logo"><span class="star">✦</span> VITALSTAR</div><div class="actions"><a class="btn" id="authBtn" href="login.html">Login</a><button class="btn" id="musicToggle" type="button">♫ Music</button><a class="btn" id="registerBtn" href="register.html">Register</a></div></header>
+<header><div class="logo"><span class="star">✦</span> VITALSTAR</div><div class="actions"><a class="btn" id="authBtn" href="https://vitalstar.web.app/gamesreg.html">Login</a><button class="btn" id="musicToggle" type="button">♫ Music</button></div></header>
 <main>
 <section class="hero movie"><canvas id="movie" aria-hidden="true"></canvas><span class="badge">🎬 <span id="sceneName">VitalStar</span></span><div class="title"><h1>VITALSTAR</h1><div class="hero-sub">GAMES</div><p>Connect, compete and shine!</p><a class="cta" href="#gamesRows">▶ Explore Games</a></div></section>
 <section class="panel"><div class="profile-line"><h2>👤 My Game Profile</h2><span class="muted"><span class="online-dot"></span><span id="playerName">Player</span><span id="playerLevel" class="muted" style="margin-left:8px;font-weight:800" hidden></span></span></div><div class="stats"><div class="stat"><strong id="gamesPlayed">0</strong><span>Games played</span></div><div class="stat"><strong id="wins">0</strong><span>Wins recorded</span></div><div class="stat"><strong id="coins">0</strong><span>Virtual coins</span></div><div class="stat"><strong id="bestScore">0</strong><span>Best score</span></div></div><div class="profile-line" style="margin-top:12px"><div id="gameAuthControls" class="actions"></div></div><p id="firebaseNotice" class="muted" role="status">Log in to your VitalStar Games account before playing or saving game activity.</p></section>
 <div class="search"><input id="search" type="search" placeholder="🔍 Search games..." aria-label="Search games"></div>
 <section class="games-section" id="gamesRows" aria-label="VitalStar games"></section><p class="muted" id="empty" hidden>No games found.</p>
-<dialog id="loginPop" aria-labelledby="popTitle"><div class="lock">🔒</div><h2 id="popTitle">Login to play</h2><p class="muted">Log in or create a free account to play <b id="popGame">this game</b>.</p><a class="cta" href="login.html">Login</a><a class="btn" href="register.html">Create account</a><button class="btn" id="popClose" type="button">Not now</button></dialog>
+<dialog id="loginPop" aria-labelledby="popTitle"><div class="lock">🔒</div><h2 id="popTitle">Login to play</h2><p class="muted">Log in with your VitalStar account to play <b id="popGame">this game</b>.</p><a class="cta" href="https://vitalstar.web.app/gamesreg.html">Login</a><button class="btn" id="popClose" type="button">Not now</button></dialog>
 <audio id="backgroundMusic" src="./games-bg.mp3" loop preload="none"></audio>
 <script>
 /* Shared game catalogue + renderer. Works even if Firebase cannot initialize (cards become plain links). */
@@ -426,7 +426,6 @@ function notice(message,error=false){$('firebaseNotice').textContent=message;$('
 function setAuthUI(user){
  currentUser=user;
  $('authBtn').textContent=user?'Logout':'Login';
- $('registerBtn').hidden=!!user;
  const controls=$('gameAuthControls'); controls.replaceChildren();
  if(user){
   const account=document.createElement('span');account.className='muted';account.textContent='Signed in';
