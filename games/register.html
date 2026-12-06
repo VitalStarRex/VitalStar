@@ -16,7 +16,8 @@ input,button,select{width:100%;padding:13px 15px;margin:7px 0;border-radius:12px
 input,select{background:#0e1428;color:#fff;border:1px solid #2f3a62;outline:none;transition:border-color .15s}
 input::placeholder{color:#7b88ad}
 input:focus,select:focus{border-color:#5b84ff}
-input[type=date]{color-scheme:dark}
+.dob{display:grid;grid-template-columns:1fr 1.4fr 1.2fr;gap:8px}
+.dob select{padding:13px 8px}
 button{cursor:pointer;border:0;color:#fff;font-weight:700;background:#4f7cff;transition:background .15s,transform .1s}
 button:hover{background:#3f6cf0}
 button:active{transform:scale(.97)}
@@ -54,7 +55,11 @@ a{color:#9db5ff}
     <label class="show" data-show="login register"><input id="see" type="checkbox"> Show password</label>
     <div data-show="register">
       <p class="label">Date of birth</p>
-      <input id="dob" type="date" autocomplete="bday">
+      <div class="dob">
+        <select id="dobD" aria-label="Day" autocomplete="bday-day"><option value="">Day</option></select>
+        <select id="dobM" aria-label="Month" autocomplete="bday-month"><option value="">Month</option></select>
+        <select id="dobY" aria-label="Year" autocomplete="bday-year"><option value="">Year</option></select>
+      </div>
       <p class="hint">You must be 13 or older. We only save that you are.</p>
       <label class="check"><input id="terms" type="checkbox"> <span>I agree to the <a href="terms.html" target="_blank">Terms of Service</a> and <a href="privacy.html" target="_blank">Privacy Policy</a></span></label>
     </div>
@@ -136,9 +141,10 @@ auth.onAuthStateChanged(u=>{if(!busy)show(u)});
 function profileFields(){
  const name=$('name').value.trim();
  if(!/^[A-Za-z0-9_]{3,20}$/.test(name))throw 'Player name: 3–20 letters, numbers or _ (no spaces).';
- const dob=$('dob').value;
- if(!dob)throw 'Enter your date of birth.';
- const b=new Date(dob+'T00:00'),now=new Date();
+ const d=+$('dobD').value,mo=+$('dobM').value,y=+$('dobY').value;
+ if(!d||!mo||!y)throw 'Pick your day, month and year of birth.';
+ const b=new Date(y,mo-1,d),now=new Date();
+ if(b.getMonth()!==mo-1)throw "That date doesn't exist. Check the day.";
  let age=now.getFullYear()-b.getFullYear();
  if(now.getMonth()<b.getMonth()||(now.getMonth()===b.getMonth()&&now.getDate()<b.getDate()))age--;
  if(isNaN(age)||age>120)throw 'Enter a real date of birth.';
@@ -196,7 +202,11 @@ $('resend').onclick=async()=>{try{await auth.currentUser.sendEmailVerification()
 $('see').onchange=()=>{$('pass').type=$('pass2').type=$('see').checked?'text':'password'};
 $('play').onclick=()=>location.href=$('game').value;
 $('out').onclick=()=>auth.signOut();
-$('dob').max=new Date().toISOString().slice(0,10);
+// fill the birthday dropdowns (years newest first)
+{const add=(id,v,t)=>{const o=document.createElement('option');o.value=v;o.textContent=t;$(id).append(o)};
+ for(let i=1;i<=31;i++)add('dobD',i,i);
+ ['January','February','March','April','May','June','July','August','September','October','November','December'].forEach((m,i)=>add('dobM',i+1,m));
+ for(let y=new Date().getFullYear();y>=1920;y--)add('dobY',y,y);}
 setMode(mode);
 </script>
 <script>
