@@ -3,145 +3,77 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>VitalStar My Profile</title>
+<title>VitalStar Games Login</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;min-height:100vh;padding:20px;display:flex;justify-content:center;align-items:flex-start;font-family:Arial,sans-serif;color:#fff;background:linear-gradient(135deg,#080020,#19004d,#00334d,#51004d)}
-.container{width:100%;max-width:430px;margin:10px 0;padding:27px 22px;border:1px solid #00f0ff;border-radius:18px;background:rgba(8,5,30,.92);box-shadow:0 0 14px #00eaff,0 0 34px rgba(180,0,255,.65)}
-h1{text-align:center;margin:0 0 18px;color:#00f0ff;text-shadow:0 0 12px #00eaff;font-size:24px}
-.top{text-align:center;margin-bottom:18px}
-.pic{width:96px;height:96px;border-radius:50%;object-fit:cover;border:2px solid #00f0ff;box-shadow:0 0 14px #00bfff;background:#10082b}
-.initial{display:none;width:96px;height:96px;margin:0 auto;border-radius:50%;border:2px solid #00f0ff;box-shadow:0 0 14px #00bfff;background:#10082b;align-items:center;justify-content:center;font-size:40px;font-weight:bold;color:#00f0ff}
-.top h2{margin:12px 0 2px;font-size:22px;overflow-wrap:anywhere}
-.top .at{color:#9fefff;font-size:15px}
-.status{display:inline-block;margin-top:8px;padding:3px 11px;border-radius:20px;border:1px solid #38ff9b;color:#38ff9b;font-size:12px}
-.status.off{border-color:#8a80a8;color:#bdb2d4}
-.bio{margin:14px 0 0;color:#e8e0f8;font-size:14px;line-height:1.5;overflow-wrap:anywhere}
-.card{margin-top:14px;border:1px solid #a64dff;border-radius:12px;background:#10082b;overflow:hidden}
-.card h3{margin:0;padding:10px 14px;font-size:12px;letter-spacing:1.5px;text-transform:uppercase;color:#ffe34b;background:#1a0f3d}
-.row{display:flex;justify-content:space-between;gap:12px;padding:11px 14px;border-top:1px solid #2a1b55;font-size:14px}
-.row span:first-child{color:#bdb2d4;flex:none}
-.row span:last-child{text-align:right;overflow-wrap:anywhere}
-.ok{color:#38ff9b}.warn{color:#ffd166}
-.btn{display:block;width:100%;padding:13px;margin-top:12px;border:0;border-radius:9px;background:linear-gradient(90deg,#00dfff,#9b28ff,#ff20b8);color:#fff;font-size:16px;font-weight:bold;text-align:center;text-decoration:none;cursor:pointer;box-shadow:0 0 14px #00bfff}
-.btn.alt{background:transparent;border:1px solid #00f0ff;color:#00f0ff;box-shadow:none}
-.copy{margin-left:6px;padding:2px 8px;border:1px solid #00f0ff;border-radius:6px;background:transparent;color:#00f0ff;font-size:11px;cursor:pointer}
-#msg{text-align:center;color:#ffd166;margin:12px 0 0;min-height:18px}
+body{margin:0;min-height:100vh;padding:20px;display:flex;justify-content:center;align-items:center;font-family:Arial,sans-serif;color:#fff;background:linear-gradient(135deg,#080020,#19004d,#00334d,#51004d)}
+.container{width:100%;max-width:390px;padding:27px 25px;border:1px solid #00f0ff;border-radius:18px;background:rgba(8,5,30,.92);box-shadow:0 0 14px #00eaff,0 0 34px rgba(180,0,255,.65);text-align:center}
+h1{margin:0 0 18px;color:#00f0ff;text-shadow:0 0 12px #00eaff;font-size:24px}
+p{color:#e4d9ff;line-height:1.5;margin:8px 0}
+.who{margin:14px 0;padding:14px;border:1px solid #a64dff;border-radius:12px;background:#10082b}
+.who{text-align:left}
+.who small{display:block;margin-top:8px;font-size:11px;letter-spacing:1px;text-transform:uppercase;color:#ffe34b}
+.who small:first-child{margin-top:0}
+.who b{display:block;font-size:18px;overflow-wrap:anywhere}
+.who span{display:block;font-size:15px;color:#9fefff;overflow-wrap:anywhere}
+.main-btn{display:block;width:100%;padding:14px;margin-top:12px;border:0;border-radius:9px;background:linear-gradient(90deg,#00dfff,#9b28ff,#ff20b8);color:#fff;font-size:17px;font-weight:bold;cursor:pointer;text-decoration:none;box-shadow:0 0 14px #00bfff}
+.main-btn:disabled{opacity:.65;cursor:wait}
+#msg{min-height:20px;margin-top:12px;color:#ffd166}
 [hidden]{display:none!important}
 </style>
 </head>
 <body>
 <div class="container">
-  <h1>✦ My Profile ✦</h1>
-  <p id="loading" style="text-align:center;color:#e4d9ff">Loading your information...</p>
+  <h1>✦ VitalStar Games ✦</h1>
+  <p id="checking">Checking your VitalStar account...</p>
 
-  <div id="nologin" hidden style="text-align:center">
-    <p style="color:#e4d9ff">You're not logged in.</p>
-    <a class="btn" href="login.html">Login to VitalStar</a>
-  </div>
+  <!-- hidden form: filled with your VitalStar details, one tap logs you in -->
+  <form id="gamesForm" hidden>
+    <input type="hidden" id="uid"><input type="hidden" id="fullName"><input type="hidden" id="username"><input type="hidden" id="email">
+    <p>You're logged in as</p>
+    <div class="who"><small>Full name</small><b id="whoName"></b><small>Username</small><b id="whoUser"></b><small>Email</small><span id="whoEmail"></span></div>
+    <button class="main-btn" id="loginBtn" type="submit">Login to VitalStar Games</button>
+  </form>
 
-  <div id="content" hidden>
-    <div class="top">
-      <img class="pic" id="pic" alt="Profile picture">
-      <div class="initial" id="initial"></div>
-      <h2 id="fullName"></h2>
-      <div class="at" id="username"></div>
-      <span class="status" id="status"></span>
-      <p class="bio" id="bio"></p>
-    </div>
-
-    <div class="card">
-      <h3>Account</h3>
-      <div class="row"><span>Nick / Full name</span><span id="rName"></span></div>
-      <div class="row"><span>Username</span><span id="rUser"></span></div>
-      <div class="row"><span>Email</span><span id="rEmail"></span></div>
-      <div class="row"><span>Email status</span><span id="rVerified"></span></div>
-      <div class="row"><span>Account ID</span><span><span id="rUid"></span><button class="copy" id="copyUid" type="button">Copy</button></span></div>
-    </div>
-
-    <div class="card">
-      <h3>Activity</h3>
-      <div class="row"><span>Joined</span><span id="rJoined"></span></div>
-      <div class="row"><span>Last login</span><span id="rLogin"></span></div>
-      <div class="row"><span>Last seen</span><span id="rSeen"></span></div>
-    </div>
-
-    <div class="card">
-      <h3>Agreements</h3>
-      <div class="row"><span>Terms &amp; Privacy</span><span id="rTerms"></span></div>
-      <div class="row"><span>Agreed on</span><span id="rTermsDate"></span></div>
-    </div>
-
-    <a class="btn" href="edit-profile.html">Edit Profile</a>
-    <a class="btn alt" href="play-games.html">🎮 Play VitalStar Games</a>
-    <button class="btn alt" id="logout" type="button">Log out</button>
+  <div id="nologin" hidden>
+    <p>Log in to VitalStar first, then come back to this page.</p>
+    <a class="main-btn" href="login.html">Login to VitalStar</a>
   </div>
   <p id="msg" role="status"></p>
 </div>
 
 <script type="module">
 import { auth, db } from "./firebase.js";
-import { onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { doc, getDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
-const $ = (id) => document.getElementById(id);
-const show = (id) => ["loading", "nologin", "content"].forEach((x) => ($(x).hidden = x !== id));
-const txt = (id, v) => { $(id).textContent = v || "Not set"; };
+/* ===== the games login page ===== */
+const GAMES_LOGIN_URL = "https://vitalstar.web.app/login.html";
+/* ================================ */
 
-// Firestore timestamp, Date, or "2025-01-01" string -> readable date
-function when(v) {
-  if (!v) return "Not available";
-  const d = v.toDate ? v.toDate() : new Date(v);
-  return isNaN(d) ? "Not available" : d.toLocaleString([], { dateStyle: "medium", timeStyle: "short" });
-}
+const $ = (id) => document.getElementById(id);
+const show = (id) => ["checking", "gamesForm", "nologin"].forEach((x) => ($(x).hidden = x !== id));
 
 onAuthStateChanged(auth, async (user) => {
   if (!user) return show("nologin");
   let d = {};
-  try {
-    d = (await getDoc(doc(db, "users", user.uid))).data() || {};
-  } catch (e) {
-    console.warn(e);
-    $("msg").textContent = "Some details could not load. Check your Firestore rules.";
-  }
+  try { d = (await getDoc(doc(db, "users", user.uid))).data() || {}; } catch (e) { console.warn(e); }
   const name = d.fullName || d.username || (user.email || "").split("@")[0] || "Player";
-
-  $("fullName").textContent = name;
-  $("username").textContent = d.username ? "@" + d.username : "";
-  $("bio").textContent = d.bio || "";
-  $("bio").hidden = !d.bio;
-
-  // profile picture: a link works; "default.png" or a broken link falls back to the first letter
-  const pic = $("pic"), init = $("initial");
-  init.textContent = name.charAt(0).toUpperCase();
-  const fallback = () => { pic.style.display = "none"; init.style.display = "flex"; };
-  pic.onerror = fallback;
-  if (d.profilePic) pic.src = d.profilePic; else fallback();
-
-  const online = d.online === true;
-  $("status").textContent = online ? "● Online" : "● Offline";
-  $("status").className = "status" + (online ? "" : " off");
-
-  txt("rName", d.fullName); txt("rUser", d.username); txt("rEmail", user.email);
-  $("rVerified").textContent = user.emailVerified ? "Verified ✓" : "Not verified";
-  $("rVerified").className = user.emailVerified ? "ok" : "warn";
-  txt("rUid", user.uid.slice(0, 8) + "…");
-  $("copyUid").onclick = async () => {
-    try { await navigator.clipboard.writeText(user.uid); $("copyUid").textContent = "Copied"; } catch (_) { $("copyUid").textContent = "Failed"; }
-    setTimeout(() => ($("copyUid").textContent = "Copy"), 1500);
-  };
-
-  $("rJoined").textContent = when(d.createdAt || user.metadata.creationTime);
-  $("rLogin").textContent = when(user.metadata.lastSignInTime);
-  $("rSeen").textContent = online ? "Right now" : when(d.lastSeen);
-  $("rTerms").textContent = d.agreedToTerms ? "Agreed ✓" : "Not recorded";
-  $("rTerms").className = d.agreedToTerms ? "ok" : "warn";
-  $("rTermsDate").textContent = when(d.termsAgreedAt);
-  show("content");
+  $("uid").value = user.uid;
+  $("fullName").value = name;
+  $("username").value = d.username || "";
+  $("email").value = user.email || "";
+  $("whoName").textContent = name;
+  $("whoUser").textContent = d.username || "Not set";
+  $("whoEmail").textContent = user.email || "";
+  show("gamesForm");
 });
 
-$("logout").addEventListener("click", async () => {
-  try { await signOut(auth); location.href = "login.html"; } catch (e) { $("msg").textContent = e.message; }
+$("gamesForm").addEventListener("submit", (e) => {
+  e.preventDefault();
+  $("loginBtn").disabled = true; $("msg").textContent = "Opening the games...";
+  const q = new URLSearchParams({ e: $("email").value, n: $("fullName").value, u: $("username").value });
+  location.href = GAMES_LOGIN_URL + "#" + q.toString();
 });
 </script>
 </body>
