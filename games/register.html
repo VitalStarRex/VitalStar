@@ -152,10 +152,6 @@ function profileFields(){
  if(!$('terms').checked)throw 'Please agree to the Terms of Service and Privacy Policy.';
  return {name,key:name.toLowerCase()};
 }
-async function nameFree(f,uid){
- const n=await db.doc('usernames/'+f.key).get();
- if(n.exists&&n.data().uid!==uid)throw {code:'name-taken'};
-}
 /* claims the name, saves the profile and gives starter coins, all at once */
 async function claimProfile(user,f){
  const nameRef=db.doc('usernames/'+f.key),userRef=db.doc('users/'+user.uid),walletRef=db.doc('wallets/'+user.uid+'/game/profile');
@@ -185,7 +181,6 @@ $('form').onsubmit=async e=>{
   }
   busy=true;$('go').disabled=true;say('Please wait...');
   if(mode==='login'){await auth.signInWithEmailAndPassword(email,pass);return done('Welcome back!')}
-  await nameFree(f);
   const {user}=await auth.createUserWithEmailAndPassword(email,pass);
   try{await claimProfile(user,f)}
   catch(err){
