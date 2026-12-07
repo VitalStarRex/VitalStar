@@ -205,7 +205,7 @@ input::placeholder{color:rgba(255,241,210,.4)}
   </div>
 
   <div class="card" id="socC" hidden>
-    <p class="kick">YOUR STATS</p>
+    <p class="kick">YOUR ONLINE STATS</p>
     <div class="stg"><div><b id="sP">0</b><span>Played</span></div><div><b id="sW">0</b><span>Wins</span></div><div><b id="sL">0</b><span>Losses</span></div><div><b id="sD">0</b><span>Draws</span></div><div><b id="sK">0</b><span>Kills</span></div></div>
     <p class="kick" style="margin-top:14px">LEADERBOARD</p>
     <div id="lead"><div class="li">Loading…</div></div>
@@ -264,7 +264,7 @@ function fillIcons(){const sl=$('iconSel');sl.replaceChildren();const o0=documen
 $('iconSel').onchange=()=>{profPick=$('iconSel').value;pushProfile();updName();saveStats()};
 const ld=t=>{const x=new Date(t);return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')};
 /* ---- daily tasks (replace the daily reward) ---- */
-const TASKS=[{t:'Play 1 match',n:1,c:3,k:'p'},{t:'Defeat 10 enemies',n:10,c:5,k:'k'},{t:'Win 1 match',n:1,c:7,k:'w'}];
+const TASKS=[{t:'Play 1 online match',n:1,c:3,k:'p'},{t:'Defeat 10 enemies online',n:10,c:5,k:'k'},{t:'Win 1 online match',n:1,c:7,k:'w'}];
 function getTasks(){const d=ld(Date.now());let s=ls.get('vsTasks_nexora-tank',null);if(!s||s.d!==d)s={d,g:[0,0,0],paid:[0,0,0]};return s}
 function taskTick(kills,win){const s=getTasks();TASKS.forEach((q,i)=>{s.g[i]=Math.min(q.n,s.g[i]+(q.k==='p'?1:q.k==='k'?kills:win?1:0))});payTasks(s)}
 function payTasks(s){TASKS.forEach((q,i)=>{if(s.g[i]<q.n||s.paid[i]||!shopLoaded)return;s.paid[i]=1;const c=q.c;SHOP.coins+=c;saveShop();toast('Task complete: +'+c+' coins')});ls.set('vsTasks_nexora-tank',s);drawTasks()}
@@ -642,7 +642,7 @@ aimAng=null;aimV=null;gHold=false;hide('menu');hide('end');show('hud');show('bar
 function finish(){if(phase==='over')return;phase='over';paused=false;$('kf').replaceChildren();hide('pauseOv');openChat(false);$('feed').replaceChildren();const arr=Object.values(P).sort((a,b)=>b.kills-a.kills),TT=teamOn(),tk=[0,0];arr.forEach(p=>tk[p.team]+=p.kills);const top=TT?Math.max(tk[0],tk[1]):arr[0].kills,tied=TT?tk[0]===tk[1]:arr.filter(p=>p.kills===top).length>1,mine=TT?tk[me.team]===top:me.kills===top,res=mine?(tied?'draw':'win'):'loss';
 $('eT').textContent=res==='win'?'VICTORY':res==='draw'?'DRAW':'DEFEATED';const l=$('eL');l.replaceChildren();arr.forEach((p,i)=>{const e=document.createElement('div');e.className='tag';const a=document.createElement('span');a.textContent=(i+1)+'. '+(TT?(p.team?'[B] ':'[A] '):'')+(p.ic?p.ic+' ':'')+p.name;const b=document.createElement('b');b.textContent=p.kills+' kills';e.append(a,b);l.append(e)});
 const reward=mode==='bots'?(res==='win'?1:0):(res==='win'?10+Math.floor(me.kills/3):res==='draw'?(me.kills>0?4:0):1),rid=mode==='bots'?'ai-'+Date.now():'on-'+(ref?ref.key:'')+'-'+startT+'-'+myId;
-if(recordOnce(rid)){const l0=lvl();STATS.played++;STATS.kills+=me.kills;if(res==='win'){STATS.wins++;if(mode==='online')STATS.ow++}else if(res==='loss')STATS.losses++;else STATS.draws++;if(shopLoaded){SHOP.coins+=reward;saveShop()}else pendCoins+=reward;taskTick(me.kills,res==='win');const gx=10*me.kills+(res==='win'?50:res==='draw'?20:10);xp+=gx;ls.set('nxTankXP',xp);pushProfile();if(lvl()>l0)toast('Level up! '+myIc()+' Level '+lvl());saveStats();$('eR').textContent=(reward?'+'+reward+(reward>1?' coins':' coin'):'No coins this time')+' · Level '+lvl()+' ('+STATS.ow+' online wins)';if(mode==='online')submitLeader(res,me.kills).catch(()=>{})}else $('eR').textContent='';
+if(recordOnce(rid)){const l0=lvl();if(mode==='online'){STATS.played++;STATS.kills+=me.kills;if(res==='win'){STATS.wins++;STATS.ow++}else if(res==='loss')STATS.losses++;else STATS.draws++}if(shopLoaded){SHOP.coins+=reward;saveShop()}else pendCoins+=reward;if(mode==='online')taskTick(me.kills,res==='win');const gx=10*me.kills+(res==='win'?50:res==='draw'?20:10);xp+=gx;ls.set('nxTankXP',xp);pushProfile();if(lvl()>l0)toast('Level up! '+myIc()+' Level '+lvl());saveStats();$('eR').textContent=(reward?'+'+reward+(reward>1?' coins':' coin'):'No coins this time')+' · Level '+lvl()+' ('+STATS.ow+' online wins)';if(mode==='online')submitLeader(res,me.kills).catch(()=>{})}else $('eR').textContent='';
 {const acc=me.shots?Math.round(me.hits/me.shots*100):0;$('eS').textContent=(TT?'Team A '+tk[0]+' - '+tk[1]+' Team B · ':'')+'Accuracy '+acc+'% · Hits '+me.hits+'/'+me.shots+' · Best streak '+(me.best||0)+' · Deaths '+me.deaths}sfx('pick');hide('hud');hide('zone');hide('orbit');hide('fire');hide('bar');setWake(false);show('end');if(ref&&R_&&hostOf(R_,Object.keys(R_.players||{}).sort())===myId)ref.child('status').set('finished')}
 $('again').onclick=()=>mode==='bots'?landFirst(startBots):ref.transaction(c=>{if(!c||c.status!=='finished')return;c.status='waiting';c.startAt=null;for(const i in c.players)Object.assign(c.players[i],{ready:false,inn:false,k:0,d:0,hp:100,dead:false});c.go=null;return c}).then(r=>{if(!r.committed)toast('Waiting for the match to close…')});
 {const ab=$('again'),f0=ab.onclick;ab.onclick=async()=>{if(ab.classList.contains('ld'))return;ab.classList.add('ld');try{await f0()}finally{ab.classList.remove('ld')}}}
