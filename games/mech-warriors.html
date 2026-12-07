@@ -208,6 +208,7 @@ button.ld::after{content:"";display:inline-block;width:.8em;height:.8em;margin-l
 
 <div id="end" class="ov" hidden><div class="card" style="text-align:center"><p class="kick" id="eK">MISSION OVER</p><h1 id="eT"></h1><div id="eL"></div><p id="eR" style="color:var(--yl)"></p><div id="endChat" hidden><div class="rlog" id="endLog" style="height:110px;margin-top:10px"></div><form class="rform" id="endForm"><input id="endText" maxlength="180" placeholder="Say something…" autocomplete="off" aria-label="Chat message"><button type="submit">SEND</button></form></div><button class="go" id="again">PLAY AGAIN</button><button class="b" id="eLeave">Main menu</button></div></div>
 <div id="pauseOv" class="ov" hidden style="z-index:25"><div class="card" style="text-align:center"><p class="kick">PAUSED</p><h1>PAUSED</h1><button class="go" id="resume">RESUME</button><button class="b" id="quit">Quit to menu</button></div></div>
+<div id="rotPop" class="ov" hidden style="z-index:40;background:rgba(3,6,16,.9)" role="alertdialog" aria-modal="true" aria-labelledby="rotT"><div class="card" style="text-align:center"><p class="kick">SCREEN</p><h1 id="rotT" style="font-size:clamp(28px,8vw,42px)">LANDSCAPE VIEW</h1><p>This game plays in landscape. Tap OK to switch the screen to landscape view.</p><button class="go" id="rotOk">OK</button></div></div>
 <div id="toast" class="panel" hidden></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -753,7 +754,13 @@ $('vsQuick').onclick=withLoad($('vsQuick'),async()=>{if(!db)return toast('Online
 try{await nameReady;await authReady();const rooms=(await db.ref('mechRooms').orderByChild('created').limitToLast(40).get()).val()||{};
 const code=Object.keys(rooms).reverse().find(k=>{const d=rooms[k],c=Object.keys(d.players||{}).length;return d.status==='waiting'&&c>0&&c<5});
 if(code)return await joinRoom(code);$('roomName').value=(myName+"'s room").slice(0,24);await createRoom()}catch(e){toast('Quick match failed: '+e.message)}});$('roomName').onkeydown=e=>{if(e.key==='Enter')$('create').click()};
-$('start').onclick=()=>{const b=$('start');if(b.classList.contains('ld'))return;b.classList.add('ld');setTimeout(()=>{try{startCampaign()}finally{b.classList.remove('ld')}},50)};
+/* landscape popup: on opening, when the phone is turned upright in menus, and before a campaign */
+let rotFn=null;const upright=()=>TOUCHCAP&&innerHeight>innerWidth;
+function askRot(fn){rotFn=fn||null;show('rotPop');$('rotOk').focus()}
+$('rotOk').onclick=()=>{hide('rotPop');lockLand();const f=rotFn;rotFn=null;if(f)f()};
+addEventListener('resize',()=>{if(!upright()){if(!rotFn)hide('rotPop')}else if(phase==='idle'||phase==='lobby')askRot(rotFn)});
+if(upright())askRot();
+$('start').onclick=()=>{const b=$('start');if(upright()&&!b.asked){b.asked=1;return askRot(()=>$('start').onclick())}b.asked=0;if(b.classList.contains('ld'))return;b.classList.add('ld');setTimeout(()=>{try{startCampaign()}finally{b.classList.remove('ld')}},50)};
 $('oSet').onclick=()=>showCard('setC');$('oShop').onclick=()=>{shopTab='arm';renderShop();showCard('shopC')};$('oSoc').onclick=()=>{renderMissions();showCard('socC')};
 document.querySelectorAll('[data-back]').forEach(b=>{b.onclick=()=>showCard('home')});
 function renderShop(msg){if(!shopLoaded){$('coinLine').replaceChildren(loadingEl('Loading your coins… (needs a connection)'));$('shopMsg').textContent='';$('shopList').replaceChildren();return}
