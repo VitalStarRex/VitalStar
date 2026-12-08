@@ -355,16 +355,16 @@ try{let c=gen(),r=db.ref('dragonRooms/'+c);await r.set({status:'waiting',host:my
 async function joinRoom(c){aInit();if(!auth||!auth.currentUser)return toast('Still signing in. Try again in a moment.');myId=auth.currentUser.uid;try{const r=db.ref('dragonRooms/'+c),d=(await r.get()).val();if(!d)return toast('Room not found.');const ps=d.players||{};if(d.status!=='waiting'&&!ps[myId])return toast('That match already started.');if(Object.keys(ps).length>=5&&!ps[myId])return toast('Room is full.');await enter(c,r)}catch(e){toast('Could not join: '+e.message)}}
 let roomsRef=null,roomsL=null;function watchRooms(on){if(roomsRef){roomsRef.off('value',roomsL);roomsRef=null}if(!on||!db)return;const box=$('rooms');roomsRef=db.ref('dragonRooms').orderByChild('created').limitToLast(40);
 roomsL=roomsRef.on('value',s=>{box.replaceChildren();let n=0;s.forEach(c=>{const d=c.val()||{},ids=Object.keys(d.players||{});if(d.status!=='waiting'||!ids.length||ids.length>=5)return;n++;const b=document.createElement('button');b.className='b';b.textContent=(d.name||'Room')+'  '+ids.length+'/6';b.onclick=()=>joinRoom(c.key);box.append(b)});if(!n)box.innerHTML='<p class="sm">No open rooms. Create one!</p>'})}
-const RK=['status','go','dur','host','name','players'],seen={};
+const RK=['status','go','dur','host','name','players'];
 async function enter(c,r){watchRooms(false);await r.child('players/'+myId).set({name:myName,col:myCol(),ar:SH.arm,ready:false,hp:100,k:0,d:0,dead:false});r.child('players/'+myId).onDisconnect().remove();r.child('pos/'+myId).onDisconnect().remove();
-ref=r;mode='online';phase='lobby';RC={};for(const k in seen)delete seen[k];
-const rl=RK.map(k=>{const q=r.child(k),f=q.on('value',s=>{RC[k]=k==='players'?(s.val()||{}):s.val();seen[k]=1;if(RK.every(x=>seen[x]))onRoom()});return()=>q.off('value',f)}),
+ref=r;mode='online';phase='lobby';RC={};
+let sig='';const l1=r.on('value',s=>{const d=s.val()||{},g=JSON.stringify(RK.map(k=>d[k]));if(g===sig)return;sig=g;RK.forEach(k=>RC[k]=k==='players'?(d[k]||{}):d[k]);onRoom()},e=>toast('Room error: '+e.message)),
 l2=r.child('shots').on('child_added',s=>{const v=s.val();if(!v||v.o===myId||now()-v.t>1500||phase!=='play')return;const q=RP[v.o];spawnB(v.x,v.y,v.z,v.dx,v.dy,v.dz,v.ty||'fire',v.o,q?q.col:null)}),
 l3=r.child('kills').on('child_added',s=>{const v=s.val();if(!v||now()-v.t>4000||phase==='lobby')return;if(v.k===myId&&me&&!me.dead){me.kills++;me.fu=Math.min(100,me.fu+30);say('KILL!');sfx('pick')}}),
 l4=r.child('blasts').on('child_added',s=>{const v=s.val();if(!v||v.o===myId||now()-v.t>1500||phase!=='play')return;burst(v.x,v.y,v.z,0x66ddff,30,22);if(me&&!me.dead&&Math.hypot(me.x-v.x,me.z-v.z)<40)hurt(v.o,30)}),
 l6=r.child('hits').on('child_added',s=>{const v=s.val();if(!v||now()-v.t>3000||phase!=='play'||!me||v.v!==myId)return;hurt(v.o,({fire:28,ak:4,sg:7,baz:30,ice:9,bolt:8})[v.w]||10)}),
 l7=r.child('pos').on('child_added',applyPos),l8=r.child('pos').on('child_changed',applyPos);
-unsubs=[...rl,()=>r.child('shots').off('child_added',l2),()=>r.child('kills').off('child_added',l3),()=>r.child('blasts').off('child_added',l4),()=>r.child('hits').off('child_added',l6),()=>r.child('pos').off('child_added',l7),()=>r.child('pos').off('child_changed',l8)];toLobby()}
+unsubs=[()=>r.off('value',l1),()=>r.child('shots').off('child_added',l2),()=>r.child('kills').off('child_added',l3),()=>r.child('blasts').off('child_added',l4),()=>r.child('hits').off('child_added',l6),()=>r.child('pos').off('child_added',l7),()=>r.child('pos').off('child_changed',l8)];toLobby()}
 function sendHit(id,w){if(!ref)return;const r=ref.child('hits').push({v:id,o:myId,w:w||'fire',t:TS()});setTimeout(()=>r.remove().catch(()=>{}),3000)}
 function applyPos(s){const q=RP[s.key],v=s.val();if(s.key===myId||!v||!q)return;if(!q.init){q.init=true;q.x=v.x;q.y=LANE;q.z=v.z}q.tx=v.x;q.ty=LANE;q.tz=v.z;q.th=v.h||0}
 function onRoom(){if(RC.status==null){if(phase!=='idle'){toast('Room closed.');exitRoom(false)}return}const ps=RC.players||{};if(!ps[myId]&&phase!=='idle'){toast('You left the room.');exitRoom(false);return}const ids=Object.keys(ps).sort();
