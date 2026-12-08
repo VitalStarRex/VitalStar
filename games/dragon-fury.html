@@ -358,7 +358,7 @@ roomsL=roomsRef.on('value',s=>{box.replaceChildren();let n=0;s.forEach(c=>{const
 const RK=['status','go','dur','host','name','players'],seen={};
 async function enter(c,r){watchRooms(false);await r.child('players/'+myId).set({name:myName,col:myCol(),ar:SH.arm,ready:false,hp:100,k:0,d:0,dead:false});r.child('players/'+myId).onDisconnect().remove();r.child('pos/'+myId).onDisconnect().remove();
 ref=r;mode='online';phase='lobby';RC={};for(const k in seen)delete seen[k];
-const rl=RK.map(k=>{const q=r.child(k),f=q.on('value',s=>{RC[k]=k==='players'?(s.val()||{}):s.val();seen[k]=1;if(RK.every(x=>k==='go'||k==='host'||k==='name'||k==='dur'||seen[x]))onRoom()});return()=>q.off('value',f)}),
+const rl=RK.map(k=>{const q=r.child(k),f=q.on('value',s=>{RC[k]=k==='players'?(s.val()||{}):s.val();seen[k]=1;if(RK.every(x=>seen[x]))onRoom()});return()=>q.off('value',f)}),
 l2=r.child('shots').on('child_added',s=>{const v=s.val();if(!v||v.o===myId||now()-v.t>1500||phase!=='play')return;const q=RP[v.o];spawnB(v.x,v.y,v.z,v.dx,v.dy,v.dz,v.ty||'fire',v.o,q?q.col:null)}),
 l3=r.child('kills').on('child_added',s=>{const v=s.val();if(!v||now()-v.t>4000||phase==='lobby')return;if(v.k===myId&&me&&!me.dead){me.kills++;me.fu=Math.min(100,me.fu+30);say('KILL!');sfx('pick')}}),
 l4=r.child('blasts').on('child_added',s=>{const v=s.val();if(!v||v.o===myId||now()-v.t>1500||phase!=='play')return;burst(v.x,v.y,v.z,0x66ddff,30,22);if(me&&!me.dead&&Math.hypot(me.x-v.x,me.z-v.z)<40)hurt(v.o,30)}),
