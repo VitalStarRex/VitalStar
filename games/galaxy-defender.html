@@ -171,15 +171,15 @@ body>details{top:40%!important;bottom:auto!important;max-width:min(80vw,320px)}
 
 <div id="menu" class="ov">
   <div class="card" id="home">
-    <p class="kick">ALIEN FRONTIER · ONLINE</p><h1>GALAXY <br>DEFENDER</h1>
-    <p id="hDesc">Fly over alien worlds with friends. Most kills when the clock runs out wins.</p>
+    <p class="kick">DEEP SPACE · ONLINE</p><h1>GALAXY <br>DEFENDER</h1>
+    <p id="hDesc">Fly through deep space with friends. Most kills when the clock runs out wins.</p>
     <p id="hPlay">Pilot <b id="autoName" style="color:var(--accent)"></b> · Coins <b id="coinN">0</b> · Level <b id="lvN">1</b></p>
     <div class="g2"><button class="go" id="mAI" style="margin:0;font-size:18px">PLAY VS AI</button><button class="go" id="mOn" style="margin:0;font-size:18px">PLAY ONLINE</button></div>
     <div class="g4"><button class="b" id="oShop">Shop</button><button class="b" id="oSoc">Stats &amp; Chat</button><button class="b" id="oSet">Settings</button><button class="b" id="oSnd" aria-label="Sound">🔊</button></div>
     <div id="aiPanel" hidden>
       <p class="kick" style="margin-top:18px">VS AI SETTINGS</p>
       <div class="row"><span class="lbl">AI difficulty</span><select id="diff"><option value="easy">Easy</option><option value="normal" selected>Medium</option><option value="hard">Hard</option><option value="expert">Expert</option></select></div>
-      <div class="row"><span class="lbl">Landscape</span><select id="mapA"></select></div>
+      <div class="row"><span class="lbl">Space location</span><select id="mapA"></select></div>
       <div class="row"><span class="lbl">Match length</span><select id="durA"><option value="60">1 minute</option><option value="120" selected>2 minutes</option><option value="180">3 minutes</option><option value="300">5 minutes</option></select></div>
       <div class="row"><span class="lbl">Teams</span><select id="teamA"><option value="0" selected>Free for all</option><option value="1">2v2 teams (you + Beta vs Alpha + Gamma)</option></select></div>
       <button class="go" id="bots">START MATCH</button><button class="b" id="aiX" type="button">Close</button>
@@ -197,7 +197,7 @@ body>details{top:40%!important;bottom:auto!important;max-width:min(80vw,320px)}
     <p class="kick">CREATE ROOM</p>
     <div class="row"><span class="lbl">Room name</span><input id="roomName" maxlength="24" placeholder="My room" autocomplete="off"></div>
     <div class="row"><span class="lbl">Password</span><div class="pw"><button class="keyb" id="pwKey" type="button" aria-pressed="false" aria-label="Add a password">🔑</button><span id="pwHint">Optional · tap the key to add a password</span></div><input id="roomPw" maxlength="16" placeholder="Choose a password" autocomplete="off" aria-label="Room password" hidden style="margin-top:8px"></div>
-    <div class="row"><span class="lbl">Landscape</span><select id="mapO"></select></div>
+    <div class="row"><span class="lbl">Space location</span><select id="mapO"></select></div>
     <div class="row"><span class="lbl">Ship for this room (players need it unlocked)</span><select id="tankO"></select></div>
     <div class="row"><span class="lbl">Match length</span><select id="durO"><option value="60">1 minute</option><option value="120" selected>2 minutes</option><option value="180">3 minutes</option><option value="300">5 minutes</option></select></div>
     <div class="row"><span class="lbl">Teams</span><select id="teamO"><option value="0">Free for all</option><option value="1">2v2 teams (slots 1+3 vs 2+4)</option></select></div>
@@ -221,7 +221,7 @@ body>details{top:40%!important;bottom:auto!important;max-width:min(80vw,320px)}
   <div class="card" id="lobby" hidden>
     <p class="kick" id="rcode">ROOM LOBBY</p><h1 id="rc" style="font-size:clamp(26px,8vw,38px);overflow-wrap:anywhere">ROOM</h1>
     <div id="tags"></div>
-    <div class="row"><span class="lbl">Landscape (host sets)</span><select id="rmap"></select></div>
+    <div class="row"><span class="lbl">Space location (host sets)</span><select id="rmap"></select></div>
     <div class="row"><span class="lbl">Match length (host sets)</span><select id="rdur"><option value="60">1 minute</option><option value="120">2 minutes</option><option value="180">3 minutes</option><option value="300">5 minutes</option></select></div>
     <button class="go" id="ready">I'M READY</button>
     <button class="b" id="lv2">Leave room</button>
@@ -275,7 +275,7 @@ const hx=n=>'#'+((n>>>0)&0xffffff).toString(16).padStart(6,'0');
 if(typeof THREE==='undefined'){$('home').innerHTML='<p>The 3D engine could not load. Check your connection and reload.</p>';return}
 /* same Firebase project as Nexora War Tank, so coins are shared */
 const CFG={apiKey:'AIzaSyAvkpeMcgoJ6k7n_VergJnqvDNjgi681lc',authDomain:'vitalstargames.firebaseapp.com',databaseURL:'https://vitalstargames-default-rtdb.firebaseio.com',projectId:'vitalstargames',storageBucket:'vitalstargames.firebasestorage.app',messagingSenderId:'969606402370',appId:'1:969606402370:web:503ca884ac1b01f355b8db'};
-const TC=[0x6a8cff,0xff6a9a,0x3dffb0,0xffd84a,0xffffff],SPD=9.5,ALT=2.6,BS=64,DMG=20,RL=.65,TR=2.4,RP='nxGalaxyRooms',BOARD='nxGalaxyBoard',LOBBY='nxGalaxyLobby';
+const TC=[0x6a8cff,0xff6a9a,0x3dffb0,0xffd84a,0xffffff],SPD=9.5,ALT=6,BS=64,DMG=20,RL=.65,TR=2.4,RP='nxGalaxyRooms',BOARD='nxGalaxyBoard',LOBBY='nxGalaxyLobby';
 const ls={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
 /* ---------- settings, shop, stats ---------- */
 const SET=Object.assign({cam:'chase',snd:'1',fs:'m',fo:'m'},ls.get('gdSet',{}));
@@ -341,72 +341,84 @@ let wl=null;async function setWake(on){try{if(on){if(!wl&&navigator.wakeLock){wl
 /* ---------- scene ---------- */
 const cv=$('c'),rd=new THREE.WebGLRenderer({canvas:cv,antialias:true}),PRMAX=Math.min(devicePixelRatio||1,1.75);let PR=PRMAX;rd.setPixelRatio(PR);rd.shadowMap.enabled=true;
 const scene=new THREE.Scene(),SKY=0xeccb92;scene.background=new THREE.Color(SKY);scene.fog=new THREE.Fog(SKY,70,210);
-const cam=new THREE.PerspectiveCamera(50,1,.5,500);const hemi=new THREE.HemisphereLight(0xfff1d0,0x9a6b3a,.95);scene.add(hemi);
+const cam=new THREE.PerspectiveCamera(50,1,.5,900);const hemi=new THREE.HemisphereLight(0xfff1d0,0x9a6b3a,.95);scene.add(hemi);
 const sun=new THREE.DirectionalLight(0xffe2a8,.85);sun.position.set(-40,60,30);scene.add(sun,sun.target);sun.castShadow=true;sun.shadow.mapSize.setScalar(matchMedia('(pointer:coarse)').matches?512:1024);{const s=sun.shadow.camera;s.left=-55;s.right=55;s.top=55;s.bottom=-55;s.near=10;s.far=170;sun.shadow.bias=-.0009}
 const boom=new THREE.PointLight(0xff9a40,0,70);scene.add(boom);let boomI=0;
 const tgt=new THREE.Vector3();
 function resize(){rd.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidth/innerHeight;cam.fov=cam.aspect<.8?66:50;cam.updateProjectionMatrix()}addEventListener('resize',resize);resize();
 const fsG=new THREE.PlaneGeometry(1,1).rotateX(-Math.PI/2),fsM=new THREE.MeshBasicMaterial({map:mkTex([[0,'rgba(0,0,0,.9)'],[.6,'rgba(0,0,0,.45)'],[1,'rgba(0,0,0,0)']]),transparent:true,depthWrite:false});
 function mkShadow(z){const m=new THREE.Mesh(fsG,fsM);m.scale.set(z,1,z);m.position.y=.12;m.renderOrder=1;m.visible=false;return m}
-const mesas=[];const gM=new THREE.MeshLambertMaterial({vertexColors:true}),mesaM=new THREE.MeshLambertMaterial({color:0xb87a45,flatShading:true});
-{const g=new THREE.PlaneGeometry(520,520,80,80);g.rotateX(-Math.PI/2);const p=g.attributes.position,c=new Float32Array(p.count*3);
-for(let i=0;i<p.count;i++){const x=p.getX(i),z=p.getZ(i),r=Math.hypot(x,z),n=Math.sin(x*.09+Math.sin(z*.05)*2)*.5+Math.sin(z*.13+x*.03)*.3;p.setY(i,r>96?(r-96)*.075*(.65+.35*Math.sin(x*.06)*Math.cos(z*.05)+.3):0);const t=.04*n+(r>96?-.04:0);c[i*3]=.97+t;c[i*3+1]=.96+t;c[i*3+2]=.95+t}
-g.setAttribute('color',new THREE.BufferAttribute(c,3));g.computeVertexNormals();const m=new THREE.Mesh(g,gM);m.receiveShadow=true;scene.add(m);
-const mm=mesaM;for(let i=0;i<7;i++){const a=i/7*TAU,s=1+(i%3)*.2,q=new THREE.Mesh(new THREE.CylinderGeometry(14*s,22*s,24*s,6),mm);q.position.set(Math.cos(a)*175,10*s,Math.sin(a)*175);q.userData.s=s;mesas.push(q);scene.add(q)}}
-/* ---------- 35 landscapes: [name, sky, ground, mesa, rock, plant, sun, sunPower, ambient, fogNear, fogFar] ---------- */
-const THEMES=[['Violet Frontier',0x1b0f3d,0x3a2a6e,0x2a1a5a,0x5a4a96,0x3dffb0,0xdcd0ff,.8,.85,80,240],
-['Acid Marsh',0xc2418,0x1f4a34,0x143524,0x3a6a50,0xb6ff3c,0xdcd0ff,.8,.85,80,240],
-['Frost Moon',0x16294a,0x7f9cc8,0x4a6290,0x9ab4dc,0x6ae8ff,0xdcd0ff,.8,.85,80,240],
-['Ember World',0x2a0a14,0x4a1c24,0x35101a,0x6a2e34,0xff7a3c,0xdcd0ff,.8,.85,80,240],
-['Coral Reefs',0x2a1040,0x6a3070,0x4a1e58,0x8a4a90,0xff6ab0,0xdcd0ff,.8,.85,80,240],
-['Golden Orbit',0x241a0c,0x6a5424,0x4a3a18,0x8a7438,0xffd84a,0xdcd0ff,.8,.85,80,240],
-['Teal Abyss',0x41e26,0xe4450,0x83038,0x266672,0x40ffe8,0xdcd0ff,.8,.85,80,240],
-['Rose Nebula',0x30102c,0x7a3a60,0x58264a,0x9a5a80,0xffa0e0,0xdcd0ff,.8,.85,80,240],
-['Iron Planet',0x14161e,0x3a4050,0x282c3a,0x5a6274,0x8ac0ff,0xdcd0ff,.8,.85,80,240],
-['Emerald Night',0x6180f,0x155036,0xc3824,0x2e7050,0x50ff80,0xdcd0ff,.8,.85,80,240],
-['Indigo Storm',0xa0e30,0x232c66,0x161e4a,0x3e4a8a,0xb08aff,0xdcd0ff,.8,.85,80,240],
-['Crimson Moon',0x1c0610,0x5a1430,0x3a0c20,0x7a2a48,0xff4a6a,0xdcd0ff,.8,.85,80,240]];
-const obst=[],worldM=[],rockM=new THREE.MeshLambertMaterial({color:0x8d6b47,flatShading:true}),plantM=new THREE.MeshLambertMaterial({color:0x5f8a48,flatShading:true});let seed=11,curMap=-1;const sr=()=>(seed=seed*16807%2147483647)/2147483647;
-const crystM=new THREE.MeshLambertMaterial({color:0x20e0c0,emissive:0x20e0c0,emissiveIntensity:.4,flatShading:true}),trunkM=new THREE.MeshLambertMaterial({color:0x6b4a2b,flatShading:true}),deadM=new THREE.MeshLambertMaterial({color:0x4a3a2c,flatShading:true}),snowM=new THREE.MeshLambertMaterial({color:0xf2f7fa,flatShading:true});
-function applyTheme(i){const t=THEMES[i],sky=new THREE.Color(t[1]);scene.background.copy(sky);scene.fog.color.copy(sky);scene.fog.near=t[9];scene.fog.far=t[10];gM.color.setHex(t[2]);mesaM.color.setHex(t[3]);rockM.color.setHex(t[4]);plantM.color.setHex(t[5]);crystM.color.setHex(t[5]);crystM.emissive.setHex(t[5]);sun.color.setHex(t[6]);sun.intensity=t[7];hemi.intensity=t[8];hemi.color.copy(sky).lerp(new THREE.Color(0xffffff),.6)}
-/* every player builds the same layout from the landscape number, so rocks and plants are in the same places for everyone */
-/* the first 20 landscapes have their own terrain type, not just colours */
-const KINDS=['crystal','swamp','spire','lava','blossom','crystal','spire','blossom','dead','crystal','spire','lava'];
-const MK={pine:'peak',oak:'peak',blossom:'peak',palm:'peak',spire:'needle',crystal:'needle'};
+/* ---------- 12 places in space. Each has its own sky, scenery and obstacles ---------- */
+/* [name, sky colour, cloud 1, cloud 2, star count, rock colour, glow colour, scenery, obstacle style] */
+const PLACES=[
+['Earth Orbit','#02040f','#123a7a','#0a1c48',900,0x7a7a88,0x4ac8ff,'earth','dome'],
+['Saturn Rings','#0d0904','#6a4a1c','#3a2a10',700,0xa89060,0xffd84a,'saturn','orb'],
+['Asteroid Belt','#0a0807','#3a2c24','#201a18',500,0x7a6a58,0xff9a3c,'belt','spire'],
+['Solar Flare','#240600','#c03a00','#ff9a10',300,0x5a3024,0xffb020,'sun','spire'],
+['Rose Nebula','#16041c','#d02a8a','#5a2ad0',800,0x7a4a80,0xff6ad0,'nebula','crystal'],
+['Black Hole','#000002','#1a0a30','#05020c',1200,0x3a3448,0xb08aff,'hole','ring'],
+['Star Station','#03101a','#0a4a5a','#08202c',800,0x6a7a88,0x3dffd0,'station','dome'],
+['Frozen Moons','#06182c','#3a7ab0','#a8e0ff',700,0xb8d8f0,0x8ae8ff,'moons','crystal'],
+['Lava Planet','#120202','#701008','#300400',400,0x38201c,0xff4a20,'lava','spire'],
+['Spiral Galaxy','#02020a','#20145a','#401a50',1500,0x585878,0xd0b0ff,'galaxy','orb'],
+['Wormhole','#00100c','#00a078','#2030c0',600,0x2a5a58,0x40ffc0,'worm','ring'],
+['War Fleet','#0a0204','#5a0a14','#1a1020',700,0x585058,0xff3a4a,'fleet','dome']];
+const MAPN=PLACES.map(p=>p[0]);
+const obst=[],worldM=[],rockM=new THREE.MeshLambertMaterial({color:0x7a7a88,flatShading:true}),propM=new THREE.MeshLambertMaterial({color:0x4ac8ff,emissive:0x4ac8ff,emissiveIntensity:.45,flatShading:true});
+let seed=11,curMap=-1;const sr=()=>(seed=seed*16807%2147483647)/2147483647;
 const mesh=(g,m,x,y,z,par)=>{const q=new THREE.Mesh(g,m);q.position.set(x,y,z);if(par)par.add(q);return q};
-function mkProp(kind,idx){const g=new THREE.Group(),h=2.6+sr()*1.8,add=(geo,m,x,y,z)=>mesh(geo,m,x,y,z,g);let r=.9;
-if(kind==='pine'){const H=h+2.2;add(new THREE.CylinderGeometry(.3,.4,H*.35,6),trunkM,0,H*.17,0);for(let k=0;k<3;k++){const rr=2.1-k*.55;add(new THREE.ConeGeometry(rr,H*.42,7),plantM,0,H*(.3+k*.24),0);if(idx===1)add(new THREE.ConeGeometry(rr*.62,H*.2,7),snowM,0,H*(.4+k*.24),0)}r=1.1}
-else if(kind==='oak'||kind==='blossom'){add(new THREE.CylinderGeometry(.4,.55,h*.85,7),trunkM,0,h*.42,0);const R=1.5+sr()*.5;add(new THREE.IcosahedronGeometry(R,0),plantM,0,h*.85+R*.6,0);add(new THREE.IcosahedronGeometry(R*.7,0),plantM,R*.7,h*.7+R*.5,.3);add(new THREE.IcosahedronGeometry(R*.65,0),plantM,-R*.6,h*.75+R*.4,-.3);r=1.1}
-else if(kind==='palm'){const T=h+2.6,tr=add(new THREE.CylinderGeometry(.22,.38,T,6),trunkM,.35,T/2,0);tr.rotation.z=-.1;for(let k=0;k<6;k++){const a=k/6*TAU,f=add(new THREE.BoxGeometry(2.8,.09,.75),plantM,.7+Math.cos(a)*1.3,T-.1,Math.sin(a)*1.3);f.rotation.y=-a;f.rotation.z=-.4}r=.8}
-else if(kind==='dead'||kind==='swamp'){const T=h+1;add(new THREE.CylinderGeometry(.22,.42,T,6),deadM,0,T/2,0);for(let k=0;k<3;k++){const bb=add(new THREE.CylinderGeometry(.08,.16,1.8,5),deadM,k%2?-.7:.7,T*(.55+k*.13),0);bb.rotation.z=(k%2?1:-1)*.9;bb.rotation.y=k*2}if(kind==='swamp'){const m=add(new THREE.IcosahedronGeometry(1.1,0),plantM,0,T*.72,0);m.scale.y=.6}r=.8}
-else if(kind==='acacia'){add(new THREE.CylinderGeometry(.3,.4,h+1,6),trunkM,0,(h+1)/2,0);add(new THREE.CylinderGeometry(2.8,2.2,.7,9),plantM,0,h+1.2,0);r=1.1}
-else if(kind==='spire'){add(new THREE.ConeGeometry(.9,h*2.4,5),rockM,0,h*1.2,0);add(new THREE.ConeGeometry(.55,h*1.5,5),rockM,.9,h*.75,.4);r=1.2}
-else if(kind==='crystal'){[[0,0,1],[.9,.4,.7],[-.8,-.3,.55]].forEach(([x,z,sc])=>{const c=add(new THREE.OctahedronGeometry(1,0),crystM,x,2.1*sc,z);c.scale.set(sc,2.4*sc,sc)});r=1.3}
-else if(kind==='lava'){add(new THREE.ConeGeometry(1.5,h*.9,6),rockM,0,h*.45,0);add(new THREE.SphereGeometry(.5,8,6),crystM,0,h*.9,0);r=1.3}
-else{add(new THREE.CylinderGeometry(.4,.5,h,7),plantM,0,h/2,0);[-1,1].forEach(sd=>add(new THREE.CylinderGeometry(.25,.28,h*.45,6),plantM,sd*.8,h*.62,0))}
-g.traverse(o=>{if(o.isMesh)o.castShadow=true});return{g,r}}
-/* every player builds the same layout from the landscape number, so everything is in the same places for everyone */
-function landmarks(idx){const B=(w,y,d)=>new THREE.BoxGeometry(w,y,d),C=(a,b,y,n)=>new THREE.CylinderGeometry(a,b,y,n||10);
-/* per map: [shape, height, colour, count, blocking radius] */
-const L=[[()=>new THREE.ConeGeometry(6,7,4),7,0xd9a441,5,4.5],[()=>new THREE.SphereGeometry(3.5,10,6,0,TAU,0,1.57),0,0xffffff,8,3.8],[()=>C(1.5,3,12,6),12,0xa4472a,9,3],[()=>B(6,3.5,5),3.5,0xb5442e,7,4],
-[()=>B(6,12,6),12,0x7d8088,8,4.5],[()=>C(2.5,2.5,8),8,0xc9c2b0,7,3],[()=>B(9,3,3.5),3,0x2f6fb0,10,4],[()=>C(.8,1.2,13,8),13,0x5b4632,12,1.6],
-[()=>B(10,4,1.5),4,0x8f8a80,10,4.5],[()=>new THREE.TorusGeometry(4,1,6,14),9,0x8a4fd0,6,1.5],[()=>C(3.5,3.5,3,16),3,0x6b7a3a,8,3.8],[()=>new THREE.TetrahedronGeometry(5),5,0x35c9c0,8,3.5]][idx%12];
-const g=L[0](),m=new THREE.MeshLambertMaterial({color:L[2]});
-for(let i=0;i<L[3];i++){const a=i/L[3]*TAU+idx*.37,r=i%2?26:46,x=Math.cos(a)*r,z=Math.sin(a)*r;if(obst.some(o=>Math.hypot(o.x-x,o.z-z)<o.r+L[4]+3))continue;
-const o=new THREE.Mesh(g,m);o.position.set(x,L[1]/2,z);o.rotation.y=-a;o.castShadow=o.receiveShadow=true;scene.add(o);worldM.push(o);obst.push({x,z,r:L[4]})}}
-function buildWorld(idx){idx=clamp(idx|0,0,THEMES.length-1);if(idx===curMap)return;curMap=idx;worldM.forEach(m=>{scene.remove(m);m.traverse(o=>{if(o.geometry)o.geometry.dispose()})});worldM.length=0;obst.length=0;seed=11+idx*97;applyTheme(idx);const kind=KINDS[idx]||'cactus',mt=MK[kind]||'mesa';
-mesas.forEach(q=>{const s=q.userData.s;q.geometry.dispose();q.geometry=mt==='peak'?new THREE.ConeGeometry(26*s,36*s,7):mt==='needle'?new THREE.ConeGeometry(11*s,50*s,5):new THREE.CylinderGeometry(14*s,22*s,24*s,6);q.position.y=mt==='peak'?17*s:mt==='needle'?23*s:10*s});
-for(let i=0;i<38;i++){let x,z,t=0;do{const a=sr()*TAU,r=16+sr()*68;x=Math.cos(a)*r;z=Math.sin(a)*r}while(!obst.every(o=>Math.hypot(o.x-x,o.z-z)>o.r+7)&&t++<40);
-if(i<14){const s=3+sr()*3.2;let m,r=s*.9;if(kind==='spire'){m=new THREE.Mesh(new THREE.ConeGeometry(s*.55,s*3.4,5),rockM);m.position.set(x,s*1.7,z);r=s*.7}else if(kind==='crystal'){m=new THREE.Mesh(new THREE.OctahedronGeometry(s*.8,0),crystM);m.scale.y=1.9;m.position.set(x,s*1.5,z);r=s*.8}else{m=new THREE.Mesh(new THREE.DodecahedronGeometry(s,0),rockM);m.scale.y=.75;m.position.set(x,s*.55,z)}m.rotation.y=sr()*3;m.castShadow=m.receiveShadow=true;scene.add(m);worldM.push(m);obst.push({x,z,r,rock:1,m,hp:3})}
-else{const p=mkProp(kind,idx);p.g.position.set(x,0,z);scene.add(p.g);worldM.push(p.g);obst.push({x,z,r:p.r})}}
-const green=['pine','oak','blossom','palm','acacia','swamp'].includes(kind),tg=green?new THREE.ConeGeometry(.35,1,5):new THREE.DodecahedronGeometry(.45,0),dm=green?plantM:(kind==='crystal'||kind==='lava'?crystM:rockM);
-{const im=new THREE.InstancedMesh(tg,dm,70),o=new THREE.Object3D();for(let i=0;i<70;i++){const a=sr()*TAU,r=8+sr()*82,sc=.6+sr()*1.1;o.scale.set(sc,green?sc*1.3:sc*.5,sc);o.position.set(Math.cos(a)*r,green?.5*sc:.2*sc,Math.sin(a)*r);o.rotation.y=sr()*3;o.updateMatrix();im.setMatrixAt(i,o.matrix)}im.frustumCulled=false;im.userData.keep=1;scene.add(im);worldM.push(im)}
-landmarks(idx);placeCrates()}
-const MAPN=THEMES.map(t=>t[0]);
-/* night sky: stars, a ringed planet and a glowing grid on the ground */
-{const n=700,p=new Float32Array(n*3);for(let i=0;i<n;i++){const a=rnd(0,TAU),e=rnd(.03,1.4),r=380;p[i*3]=Math.cos(a)*Math.cos(e)*r;p[i*3+1]=Math.sin(e)*r;p[i*3+2]=Math.sin(a)*Math.cos(e)*r}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(p,3));scene.add(new THREE.Points(g,new THREE.PointsMaterial({color:0xffffff,size:2,sizeAttenuation:false,fog:false})))}
-{const pm=new THREE.MeshBasicMaterial({color:0x8c6aff,fog:false}),pl=new THREE.Mesh(new THREE.SphereGeometry(30,24,16),pm),rg=new THREE.Mesh(new THREE.TorusGeometry(48,1.5,6,60),new THREE.MeshBasicMaterial({color:0x3dffb0,fog:false}));rg.rotation.x=1.25;pl.add(rg);pl.position.set(-150,75,-260);scene.add(pl)}
-{const gd=new THREE.GridHelper(192,32,0x8c6aff,0x8c6aff);gd.material.transparent=true;gd.material.opacity=.28;gd.position.y=.06;scene.add(gd)}
+scene.fog=null;rd.shadowMap.enabled=false;fsM.visible=false;
+const skyM=new THREE.MeshBasicMaterial({side:THREE.BackSide,depthWrite:false,fog:false});
+const sky=mesh(new THREE.SphereGeometry(450,32,20),skyM,0,0,0,scene);sky.renderOrder=-2;
+const canvasTex=(w,h,draw)=>{const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);return new THREE.CanvasTexture(c)};
+function blob(x,px,py,r,col,a){const g=x.createRadialGradient(px,py,0,px,py,r);g.addColorStop(0,col);g.addColorStop(1,'rgba(0,0,0,0)');x.globalAlpha=a;x.fillStyle=g;x.fillRect(px-r,py-r,r*2,r*2);x.globalAlpha=1}
+const skyTex=p=>canvasTex(1024,512,(x,w,h)=>{x.fillStyle=p[1];x.fillRect(0,0,w,h);for(let i=0;i<46;i++)blob(x,sr()*w,h*.15+sr()*h*.75,30+sr()*130,i%2?p[2]:p[3],.12+sr()*.22);x.fillStyle='#fff';for(let i=0;i<p[4];i++){x.globalAlpha=.3+sr()*.7;const s=sr()<.04?2.4:1.1;x.fillRect(sr()*w,sr()*h,s,s)}x.globalAlpha=1});
+/* planet surface: a base colour with patches and optional stripes */
+const planetTex=(base,spot,n,bands)=>canvasTex(512,256,(x,w,h)=>{x.fillStyle=base;x.fillRect(0,0,w,h);if(bands)for(let y=0;y<h;y+=8+sr()*14){x.globalAlpha=.25+sr()*.5;x.fillStyle=spot;x.fillRect(0,y,w,3+sr()*9)}for(let i=0;i<n;i++)blob(x,sr()*w,sr()*h,6+sr()*34,spot,.9);x.globalAlpha=1});
+const basic=o=>new THREE.MeshBasicMaterial(Object.assign({fog:false},o)),lit=o=>new THREE.MeshLambertMaterial(Object.assign({fog:false},o));
+const addW=o=>{o.userData.keep=1;scene.add(o);worldM.push(o);return o};
+function planet(r,x,y,z,tex,glow){const m=addW(mesh(new THREE.SphereGeometry(r,32,22),lit({map:tex,emissive:0xffffff,emissiveMap:tex,emissiveIntensity:.35}),x,y,z));if(glow)m.add(new THREE.Mesh(new THREE.SphereGeometry(r*1.07,32,22),basic({color:glow,transparent:true,opacity:.22,side:THREE.BackSide,depthWrite:false})));return m}
+function halo(x,y,z,size,col,op){const s=new THREE.Sprite(new THREE.SpriteMaterial({map:texGlow,color:col,transparent:true,opacity:op,depthWrite:false,blending:THREE.AdditiveBlending,fog:false}));s.position.set(x,y,z);s.scale.set(size,size,1);return addW(s)}
+const flat=(inner,outer,col,op)=>{const m=new THREE.Mesh(new THREE.RingGeometry(inner,outer,80),basic({color:col,transparent:true,opacity:op,side:THREE.DoubleSide,depthWrite:false}));m.rotation.x=-Math.PI/2;return m};
+let texGlow=null;
+/* the camera looks down, so the big scenery sits below the arena */
+const at=(a,r,y)=>[Math.cos(a)*r,y,Math.sin(a)*r];
+function scenery(kind,glow){
+if(kind==='earth'){const t=planetTex('#1560c0','#3a9a4a',55);planet(120,...at(-1.9,170,-150),t,0x6ac0ff);planet(22,...at(.6,230,-60),planetTex('#a8a8b0','#606070',70));halo(...at(2.6,330,-40),120,0xfff0c0,.9)}
+else if(kind==='saturn'){const p=planet(85,...at(-1.7,210,-115),planetTex('#d8b878','#8a6a38',0,1));[[105,125,.75],[130,160,.55],[164,176,.35]].forEach(([a,b,o])=>{const q=flat(a,b,0xe8d0a0,o);q.rotation.x=-1.25;p.add(q)});planet(16,...at(1.2,220,-70),planetTex('#c0a080','#705840',40));planet(10,...at(3.4,200,-40),planetTex('#a0b0c0','#586070',30))}
+else if(kind==='belt'){const g=new THREE.DodecahedronGeometry(1,0),im=new THREE.InstancedMesh(g,lit({color:0x8a7660,flatShading:true}),520),o=new THREE.Object3D();for(let i=0;i<520;i++){const a=sr()*TAU,r=115+sr()*190,s=1+sr()*sr()*13;o.position.set(Math.cos(a)*r,-70+(sr()-.5)*70,Math.sin(a)*r);o.rotation.set(sr()*TAU,sr()*TAU,0);o.scale.set(s,s*.8,s);o.updateMatrix();im.setMatrixAt(i,o.matrix)}im.frustumCulled=false;addW(im);planet(48,...at(2.2,250,-90),planetTex('#8a5a3a','#4a2a1a',60))}
+else if(kind==='sun'){const p=at(-1.5,230,-95);addW(mesh(new THREE.SphereGeometry(80,32,22),basic({map:planetTex('#ffb010','#ff4a00',90)}),...p));halo(...p,330,0xff8a10,.8);halo(...p,520,0xff4000,.4);for(let i=0;i<5;i++){const f=addW(mesh(new THREE.TorusGeometry(20+sr()*16,2.2,8,30,Math.PI),basic({color:0xff9a20}),...p));f.position.x+=(sr()-.5)*130;f.position.y+=55+sr()*20;f.rotation.set(sr(),sr()*TAU,sr()-.5)}}
+else if(kind==='nebula'){const C=[0xff3aa8,0x7a3aff,0x3a8aff,0xff7ad0];for(let i=0;i<34;i++)halo(...at(sr()*TAU,130+sr()*190,-30-sr()*130),70+sr()*130,C[i%4],.28+sr()*.25);for(let i=0;i<9;i++)halo(...at(sr()*TAU,140+sr()*150,-40-sr()*80),12,0xffffff,1)}
+else if(kind==='hole'){const p=at(-1.6,200,-100);addW(mesh(new THREE.SphereGeometry(45,32,22),basic({color:0x000000}),...p));[[50,60,0xfff0c0,.95],[61,82,0xff9a30,.7],[83,112,0xc03aff,.45],[113,150,0x5a2aff,.22]].forEach(([a,b,c,o])=>{const q=addW(flat(a,b,c,o));q.position.set(...p);q.rotation.x=-1.3;q.userData.spin=.15});const e=addW(mesh(new THREE.TorusGeometry(48,1.4,8,80),basic({color:0xffe0a0}),...p));e.lookAt(0,20,0);halo(...p,300,0x6a2aff,.25)}
+else if(kind==='station'){const st=new THREE.Group(),m=lit({color:0xb8c4d0,emissive:0x203040}),w=basic({color:glow}),pan=lit({color:0x1a3a8a,emissive:0x0a1a50,side:THREE.DoubleSide});
+mesh(new THREE.CylinderGeometry(12,12,95,14),m,0,0,0,st);[60,40].forEach((r,i)=>{const t=mesh(new THREE.TorusGeometry(r,i?3:6,10,60),m,0,i?30:-10,0,st);t.rotation.x=Math.PI/2;const l=mesh(new THREE.TorusGeometry(r,1,6,60),w,0,(i?30:-10)+(i?3.5:6.5),0,st);l.rotation.x=Math.PI/2});for(let i=0;i<4;i++){const s=mesh(new THREE.BoxGeometry(118,3,3),m,0,-10,0,st);s.rotation.y=i*Math.PI/4}[-1,1].forEach(s=>mesh(new THREE.BoxGeometry(70,.8,28),pan,s*55,-48,0,st));mesh(new THREE.SphereGeometry(8,16,12),w,0,52,0,st);
+st.position.set(...at(-1.6,190,-95));st.rotation.z=.25;st.userData.spin=.08;addW(st);planet(75,...at(1.7,250,-150),planetTex('#1a6a7a','#7ad0c0',45),0x3dffd0)}
+else if(kind==='moons'){const t=planetTex('#d8f0ff','#6aa0c8',80);planet(70,...at(-1.8,200,-105),t,0xa8e8ff);planet(34,...at(.2,210,-75),t,0xa8e8ff);planet(46,...at(2.4,230,-100),planetTex('#8ab8e0','#e8f8ff',60),0x8ae8ff);const m=lit({color:0xc8ecff,emissive:0x2a5a80,flatShading:true});for(let i=0;i<60;i++){const c=addW(mesh(new THREE.OctahedronGeometry(2+sr()*5,0),m,...at(sr()*TAU,120+sr()*140,-30-sr()*80)));c.scale.y=3;c.rotation.set(sr()*3,0,sr()*3)}}
+else if(kind==='lava'){const t=planetTex('#2a0a06','#ff5a10',85);planet(130,...at(-1.4,175,-165),t,0xff3a10);planet(28,...at(1.9,220,-60),t,0xff6a20);const m=lit({color:0x2a1a18,emissive:0x501000,flatShading:true});for(let i=0;i<90;i++)addW(mesh(new THREE.TetrahedronGeometry(2+sr()*7),m,...at(sr()*TAU,110+sr()*160,-40-sr()*90))).rotation.set(sr()*3,sr()*3,0)}
+else if(kind==='galaxy'){const n=2600,P_=new Float32Array(n*3),C=new Float32Array(n*3),c=new THREE.Color();for(let i=0;i<n;i++){const k=Math.pow(sr(),.7),r=k*260,a=(i%4)*TAU/4+k*5+(sr()-.5)*.6;P_[i*3]=Math.cos(a)*r;P_[i*3+1]=(sr()-.5)*16*(1-k);P_[i*3+2]=Math.sin(a)*r;c.setHSL(.72-k*.2+sr()*.06,.8,.85-k*.35);C[i*3]=c.r;C[i*3+1]=c.g;C[i*3+2]=c.b}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(P_,3));g.setAttribute('color',new THREE.BufferAttribute(C,3));const s=new THREE.Points(g,new THREE.PointsMaterial({size:2.6,vertexColors:true,fog:false,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));s.position.set(0,-140,0);s.userData.spin=.03;addW(s);halo(0,-140,0,130,0xffe0b0,.9)}
+else if(kind==='worm'){for(let i=0;i<15;i++){const r=150-i*8,q=addW(mesh(new THREE.TorusGeometry(r,2.4-i*.1,8,60),basic({color:i%2?0x40ffc0:0x4a6aff,transparent:true,opacity:.35+i*.04,depthWrite:false}),0,-45-i*17,-i*6));q.rotation.x=Math.PI/2}halo(0,-320,-90,170,0xc0fff0,1)}
+else{const m=lit({color:0x8a8490,emissive:0x181018,flatShading:true}),e=basic({color:0xff3a4a});for(let i=0;i<7;i++){const s=new THREE.Group(),k=i?1:2.3;mesh(new THREE.ConeGeometry(11,64,4),m,0,0,0,s).rotation.x=Math.PI/2;mesh(new THREE.BoxGeometry(9,9,15),m,0,8,-18,s);[-1,1].forEach(d=>{mesh(new THREE.BoxGeometry(24,2,12),m,d*14,0,-22,s);mesh(new THREE.SphereGeometry(2.6,10,8),e,d*5,0,-33,s)});s.scale.setScalar(k*(.6+sr()*.5));s.position.set(...at(i?i*1.05:-1.6,i?150+sr()*110:200,i?-45-sr()*70:-100));s.rotation.y=1.2+sr()*.5;addW(s)}planet(55,...at(2.1,270,-130),planetTex('#7a1a24','#2a0a14',55),0xff3a4a)}}
+/* floating obstacles */
+function mkProp(kind){const g=new THREE.Group(),h=3+sr()*2;let r=1.2;
+if(kind==='crystal'){[[0,0,1],[.9,.4,.7],[-.8,-.3,.55]].forEach(([x,z,s])=>{mesh(new THREE.OctahedronGeometry(1,0),propM,x,2.4*s+1,z,g).scale.set(s,2.6*s,s)});r=1.5}
+else if(kind==='spire'){mesh(new THREE.ConeGeometry(1,h*2.2,5),rockM,0,h*1.1,0,g);mesh(new THREE.SphereGeometry(.4,8,6),propM,0,h*2.2,0,g)}
+else if(kind==='dome'){mesh(new THREE.CylinderGeometry(2,2.4,1,10),rockM,0,.5,0,g);mesh(new THREE.SphereGeometry(2,12,8,0,TAU,0,Math.PI/2),propM,0,1,0,g);r=2.4}
+else if(kind==='ring'){mesh(new THREE.CylinderGeometry(.5,.7,1,6),rockM,0,.5,0,g);mesh(new THREE.TorusGeometry(2.2,.35,8,20),propM,0,3.6,0,g).rotation.y=sr()*3}
+else{mesh(new THREE.CylinderGeometry(.35,.6,2.4,6),rockM,0,1.2,0,g);mesh(new THREE.IcosahedronGeometry(1.3,0),propM,0,3.6,0,g)}
+return{g,r}}
+function dropWorld(o){scene.remove(o);o.traverse(c=>{if(c.geometry&&!c.isSprite)c.geometry.dispose();const m=c.material;if(m&&m!==rockM&&m!==propM&&m!==fsM){if(m.map&&m.map!==texGlow)m.map.dispose();m.dispose()}})}
+function buildWorld(idx){idx=clamp(idx|0,0,PLACES.length-1);if(idx===curMap)return;curMap=idx;worldM.forEach(dropWorld);worldM.length=0;obst.length=0;seed=11+idx*97;
+if(!texGlow)texGlow=canvasTex(128,128,(x)=>{const g=x.createRadialGradient(64,64,0,64,64,64);g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(.35,'rgba(255,255,255,.45)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,128,128)});
+const p=PLACES[idx];if(skyM.map)skyM.map.dispose();skyM.map=skyTex(p);skyM.needsUpdate=true;scene.background=new THREE.Color(p[1]);
+rockM.color.setHex(p[5]);propM.color.setHex(p[6]);propM.emissive.setHex(p[6]);hemi.color.setHex(p[6]).lerp(new THREE.Color(0xffffff),.65);sun.color.setHex(0xfff0e0);sun.intensity=.9;hemi.intensity=.8;
+scenery(p[7],p[6]);
+/* arena edge and drifting dust, so you can see yourself moving */
+const edge=flat(88,89,p[6],.55);edge.position.y=ALT-3;addW(edge);
+{const n=420,a=new Float32Array(n*3);for(let i=0;i<n;i++){const u=sr()*TAU,r=Math.sqrt(sr())*100;a[i*3]=Math.cos(u)*r;a[i*3+1]=ALT-9+sr()*8;a[i*3+2]=Math.sin(u)*r}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(a,3));addW(new THREE.Points(g,new THREE.PointsMaterial({color:p[6],size:.35,transparent:true,opacity:.7,fog:false})))}
+for(let i=0;i<30;i++){let x,z,t=0;do{const a=sr()*TAU,r=16+sr()*68;x=Math.cos(a)*r;z=Math.sin(a)*r}while(!obst.every(o=>Math.hypot(o.x-x,o.z-z)>o.r+7)&&t++<40);
+if(i<14){const s=2.6+sr()*3,m=new THREE.Mesh(new THREE.DodecahedronGeometry(s,0),rockM);m.scale.y=.85;m.position.set(x,ALT+Math.sin(i*1.7)*1.5,z);m.rotation.set(sr()*3,sr()*3,sr()*3);scene.add(m);worldM.push(m);obst.push({x,z,r:s*.9,rock:1,m,hp:3})}
+else{const q=mkProp(p[8]);q.g.position.set(x,0,z);const bb=new THREE.Box3().setFromObject(q.g);q.g.position.y=ALT-(bb.min.y+bb.max.y)/2+sr()*3-1.5;q.g.rotation.set(sr()-.5,sr()*TAU,sr()-.5);scene.add(q.g);worldM.push(q.g);obst.push({x,z,r:q.r})}}
+placeCrates()}
 /* ---------- pickup crates (same spots for everyone, respawn every 20 s) ---------- */
 const CK=['rep','rapid','speed','shield','rep','homing','mine','rep'],PKC={rep:[0x5fbf4a,0x1d4a12],shield:[0x4aa8ff,0x123a66],rapid:[0xff9a2f,0x663010],speed:[0xf2e04a,0x665a10],homing:[0xe04a4a,0x661212],mine:[0xb04aff,0x3a1266]},CYC=20000;
 const crates=CK.map(k=>{const m=new THREE.Mesh(new THREE.BoxGeometry(1.6,1.2,1.6),new THREE.MeshLambertMaterial({color:PKC[k][0],emissive:PKC[k][1]}));m.visible=false;scene.add(m);return{k,x:0,z:0,m,taken:-1}});
@@ -669,7 +681,7 @@ if(keys.KeyQ)th-=dt*1.6;if(keys.KeyE)th+=dt*1.6;
 const mag=Math.min(1,Math.hypot(ix,iz));let tsp=0;
 if(mag>.12){const cs=Math.cos(th),sn=Math.sin(th),want=Math.atan2(ix*cs+iz*sn,-ix*sn+iz*cs),df=angDiff(want,me.h);me.h+=clamp(df*Math.min(1,dt*12),-3.6*dt,3.6*dt);me.bank+=(clamp(df,-1,1)*.7-me.bank)*Math.min(1,dt*6);tsp=SPD*mag*(.3+.7*Math.max(0,Math.cos(df)))*(me.boost>0?1.45:1)}else me.bank+=(0-me.bank)*Math.min(1,dt*6);
 {const ac=(tsp>me.spd?26:38)*dt;me.spd+=clamp(tsp-me.spd,-ac,ac)}
-if(me.spd>.05){moveShip(me,Math.sin(me.h)*me.spd*dt,Math.cos(me.h)*me.spd*dt,TR);if(me.spd>1.5&&Math.random()<dt*30)burst(me.x-Math.sin(me.h)*3,.4,me.z-Math.cos(me.h)*3,1,'sand',2,1.4,.8,1)}
+if(me.spd>.05){moveShip(me,Math.sin(me.h)*me.spd*dt,Math.cos(me.h)*me.spd*dt,TR);if(me.spd>1.5&&Math.random()<dt*30)burst(me.x-Math.sin(me.h)*3,ALT,me.z-Math.cos(me.h)*3,1,'fire',.6,.8,.3,.2)}
 let target=me.aim,lock=true;
 if(touch){if(aimV){const cs=Math.cos(th),sn=Math.sin(th);aimAng=Math.atan2(aimV.x*cs+aimV.y*sn,-aimV.x*sn+aimV.y*cs)}target=aimAng==null?me.h:aimAng;lock=Math.abs(angDiff(target,me.aim))<.3}
 else{ray.setFromCamera(mouse,cam);if(ray.ray.intersectPlane(plane,hp3))target=Math.atan2(hp3.x-me.x,hp3.z-me.z)}
@@ -752,7 +764,7 @@ updateShells(dt);updateGrens(dt);updateMines(dt);updateCrates(dt,tn);sendState(d
 for(const id in P)updEnt(P[id],dt)}
 else if(phase==='over'&&me){updateShells(dt);for(const id in P)updEnt(P[id],dt)}
 else if(phase==='home'||phase==='lobby'){for(const id in P)updEnt(P[id],dt)}
-updateFx(dt);ambientTick(dt);updCam(dt);homeShow(phase==='home'&&!me,dt);sun.position.set(tgt.x-40,60,tgt.z+30);sun.target.position.set(tgt.x,0,tgt.z);rd.render(scene,cam)}
+updateFx(dt);ambientTick(dt);updCam(dt);for(const w of worldM){const v=w.userData.spin;if(v){if(w.isMesh)w.rotation.z+=dt*v;else w.rotation.y+=dt*v}}homeShow(phase==='home'&&!me,dt);sun.position.set(tgt.x-40,60,tgt.z+30);sun.target.position.set(tgt.x,0,tgt.z);rd.render(scene,cam)}
 $('setC').insertBefore($('how'),$('setC').querySelector('[data-back]'));$('aiX').onclick=()=>hide('aiPanel');$('onX').onclick=()=>hide('onPanel');
 const upright=()=>TOUCHCAP&&innerHeight>innerWidth;
 if(upright())show('rotPop');
