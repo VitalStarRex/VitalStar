@@ -67,6 +67,28 @@ button,select,input{font:700 16px var(--bd);letter-spacing:.04em}
 #setC .sm{letter-spacing:.18em;text-transform:uppercase;color:var(--cy);margin:14px 0 2px}#setC .seg{margin:4px 0 0}
 #bf{width:var(--fsz,104px);height:var(--fsz,104px)}.btn,#zone{opacity:var(--fop,1)}
 </style><style>button,select,input{border-radius:10px!important;font-family:Georgia,serif!important}button{border:2px solid #ff4a2a!important}h1,h2{font-family:Georgia,serif!important;color:#ff4a2a!important}</style>
+<style>
+/* ===== home screen: Nexora War Tank layout ===== */
+#menu:has(#home:not([hidden])){padding:0;backdrop-filter:none;background:radial-gradient(ellipse at 50% 58%,rgba(0,0,0,0) 30%,rgba(4,6,20,.72) 100%),linear-gradient(180deg,rgba(0,0,0,.55),transparent 24%,transparent 70%,rgba(0,0,0,.65))}
+#home{position:fixed;inset:0;width:auto;max-height:none;overflow:hidden;padding:0;background:none;border:0;border-radius:0;box-shadow:none;pointer-events:none}
+#home>*{pointer-events:auto}
+#home>.kick{position:absolute;left:max(18px,env(safe-area-inset-left,0px));top:calc(env(safe-area-inset-top,0px) + 10px);margin:0;font-size:13px;letter-spacing:.24em;color:#ffd34a;pointer-events:none}
+#home>h1{position:absolute;left:max(18px,env(safe-area-inset-left,0px));top:calc(env(safe-area-inset-top,0px) + 30px);margin:0;font-size:clamp(28px,5.4vw,48px);-webkit-text-fill-color:#ff4a2a;pointer-events:none}
+#hPlay{position:absolute;right:max(18px,env(safe-area-inset-right,0px));top:calc(env(safe-area-inset-top,0px) + 10px);margin:0;padding:8px 14px;max-width:62vw;font-size:15px;background:rgba(14,22,50,.85);border:1px solid #ff4a2a}
+.hl,.hr{position:absolute;top:50%;transform:translateY(-30%);display:flex;flex-direction:column}
+.hl{left:max(18px,env(safe-area-inset-left,0px));gap:12px;width:clamp(150px,25vw,250px)}
+.hr{right:max(18px,env(safe-area-inset-right,0px));gap:10px;width:clamp(130px,19vw,190px)}
+.b.go{background:linear-gradient(90deg,#ff5a2a,#a855f7)}
+.hl .b,.hr .b{margin:0}
+.hl .go{padding:18px 8px}
+.hr .b{padding:12px 6px;background:rgba(14,22,50,.88)}
+#hDragon{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) + 14px);text-align:center;font:400 19px var(--dp);letter-spacing:.12em;text-shadow:0 2px 0 #000,0 0 14px rgba(255,90,42,.7);pointer-events:none}
+#home>#net{position:absolute;right:max(14px,env(safe-area-inset-right,0px));bottom:6px;margin:0;font-size:11px;pointer-events:none}
+#dt{position:absolute;left:8px;bottom:calc(env(safe-area-inset-bottom,0px) + 8px);z-index:2;max-width:min(320px,86vw);padding:8px 12px;border-radius:8px;background:rgba(0,0,0,.8);font-size:14px}
+#dt summary{cursor:pointer}
+.pop{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(440px,92vw);max-height:88vh;overflow-y:auto;touch-action:pan-y;padding:18px;z-index:40;background:linear-gradient(180deg,rgba(28,36,82,.98),rgba(9,13,34,.99));border:1px solid rgba(25,211,255,.3);border-top:4px solid var(--fi);border-radius:16px}
+@media (orientation:portrait){#home>h1{top:calc(env(safe-area-inset-top,0px) + 102px)}#home>.kick{top:calc(env(safe-area-inset-top,0px) + 84px)}#hDragon{bottom:56px;font-size:15px}.hl,.hr{top:auto;bottom:100px;transform:none}}
+</style>
 </head><body>
 <canvas id="c"></canvas>
 <div id="hud" hidden><div><span class="sm">Hull</span><div class="bar"><i id="hp" style="background:linear-gradient(90deg,#f46,#3ddc84)"></i></div><span class="sm">Stamina</span><div class="bar"><i id="stm" style="background:#ffd34a"></i></div><span class="sm">Fury</span><div class="bar"><i id="fu" style="background:#19d3ff"></i></div></div><div style="text-align:right"><b id="i1" style="font-size:22px"></b><div id="i2" class="sm"></div><div id="i3" class="sm"></div></div></div>
@@ -74,17 +96,22 @@ button,select,input{font:700 16px var(--bd);letter-spacing:.04em}
 <div id="zone" hidden><i id="kn"></i></div><div id="xh" hidden></div><div id="orb" hidden></div>
 <button class="btn" id="bb" hidden>BOOST</button><button class="btn" id="bf" hidden>FIRE</button><button class="btn" id="bs" hidden>FURY</button><button class="btn" id="bt" hidden></button>
 <div id="menu" class="ov">
-<div class="card" id="home"><p class="sm" style="letter-spacing:.2em">VITALSTAR CLASSICS</p><h1>DRAGON<br>FURY</h1>
-<p>Take to the sky, breathe fire and ice, and slay the Storm Wyrm. Fight alone or battle up to 5 rivals online.</p>
-<p>Rider <b id="nm" style="color:var(--cy)">Dragon Rider</b> · Coins <b id="cn">0</b></p>
-<button class="b go" id="mCamp">CAMPAIGN</button><button class="b go" id="mOn" style="background:linear-gradient(90deg,#19d3ff,#a855f7)">ONLINE ARENA</button><button class="b go" id="vsQuick">QUICK MATCH</button>
-<button class="b" id="oShop">Armory (weapons, skins, upgrades)</button><button class="b" id="oSoc">Missions and leaderboard</button><button class="b" id="oSet">Settings</button>
-<p class="sm">Left side: fly. Right side: turn the camera. BREATH fires at the nearest enemy in front of you. BOOST burns stamina. FURY unleashes a blast when full. Keys: WASD, Space, Shift, E, Q/R, 1-3.</p><p class="sm" id="net">Connecting…</p></div>
-<div class="card" id="cCamp" hidden><h1 style="font-size:28px">CAMPAIGN</h1><p>Clear 4 waves, then slay the Storm Wyrm.</p><div class="seg" id="dif"></div><button class="b go" id="start">TAKE OFF</button><button class="b" data-back>Back</button></div>
-<div class="card" id="cOn" hidden><h1 style="font-size:28px">ONLINE ARENA</h1><input id="rname" maxlength="24" placeholder="Room name"><button class="b go" id="create">CREATE ROOM</button><p class="sm">Open rooms</p><div id="rooms"></div><button class="b" data-back>Back</button></div>
+<div class="card" id="home">
+<p class="kick">VITALSTAR CLASSICS · ONLINE</p><h1>DRAGON<br>FURY</h1>
+<p id="hPlay">Playing as <b id="nm" style="color:var(--cy)">Dragon Rider</b> · Coins <b id="cn">0</b> · Level <b id="lvN">1</b></p>
+<div class="hl"><button class="b go" id="mCamp">CAMPAIGN</button><button class="b go" id="mOn" style="background:linear-gradient(90deg,#19d3ff,#a855f7)">PLAY ONLINE</button></div>
+<div class="hr"><button class="b" id="oShop">🛒 Armory</button><button class="b" id="oSoc">📊 Missions &amp; Ranks</button><button class="b" id="oSet">⚙️ Settings</button></div>
+<div class="pop" id="campPanel" hidden><h1 style="font-size:28px">CAMPAIGN</h1><p>Clear 4 waves, then slay the Storm Wyrm.</p><div class="seg" id="dif"></div><button class="b go" id="start">TAKE OFF</button><button class="b" data-close>Close</button></div>
+<div class="pop" id="onPanel" hidden><h1 style="font-size:28px">ONLINE ARENA</h1><button class="b go" id="mCreate">CREATE ROOM</button><button class="b go" id="mJoin">JOIN ROOM</button><button class="b go" id="vsQuick">QUICK MATCH</button><button class="b" data-close>Close</button></div>
+<div id="hDragon"></div><p class="sm" id="net">Connecting…</p>
+<details id="dt"><summary>Daily tasks</summary><div id="dtL"></div></details>
+</div>
+<div class="card" id="cCreate" hidden><h1 style="font-size:28px">CREATE ROOM</h1><input id="rname" maxlength="24" placeholder="Room name"><button class="b go" id="create">CREATE ROOM</button><button class="b" data-back>Back</button></div>
+<div class="card" id="cOn" hidden><h1 style="font-size:28px">JOIN ROOM</h1><div id="rooms"></div><button class="b" data-back>Back</button></div>
 <div class="card" id="lobby" hidden><h1 id="rc" style="font-size:28px">ROOM</h1><div id="tags"></div><button class="b go" id="ready">I'M READY</button><button class="b" id="lv2">Leave room</button><p class="sm" id="note">Waiting for another rider…</p></div>
 <div class="card" id="shopC" hidden><h1 style="font-size:28px">HANGAR</h1><p id="cl"></p><div class="seg"><button class="b" id="t1" aria-pressed="true">Weapons</button><button class="b" id="t2" aria-pressed="false">Skins</button><button class="b" id="t3" aria-pressed="false">Upgrades</button></div><p class="sm" id="sm"></p><div id="sl"></div><button class="b" data-back>Back</button></div>
 <div class="card" id="setC" hidden><h1 style="font-size:28px">SETTINGS</h1>
+<p>Left pad: fly. Right side: turn the camera. FIRE shoots straight ahead. BOOST burns stamina. FURY unleashes a blast when full. Keys: WASD, Space, Shift, E, Q/R, 1-6.</p>
 <p class="sm">Sound</p><div class="seg" data-k="snd"><button class="b" data-v="1">On</button><button class="b" data-v="0">Off</button></div>
 <p class="sm">Camera distance</p><div class="seg" data-k="cd"><button class="b" data-v="c">Close</button><button class="b" data-v="n">Normal</button><button class="b" data-v="f">Far</button></div>
 <p class="sm">Fire button size</p><div class="seg" data-k="fs"><button class="b" data-v="s">Small</button><button class="b" data-v="m">Medium</button><button class="b" data-v="l">Large</button></div>
@@ -94,6 +121,7 @@ button,select,input{font:700 16px var(--bd);letter-spacing:.04em}
 <div class="card" id="socC" hidden><h1 style="font-size:28px">MISSIONS</h1><div id="dm"></div><p class="sm">Leaderboard</p><div class="seg" id="lbt"></div><div id="lead"></div><button class="b" data-back>Back</button></div>
 </div>
 <div id="end" class="ov" hidden><div class="card" style="text-align:center"><h1 id="eT"></h1><div id="eL"></div><p id="eR" style="color:var(--yl)"></p><button class="b go" id="again">PLAY AGAIN</button><button class="b" id="eLeave">Main menu</button></div></div>
+<div id="rotPop" class="ov" hidden style="z-index:30"><div class="card" style="text-align:center"><h1 style="font-size:30px">LANDSCAPE VIEW</h1><p>This game plays best in landscape. Tap OK to switch.</p><button class="b go" id="rotOk">OK</button></div></div>
 <div id="toast" hidden></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
@@ -107,7 +135,7 @@ const ls={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.par
 const ST=Object.assign({diff:1},ls.get('vsDragSet',{}));
 function toast(s){const t=$('toast');t.textContent=s;t.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>t.hidden=true,3200)}
 /* ===== firebase: shared wallet wallets/{uid}/game/profile, shop in wallets/{uid}/game/dragon ===== */
-const CFG={apiKey:'AIzaSyDIePnptlh5c4q9RSPZJ8pYLAYNswNHgCs',authDomain:'mysocialapp-87ea4.firebaseapp.com',databaseURL:'https://mysocialapp-87ea4-default-rtdb.firebaseio.com',projectId:'mysocialapp-87ea4',storageBucket:'mysocialapp-87ea4.firebasestorage.app',messagingSenderId:'164883751409',appId:'1:164883751409:web:b7ccfcc42dfc06783fe450'};
+const CFG={apiKey:'AIzaSyAvkpeMcgoJ6k7n_VergJnqvDNjgi681lc',authDomain:'vitalstargames.firebaseapp.com',databaseURL:'https://vitalstargames-default-rtdb.firebaseio.com',projectId:'vitalstargames',storageBucket:'vitalstargames.firebasestorage.app',messagingSenderId:'969606402370',appId:'1:969606402370:web:503ca884ac1b01f355b8db'};
 let db=null,auth=null,fsd=null,conn=false,off=0,myId='p'+Math.random().toString(36).slice(2,10),myName='Dragon Rider',profRef=null,dragRef=null,shopLoaded=false,pend=0;
 try{firebase.initializeApp(CFG);db=firebase.database();auth=firebase.auth();fsd=firebase.firestore();db.ref('.info/connected').on('value',s=>{conn=!!s.val();$('net').textContent=conn?'Online':'Reconnecting…'});db.ref('.info/serverTimeOffset').on('value',s=>off=+s.val()||0)}catch(e){$('net').textContent='Offline: campaign still works'}
 const now=()=>Date.now()+off,TS=()=>firebase.database.ServerValue.TIMESTAMP,FV=()=>firebase.firestore.FieldValue;
@@ -123,7 +151,7 @@ function nameOf(d){if(!d)return'';for(const k of['fullName','displayName','name'
 if(auth)auth.onAuthStateChanged(async u=>{if(!u)return auth.signInAnonymously().catch(e=>$('net').textContent='Sign-in failed: '+e.message);myId=u.uid;
 let n=(u.displayName||'').trim().slice(0,14);if(!n&&fsd){try{n=nameOf((await fsd.collection('users').doc(u.uid).get()).data())}catch(e){}}if(n)myName=n;$('nm').textContent=myName;
 const g=fsd.collection('wallets').doc(u.uid).collection('game');profRef=g.doc('profile');dragRef=g.doc('dragon');
-profRef.onSnapshot(s=>{const p=s.exists?s.data():{};if(!s.exists&&!s.metadata.fromCache)fsd.runTransaction(async t=>{if(!(await t.get(profRef)).exists)t.set(profRef,{xp:0,wins:0,stats:{},level:1,icon:'🔰',iconPick:'',coins:0,name:myName,updated:FV().serverTimestamp()})}).catch(()=>{});SH.coins=Math.max(0,Math.floor(+p.coins||0));if(pend&&s.exists){const q=pend;pend=0;coins(q)}updCoins()},()=>{});
+profRef.onSnapshot(s=>{const p=s.exists?s.data():{};if(!s.exists&&!s.metadata.fromCache)fsd.runTransaction(async t=>{if(!(await t.get(profRef)).exists)t.set(profRef,{xp:0,wins:0,stats:{},level:1,icon:'🔰',iconPick:'',coins:0,name:myName,updated:FV().serverTimestamp()})}).catch(()=>{});SH.coins=Math.max(0,Math.floor(+p.coins||0));$('lvN').textContent=Math.max(1,p.level|0);if(pend&&s.exists){const q=pend;pend=0;coins(q)}updCoins()},()=>{});
 dragRef.onSnapshot(s=>{const v=s.exists?s.data():{};Object.assign(SH,{arm:cl(v.arm|0,0,5),col:v.col||'ember',br:v.br||'fire',own:Object.assign({ember:1},v.own),ups:Object.assign({f:0,d:0},v.ups)});shopLoaded=true;updCoins();mkShow()},e=>toast('Could not load hangar: '+e.message))});
 /* ===== scene ===== */
 const ren=new T.WebGLRenderer({canvas:$('c'),antialias:true});ren.setPixelRatio(Math.min(devicePixelRatio||1,1.5));
@@ -193,7 +221,7 @@ gun=new T.Group();gun.rotation.order='YXZ';gun.position.set(0,1.85,1.25);g.add(g
 bx(0,0,.15,.1,.14,.9,gn,gun);bx(0,-.03,-.5,.09,.16,.4,gn,gun);bx(0,-.14,-.05,.06,.18,.08,gn,gun);bx(0,-.18,.2,.07,.24,.12,gn,gun);bx(0,-.01,.7,.12,.12,.35,gn,gun);
 const mz=(y,z,r,l,m)=>{const o=new T.Mesh(CYG,m);o.scale.set(r,l,r);o.rotation.x=Math.PI/2;o.position.set(0,y,z);gun.add(o)};mz(.02,1.05,.03,1.2,gm);mz(.02,1.68,.05,.14,gm);mz(.15,.2,.06,.7,gm)}
 g.scale.setScalar(s);return{g,wings,mats,gun}}
-let showM=null;function mkShow(){if(showM)scn.remove(showM.g);showM=dragon(myCol(),1,SH.arm,0,1);showM.g.position.set(0,0,0);showM.g.visible=phase==='idle'||phase==='lobby';scn.add(showM.g)}
+let showM=null;function mkShow(){if(showM)scn.remove(showM.g);showM=dragon(myCol(),1,SH.arm,0,1);showM.g.position.set(0,0,0);showM.g.visible=phase==='idle'||phase==='lobby';scn.add(showM.g);$('hDragon').textContent=[TN[SH.arm],(COLS.find(c=>c[0]===SH.col)||COLS[0])[1],(BRS.find(b=>b[0]===SH.br)||BRS[0])[1]].join(' · ').toUpperCase()}
 /* ===== audio ===== */
 let ac=null,mg=null,bgOn=false,muted=false;try{muted=localStorage.getItem('vsDragMute')==='1'}catch(e){}
 function aInit(){if(!ac){try{ac=new(window.AudioContext||window.webkitAudioContext)();mg=ac.createGain();mg.gain.value=muted?0:1;mg.connect(ac.destination)}catch(e){ac=null}}if(ac&&ac.state==='suspended')ac.resume().catch(()=>{});if(ac&&!bgOn)bgm()}
@@ -366,10 +394,10 @@ let lbRef=null,lbL=null;function watchLB(){if(!db)return;if(lbRef)lbRef.off('val
 watchLB();
 function daily(){const day=new Date().toDateString();let D=ls.get('vsDragDaily',null);if(!D||D.day!==day){D={day,m:[{t:'k',n:10,g:0,r:5,done:0},{t:'p',n:1,g:0,r:3,done:0},{t:'w',n:1,g:0,r:7,done:0}]};ls.set('vsDragDaily',D)}return D}
 const MT={k:n=>'Defeat '+n+' enemies',p:n=>'Finish '+n+' matches',w:n=>'Win '+n+' match'};
-function renderM(){const b=$('dm');b.replaceChildren();daily().m.forEach(m=>{const e=document.createElement('div');e.className='row'+(m.done?' on':'');e.innerHTML='<span></span><span></span>';e.children[0].textContent=MT[m.t](m.n);e.children[1].textContent=m.done?'Done +'+m.r:m.g+'/'+m.n+' · '+m.r+' coins';b.append(e)})}
-function missions(k,win,p){const D=daily();D.m.forEach(m=>{if(m.done)return;m.g+=m.t==='k'?k:m.t==='p'?p:(win?1:0);if(m.g>=m.n){m.g=m.n;m.done=1;coins(m.r);toast('Mission complete: +'+m.r+' coins')}});ls.set('vsDragDaily',D)}
+function renderM(){for(const id of['dm','dtL']){const b=$(id);b.replaceChildren();daily().m.forEach(m=>{const e=document.createElement('div');e.className='row'+(m.done?' on':'');e.innerHTML='<span></span><span></span>';e.children[0].textContent=MT[m.t](m.n);e.children[1].textContent=m.done?'Done +'+m.r:m.g+'/'+m.n+' · '+m.r+' coins';b.append(e)})}}
+function missions(k,win,p){const D=daily();D.m.forEach(m=>{if(m.done)return;m.g+=m.t==='k'?k:m.t==='p'?p:(win?1:0);if(m.g>=m.n){m.g=m.n;m.done=1;coins(m.r);toast('Mission complete: +'+m.r+' coins')}});ls.set('vsDragDaily',D);renderM()}
 /* ===== UI ===== */
-const CARDS=['home','cCamp','cOn','lobby','shopC','socC','setC'];function card(id){CARDS.forEach(c=>$(c).hidden=c!==id);if(id!=='cOn')watchRooms(false)}
+const CARDS=['home','cCreate','cOn','lobby','shopC','socC','setC'];function card(id){hide('campPanel');hide('onPanel');CARDS.forEach(c=>$(c).hidden=c!==id);if(id!=='cOn')watchRooms(false)}
 function lockLand(){if(!TOUCH)return;try{const d=document.documentElement,l=()=>screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape').catch(()=>{});if(!document.fullscreenElement&&d.requestFullscreen)d.requestFullscreen().then(l).catch(l);else l()}catch(e){}}
 function uiPlay(){hide('menu');hide('end');show('hud');show('tb');$('pz').hidden=mode!=='camp';try{navigator.wakeLock&&navigator.wakeLock.request('screen').catch(()=>{})}catch(e){}show('bf');show('bb');show('bs');if(TOUCH){show('zone');show('orb');show('bt')}else{hide('bf');hide('bb');hide('bs')}updBt();if(showM)showM.g.visible=false;lockLand()}
 function hideGame(){['hud','tb','zone','orb','bf','bb','bs','bt','xh'].forEach(hide);if(showM)showM.g.visible=true}
@@ -378,7 +406,10 @@ function toMenu(){if(mode==='online'&&ref)return exitRoom(true);clearRun();phase
 $('leave').onclick=()=>toMenu();$('eLeave').onclick=()=>toMenu();$('lv2').onclick=()=>exitRoom(true);
 $('again').onclick=async()=>{if(mode==='camp'){startCamp();return}if(!ref||RC.status!=='finished')return toast('Waiting for the match to close…');const u={go:null,status:'waiting'};for(const i in RC.players){u['players/'+i+'/ready']=false;u['players/'+i+'/k']=0;u['players/'+i+'/d']=0;u['players/'+i+'/hp']=100;u['players/'+i+'/dead']=false}try{await ref.update(u)}catch(e){toast(e.message)}};
 document.querySelectorAll('[data-back]').forEach(b=>b.onclick=()=>card('home'));
-$('mCamp').onclick=()=>card('cCamp');$('mOn').onclick=()=>{if(!db)return toast('Online needs a connection.');card('cOn');watchRooms(true)};$('start').onclick=startCamp;$('create').onclick=createRoom;
+$('mCamp').onclick=()=>{hide('onPanel');show('campPanel')};$('mOn').onclick=()=>{if(!db)return toast('Online needs a connection.');hide('campPanel');show('onPanel')};
+$('mCreate').onclick=()=>card('cCreate');$('mJoin').onclick=()=>{card('cOn');watchRooms(true)};
+document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>{hide('campPanel');hide('onPanel')});
+$('rotOk').onclick=()=>{hide('rotPop');lockLand()};if(TOUCH&&innerHeight>innerWidth)show('rotPop');addEventListener('resize',()=>{if(innerWidth>innerHeight)hide('rotPop')});$('start').onclick=startCamp;$('create').onclick=createRoom;
 const SET=Object.assign({fs:'m',fo:'m',cd:'n',rd:'1'},(()=>{try{return JSON.parse(localStorage.getItem('vsDragSet'))||{}}catch(e){return{}}})());
 function applySet(){const r=document.documentElement.style;r.setProperty('--fsz',{s:84,m:104,l:130}[SET.fs]+'px');r.setProperty('--fop',{t:.45,m:.75,o:1}[SET.fo]);camDist={c:16,n:22,f:30}[SET.cd];const cur={snd:muted?'0':'1',fs:SET.fs,fo:SET.fo,cd:SET.cd,rd:SET.rd};document.querySelectorAll('#setC .seg').forEach(g=>g.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(cur[g.dataset.k]===b.dataset.v))))}
 document.querySelectorAll('#setC .seg').forEach(g=>g.querySelectorAll('button').forEach(b=>b.onclick=()=>{const k=g.dataset.k,v=b.dataset.v;if(k==='snd'){aInit();muted=v==='0';if(mg)mg.gain.value=muted?0:1;try{localStorage.setItem('vsDragMute',muted?'1':'0')}catch(e){}}else{SET[k]=v;try{localStorage.setItem('vsDragSet',JSON.stringify(SET))}catch(e){}}applySet()}));
@@ -414,7 +445,7 @@ if(mode==='camp'){$('i1').textContent='SCORE '+S.sc;$('i2').textContent='Wave '+
 else{const l=Math.max(0,Math.ceil((endT-tn)/1000));$('i1').textContent=Math.floor(l/60)+':'+String(l%60).padStart(2,'0');$('i2').textContent='Kills '+p.kills+' · Deaths '+p.deaths;$('i3').textContent=[{n:myName,k:p.kills}].concat(Object.values(RP).map(q=>({n:q.name,k:q.kills}))).sort((a,b)=>b.k-a.k).slice(0,3).map(a=>a.n+' '+a.k).join(' | ')}}
 ['pointerdown','keydown'].forEach(ev=>addEventListener(ev,aInit,{passive:true,capture:true}));
 addEventListener('beforeunload',()=>{if(ref){ref.child('players/'+myId).remove();ref.child('pos/'+myId).remove()}});
-buildWorld(7);mkShow();updCoins();requestAnimationFrame(frame);
+buildWorld(7);mkShow();updCoins();renderM();requestAnimationFrame(frame);
 })();
 </script><script>
 document.getElementById('vsQuick').onclick=async function(){
@@ -423,7 +454,7 @@ document.getElementById('vsQuick').onclick=async function(){
   try{
     const rooms=(await db.ref('dragonRooms').orderByChild('created').limitToLast(40).get()).val()||{};
     const code=Object.keys(rooms).reverse().find(k=>{const d=rooms[k],c=Object.keys(d.players||{}).length;return d.status==='waiting'&&!d.pw&&c>0&&c<5});
-    if(code)await joinRoom(code);else await createRoom();
+    if(code)await joinRoom(code);else{const n=document.getElementById('rname');if(!n.value.trim())n.value='Quick match';await createRoom();}
   }catch(e){toast('Quick match failed: '+e.message)}
   this.disabled=false;
 };
