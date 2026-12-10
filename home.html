@@ -72,6 +72,8 @@ header{
 }
 :root[data-theme="light"] .logo-star{text-shadow:0 2px 6px rgba(80,90,255,.35)}
 
+.logo-img{flex:0 0 auto;width:38px;height:38px;object-fit:contain;filter:drop-shadow(0 0 8px rgba(25,200,255,.45))}
+.brand-img{display:block;width:96px;height:96px;margin:0 auto;object-fit:contain;filter:drop-shadow(0 0 16px rgba(25,200,255,.5))}
 .logo-text{line-height:1;min-width:0}
 
 .logo{
@@ -428,6 +430,16 @@ header{
 
 .bottom-nav .coin-link .vs-coin{display:block;margin:0 auto}
 
+.bottom-nav a .ic{width:24px;height:24px;display:block;margin:0 auto;transition:transform .2s}
+.bottom-nav a:hover .ic{transform:translateY(-1px)}
+.bottom-nav .coin-link .ic{color:var(--vs-gold)}
+
+/* + drawn with CSS */
+.plus{position:relative;width:24px;height:24px;display:block}
+.plus::before,.plus::after{content:"";position:absolute;left:50%;top:50%;background:#fff;border-radius:3px;transform:translate(-50%,-50%)}
+.plus::before{width:24px;height:3.5px}
+.plus::after{width:3.5px;height:24px}
+
 .bottom-nav a.create-btn{
     flex:0 0 62px;width:62px;height:62px;margin-top:-30px;
     border-radius:50%;border:4px solid var(--vs-ring-gap);
@@ -572,6 +584,7 @@ header{
     header{padding-left:8px;padding-right:8px}
     .menu,.header-circle{width:38px;height:38px;font-size:18px}
     .logo-star{font-size:27px}
+    .logo-img{width:34px;height:34px}
     .logo{font-size:19px}
     .logo-sub{font-size:8.5px}
     .container{padding:calc(118px + env(safe-area-inset-top)) 8px 18px}
@@ -582,6 +595,7 @@ header{
     .post-buttons button{font-size:12px}
     .bottom-nav{height:64px;border-radius:21px}
     .bottom-nav a.create-btn{flex-basis:56px;width:56px;height:56px;margin-top:-28px;font-size:30px}
+    .bottom-nav a.create-btn .plus{transform:scale(.9)}
 }
 
 @media(max-width:360px){.logo-sub{display:none}}
@@ -660,7 +674,7 @@ header{
         <button class="menu" onclick="openMenu()" aria-label="Open menu"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
 
         <div class="logo-area">
-            <div class="logo-star">☆</div>
+            <img class="logo-img" src="vitalstar-logo.png" alt="VitalStar" width="38" height="38">
             <div class="logo-text">
                 <div class="logo">VitalStar</div>
                 <div class="logo-sub">Connect • Share • Shine</div>
@@ -713,17 +727,15 @@ header{
     <button class="sidebar-close" onclick="closeMenu()" aria-label="Close menu">✕</button>
 
     <div class="sidebar-brand">
-        <div class="big-star">☆</div>
+        <img class="brand-img" src="vitalstar-logo.png" alt="VitalStar" width="96" height="96">
         <strong>VitalStar</strong>
     </div>
 
-    <a href="message.html"><span class="side-ico">💬</span> Messages</a>
+    <a href="VitalTasks/index.html"><span class="side-ico">✅</span> VitalTasks</a>
+    <a href="vitaladds/index.html"><span class="side-ico">📢</span> VitalAdds</a>
+    <a href="https://rexweb.web.app"><span class="side-ico">🌐</span> RexWeb Nexora</a>
+    <a href="pannel.html"><span class="side-ico">🛠️</span> StarPannel</a>
     <a href="edit-profile.html"><span class="side-ico">⚙️</span> Settings</a>
-    <a href="saved.html"><span class="side-ico">🔖</span> Saved Posts</a>
-
-    <button type="button" class="side-btn" id="themeSettingsBtn" data-open-theme>
-        <span class="side-ico">🎨</span> Theme Settings
-    </button>
 
     <button type="button" class="side-btn" id="logoutBtn">
         <span class="side-ico">🚪</span> Logout
@@ -845,8 +857,8 @@ document.addEventListener("click", function(event){
     <footer class="vs-footer">
 
         <nav aria-label="Footer links">
-            <a href="policy.html">🔒Privacy Policy</a>
-            <a href="terms.html">🤝Terms</a>
+            <a href="policy.html">Privacy Policy</a>
+            <a href="terms.html">Terms</a>
             <a href="http://rexweb.web.app">RexWeb</a>
         </nav>
 
@@ -866,29 +878,29 @@ document.addEventListener("click", function(event){
 </main>
 
 <!-- ======================= BOTTOM NAV ======================= -->
-<nav class="bottom-nav">
+<nav class="bottom-nav" aria-label="Main">
 
     <a href="home.html" class="active">
-        🏠
+        <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v9.5h13V10"/><path d="M10 19.5v-5h4v5"/></svg>
         <small>Home</small>
     </a>
 
     <a href="users.html">
-        🔎
+        <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z"/></svg>
         <small>Explore</small>
     </a>
 
     <!-- Create Post (+) : opens the existing post creator -->
-    <a href="#" class="create-btn" id="bottomCreatePost" aria-label="Create Post">+</a>
+    <a href="#" class="create-btn" id="bottomCreatePost" aria-label="Create Post"><span class="plus" aria-hidden="true"></span></a>
 
     <!-- Coins (same route as before: wallet.html) -->
     <a href="wallet.html" class="coin-link">
-        <i class="vs-coin big"></i>
+        <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5.5"/><path d="M12 9.5v5M10.3 11.2h3.4"/></svg>
         <small>Coins</small>
     </a>
 
     <a href="profile.html">
-        👤
+        <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.5" r="3.7"/><path d="M4.5 20c.8-4 3.7-6 7.5-6s6.7 2 7.5 6"/></svg>
         <small>Profile</small>
     </a>
 
