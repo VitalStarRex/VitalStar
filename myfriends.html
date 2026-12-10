@@ -258,6 +258,8 @@ let me = null;
 let friends = [], incoming = [], outgoing = [], allUsers = [];
 const presence = new Map();
 const listening = new Set();
+const ready = { friends: false, incoming: false, outgoing: false, users: false };  /* true once first data arrives */
+const failed = {};                                                                  /* sections that hit a load error */
 
 const $ = id => document.getElementById(id);
 const el = {
@@ -281,8 +283,20 @@ const esc = v => String(v ?? "").replace(/[&<>"']/g, c =>
 
 const nameOf = u => u.fullName || u.displayName || u.username || "VitalStar User";
 const handleOf = u => !u.username ? "" : u.username.startsWith("@") ? u.username : "@" + u.username;
-const avatarOf = u => u.profilePicture || u.photoURL ||
-  "https://ui-avatars.com/api/?name=" + encodeURIComponent(nameOf(u)) + "&background=171d32&color=ffffff";
+/* Default picture (mountains) for anyone without a profile photo */
+const DEFAULT_AVATAR = "data:image/svg+xml;utf8," + encodeURIComponent(
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">' +
+  '<defs><linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3b3fb5"/><stop offset="1" stop-color="#f08fb0"/></linearGradient></defs>' +
+  '<rect width="120" height="120" fill="url(#s)"/><circle cx="88" cy="32" r="12" fill="#ffe9a8"/>' +
+  '<path d="M0 100 L38 44 L62 78 L80 58 L120 100 V120 H0Z" fill="#2a2f6b"/>' +
+  '<path d="M0 108 L30 70 L52 98 L76 74 L120 112 V120 H0Z" fill="#171b45"/>' +
+  '<path d="M38 44 L30 57 L38 54 L45 58Z" fill="#fff" opacity=".9"/></svg>');
+const avatarOf = u => u.profilePicture || u.photoURL || DEFAULT_AVATAR;
+/* A broken or blocked image also falls back to the mountain picture */
+document.addEventListener("error", e => {
+  const i = e.target;
+  if (i && i.classList && i.classList.contains("avatar") && i.src !== DEFAULT_AVATAR) i.src = DEFAULT_AVATAR;
+}, true);
 const friendKey = (a, b) => [a, b].sort().join("_");
 
 function toast(msg) {
@@ -383,7 +397,8 @@ const sortFriends = list => [...list].sort((a, b) =>
   nameOf(a).localeCompare(nameOf(b)));
 
 function renderFriends() {
-  if (!el.friends) return;
+  if (!el.friends || failed.friends) return;
+  if (!ready.friends) { el.friends.innerHTML = skeleton(3); return; }
   el.friends.innerHTML = friends.length
     ? sortFriends(friends).map(u => card(u,
         btn("neutral", "profile", u.uid, "Profile") +
@@ -394,6 +409,7 @@ function renderFriends() {
 
 function renderRequests() {
   if (!el.requests) return;
+  if (!ready.incoming) { el.requests.innerHTML = skeleton(2); return; }
   el.requests.innerHTML = incoming.length
     ? incoming.map(r => card(r.user,
         btn("success", "accept", r.id, "Accept") +
@@ -403,6 +419,7 @@ function renderRequests() {
 
 function renderSent() {
   if (!el.sent) return;
+  if (!ready.outgoing) { el.sent.innerHTML = skeleton(2); return; }
   el.sent.innerHTML = outgoing.length
     ? outgoing.map(r => card(r.user,
         btn("neutral", "profile", r.user.uid, "Profile") +
@@ -411,7 +428,12 @@ function renderSent() {
 }
 
 function renderDiscover() {
-  if (!el.discover) return;
+  if (!el.discover || failed.users) return;
+  /* wait for users AND relationships so buttons are right and "No people found" never flashes early */
+  if (!(ready.users && ready.friends && ready.incoming && ready.outgoing)) {
+    el.discover.innerHTML = skeleton(4);
+    return;
+  }
   const term = el.search ? el.search.value.trim().toLowerCase() : "";
   const users = allUsers.filter(u =>
     !term || nameOf(u).toLowerCase().includes(term) ||
@@ -462,15 +484,17 @@ function listenFriends() {
       return other ? { ...(await getUser(other)), friendshipId: d.id } : null;
     }));
     friends = rows.filter(Boolean);
+    ready.friends = true;
     updateCounts(); syncPresence(); renderAll();
   }, e => {
     console.error("Friends:", e);
+    failed.friends = true;
     if (el.friends) el.friends.innerHTML =
       empty("⚠️", "Could not load friends", esc(e.message));
   });
 }
 
-function listenRequests(field, otherField, setter) {
+function listenRequests(field, otherField, key, setter) {
   const q = query(
     collection(db, "friendRequests"),
     where(field, "==", me.uid),
@@ -482,8 +506,9 @@ function listenRequests(field, otherField, setter) {
       return { id: d.id, ...data, user: await getUser(data[otherField]) };
     }));
     setter(rows);
+    ready[key] = true;
     updateCounts(); syncPresence(); renderAll();
-  }, e => console.error("Requests:", e));
+  }, e => { console.error("Requests:", e); ready[key] = true; renderAll(); });
 }
 
 async function loadUsers() {
@@ -492,9 +517,11 @@ async function loadUsers() {
     allUsers = snap.docs
       .map(d => ({ uid: d.id, ...d.data() }))
       .filter(u => u.uid !== me.uid);
+    ready.users = true;
     syncPresence(); renderDiscover();
   } catch (e) {
     console.error("Users:", e);
+    failed.users = true;
     if (el.discover) el.discover.innerHTML =
       empty("⚠️", "Could not load users", esc(e.message));
   }
@@ -643,8 +670,8 @@ onAuthStateChanged(auth, async user => {
   if (!user) return location.href = "login.html";
   me = user;
   listenFriends();
-  listenRequests("to", "from", rows => incoming = rows);
-  listenRequests("from", "to", rows => outgoing = rows);
+  listenRequests("to", "from", "incoming", rows => incoming = rows);
+  listenRequests("from", "to", "outgoing", rows => outgoing = rows);
   await loadUsers();
 });
 </script>
