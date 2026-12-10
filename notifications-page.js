@@ -1,1671 +1,403 @@
 // ============================================================
 // VITALSTAR — notifications-page.js
-// General notification system
-//
-// Supports:
-// likes
-// comments
-// follows
-// messages
-// group joins
-// group join requests
-// group invites
-// group posts
-// group post likes
-// group post comments
-// group messages
-// group mentions
-// group admin actions
-// group subscriptions
-// etc.
+// Likes, comments, follows, messages and every group notification
+// (joins, join requests, invites, posts, mentions, admin, subscriptions)
 // ============================================================
 
 import { auth, db } from "./firebase.js";
-
 import {
-    collection,
-    query,
-    where,
-    orderBy,
-    limit,
-    onSnapshot,
-    updateDoc,
-    doc,
-    getDoc,
-    getDocs,
-    writeBatch,
-    deleteDoc,
-    runTransaction,
-    increment,
-    serverTimestamp
+  collection, query, where, orderBy, limit, onSnapshot,
+  updateDoc, doc, getDoc, getDocs, addDoc, writeBatch,
+  deleteDoc, runTransaction, increment, serverTimestamp
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 
-// ============================================================
-// DOM
-// ============================================================
+/* ============================================================
+   DOM + STATE
+============================================================ */
 
-const notifications =
-    document.getElementById("notifications");
+const list = document.getElementById("notifications");
+if (!list) throw new Error("Notifications container not found.");
 
-if (!notifications) {
-    console.error(
-        "Notifications container not found."
-    );
+const items = new Map();        // notification id -> { ref, data }
+let unsubscribe = null;
+let markAllBtn = document.getElementById("markAllReadLink");
+
+if (!markAllBtn) {              // older HTML without the button: create one
+  markAllBtn = document.createElement("button");
+  markAllBtn.id = "markAllReadLink";
+  markAllBtn.type = "button";
+  markAllBtn.className = "mark-all";
+  markAllBtn.textContent = "Mark all as read";
+  list.parentNode.insertBefore(markAllBtn, list);
+}
+markAllBtn.hidden = true;
+
+const BASE_TITLE = document.title;
+
+
+/* ============================================================
+   HELPERS
+============================================================ */
+
+const esc = v => String(v ?? "").replace(/[&<>"']/g, c =>
+  ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;" }[c]));
+
+/* Mountain picture for anyone without a photo (same as the Friends page) */
+const DEFAULT_AVATAR = "data:image/svg+xml;utf8," + encodeURIComponent(
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">' +
+  '<defs><linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3b3fb5"/><stop offset="1" stop-color="#f08fb0"/></linearGradient></defs>' +
+  '<rect width="120" height="120" fill="url(#s)"/><circle cx="88" cy="32" r="12" fill="#ffe9a8"/>' +
+  '<path d="M0 100 L38 44 L62 78 L80 58 L120 100 V120 H0Z" fill="#2a2f6b"/>' +
+  '<path d="M0 108 L30 70 L52 98 L76 74 L120 112 V120 H0Z" fill="#171b45"/>' +
+  '<path d="M38 44 L30 57 L38 54 L45 58Z" fill="#fff" opacity=".9"/></svg>');
+
+document.addEventListener("error", e => {
+  const i = e.target;
+  if (i?.classList?.contains("avatar") && i.src !== DEFAULT_AVATAR) i.src = DEFAULT_AVATAR;
+}, true);
+
+function toast(msg) {
+  let t = document.getElementById("toast");
+  if (!t) { t = document.createElement("div"); t.id = "toast"; t.setAttribute("role", "status"); document.body.appendChild(t); }
+  t.textContent = msg;
+  t.classList.add("show");
+  clearTimeout(window.__toastTimer);
+  window.__toastTimer = setTimeout(() => t.classList.remove("show"), 2600);
+}
+
+const skeleton = n => Array(n).fill(
+  `<div class="skeleton"><i class="sk-av"></i><div class="sk-lines"><i></i><i></i></div></div>`).join("");
+
+const emptyState = (icon, title, text) =>
+  `<div class="empty"><div class="empty-icon">${icon}</div><strong>${title}</strong><p>${text}</p></div>`;
+
+/* Only same-site http(s) links are allowed from a notification's custom url */
+function safeUrl(u) {
+  try {
+    const x = new URL(u, location.href);
+    return (x.protocol === "http:" || x.protocol === "https:") && x.origin === location.origin ? u : null;
+  } catch { return null; }
+}
+
+const millis = ts => ts?.toMillis ? ts.toMillis() : 0;
+
+function timeAgo(ms) {
+  if (!ms) return "Just now";                    // serverTimestamp not resolved yet
+  const s = Math.max(0, Date.now() - ms) / 1000;
+  if (s < 60) return "Just now";
+  if (s < 3600) return `${Math.floor(s / 60)}m ago`;
+  if (s < 86400) return `${Math.floor(s / 3600)}h ago`;
+  if (s < 604800) return `${Math.floor(s / 86400)}d ago`;
+  return new Date(ms).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
+}
+
+const ICONS = {
+  like: "❤️", comment: "💬", follow: "👤", message: "📩", group: "👥",
+  group_join: "👋", group_join_request: "🙋", group_invite: "📨", group_post: "📝",
+  group_post_like: "❤️", group_post_comment: "💬", group_message: "💬",
+  group_admin: "🛡️", group_member: "👥", group_mention: "🔔", group_subscription: "⭐",
+  friend_request: "🤝", friend_accepted: "🎉", mention: "🔔", system: "⚙️"
+};
+const iconOf = type => ICONS[type] || "🔔";
+
+const textOf = n => n.text || n.message || "New notification";
+const photoOf = n => n.senderPhoto || n.senderPhotoURL || n.photoURL || DEFAULT_AVATAR;
+const applicantOf = n => n.requesterId || n.applicantId || n.senderId;
+
+const GROUP_POST_TYPES = ["group_post", "group_post_like", "group_post_comment", "group_mention"];
+const isGroupPost = n => Boolean(n.groupId && n.postId) && GROUP_POST_TYPES.includes(n.type);
+
+/* Create a notification for another user */
+function sendNotification(receiverId, text, extra = {}) {
+  const me = auth.currentUser;
+  return addDoc(collection(db, "notifications"), {
+    receiverId, recipientId: receiverId,
+    senderId: me.uid,
+    senderName: me.displayName || "Group Admin",
+    senderPhoto: me.photoURL || "", senderPhotoURL: me.photoURL || "",
+    text, message: text,
+    read: false, createdAt: serverTimestamp(),
+    ...extra
+  });
 }
 
 
-// ============================================================
-// MARK ALL AS READ
-// ============================================================
+/* ============================================================
+   DESTINATION  (group posts open group.html, never comments.html)
+============================================================ */
 
-let markAllReadLink =
-    document.getElementById("markAllReadLink");
+function destinationOf(n) {
+  const gid = n.groupId ? encodeURIComponent(n.groupId) : "";
 
-
-if (
-    !markAllReadLink &&
-    notifications
-) {
-
-    markAllReadLink =
-        document.createElement("a");
-
-    markAllReadLink.href = "#";
-    markAllReadLink.id = "markAllReadLink";
-    markAllReadLink.textContent = "Mark all as read";
-
-    markAllReadLink.style.cssText = `
-        display:block;
-        text-align:right;
-        padding:8px 12px;
-        color:#1565c0;
-        text-decoration:none;
-        font-size:14px;
-        cursor:pointer;
-    `;
-
-    notifications.parentNode.insertBefore(
-        markAllReadLink,
-        notifications
-    );
+  if (isGroupPost(n)) return `group.html?id=${gid}&tab=posts&postId=${encodeURIComponent(n.postId)}`;
+  if (n.groupId && n.chatId) return `group.html?id=${gid}&tab=chat`;
+  if (n.type === "group_join_request") return `group.html?id=${gid}&tab=members`;
+  if (n.groupId) return `group.html?id=${gid}`;
+  if (n.postId) return `comments.html?postId=${encodeURIComponent(n.postId)}`;
+  if (n.chatId || n.conversationId) return `chat.html?id=${encodeURIComponent(n.chatId || n.conversationId)}`;
+  if (n.url) return safeUrl(n.url);
+  if (n.senderId) return `profile.html?uid=${encodeURIComponent(n.senderId)}`;
+  return null;
 }
 
 
-// ============================================================
-// MARK ALL READ
-// ============================================================
+/* ============================================================
+   PERMISSIONS
+============================================================ */
 
-if (markAllReadLink) {
+async function canManageGroup(groupId, uid) {
+  if (!groupId || !uid) return false;
+  try {
+    const g = await getDoc(doc(db, "groups", groupId));
+    if (!g.exists()) return false;
+    const grp = g.data();
+    if ((grp.ownerId || grp.ownerUid || grp.createdBy || grp.creatorId) === uid) return true;
 
-    markAllReadLink.addEventListener(
-        "click",
-        async event => {
-
-            event.preventDefault();
-
-            const user =
-                auth.currentUser;
-
-            if (!user) {
-                return;
-            }
-
-            try {
-
-                const unreadQuery =
-                    query(
-                        collection(
-                            db,
-                            "notifications"
-                        ),
-
-                        where(
-                            "receiverId",
-                            "==",
-                            user.uid
-                        ),
-
-                        where(
-                            "read",
-                            "==",
-                            false
-                        )
-                    );
-
-                const snapshot =
-                    await getDocs(
-                        unreadQuery
-                    );
-
-                if (snapshot.empty) {
-                    return;
-                }
-
-                const batch =
-                    writeBatch(db);
-
-                snapshot.forEach(
-                    notificationDoc => {
-
-                        batch.update(
-                            notificationDoc.ref,
-                            {
-                                read: true
-                            }
-                        );
-
-                    }
-                );
-
-                await batch.commit();
-
-            } catch (error) {
-
-                console.error(
-                    "Failed to mark all as read:",
-                    error
-                );
-
-                alert(
-                    "Failed to mark notifications as read."
-                );
-
-            }
-
-        }
-    );
-
+    const m = await getDoc(doc(db, "groups", groupId, "members", uid));
+    if (!m.exists()) return false;
+    const mem = m.data();
+    return mem.status === "active" && ["owner", "admin", "moderator"].includes(mem.role);
+  } catch (e) {
+    console.error("Permission check:", e);
+    return false;
+  }
 }
 
 
-// ============================================================
-// ICON
-// ============================================================
+/* ============================================================
+   JOIN REQUESTS
+============================================================ */
 
-function getNotificationIcon(type) {
+const statusHTML = status => status === "approved"
+  ? `<div class="join-status ok">✓ Request approved</div>`
+  : `<div class="join-status no">✕ Request declined</div>`;
 
-    switch (type) {
+async function groupNameOf(groupId, fallback) {
+  const snap = await getDoc(doc(db, "groups", groupId));
+  return (snap.exists() && snap.data().name) || fallback || "the group";
+}
 
-        case "like":
-            return "❤️";
+async function approveJoinRequest(id) {
+  const { ref, data: n } = items.get(id);
+  const me = auth.currentUser;
+  const applicantId = applicantOf(n);
 
-        case "comment":
-            return "💬";
+  if (!n.groupId || !applicantId) throw new Error("This join request is missing information.");
+  if (!(await canManageGroup(n.groupId, me.uid))) throw new Error("You do not have permission to approve this request.");
 
-        case "follow":
-            return "👤";
+  const memberRef = doc(db, "groups", n.groupId, "members", applicantId);
+  const groupRef = doc(db, "groups", n.groupId);
 
-        case "message":
-            return "📩";
+  await runTransaction(db, async tx => {
+    const snap = await tx.get(memberRef);
+    if (!snap.exists()) throw new Error("Join request no longer exists.");
+    if (snap.data().status !== "pending") throw new Error("This request has already been processed.");
+    tx.update(memberRef, { status: "active", role: "member", joinedAt: serverTimestamp() });
+    tx.update(groupRef, { memberCount: increment(1) });
+  });
 
-        case "group":
-            return "👥";
+  await updateDoc(ref, { read: true, requestStatus: "approved", processedAt: serverTimestamp(), processedBy: me.uid });
 
-        case "group_join":
-            return "👋";
+  const groupName = await groupNameOf(n.groupId, n.groupName);
+  await sendNotification(applicantId, `Your request to join ${groupName} was approved.`, {
+    type: "group_join", groupId: n.groupId, groupName,
+    url: `group.html?id=${encodeURIComponent(n.groupId)}`
+  });
+}
 
-        case "group_join_request":
-            return "🙋";
+async function rejectJoinRequest(id) {
+  const { ref, data: n } = items.get(id);
+  const me = auth.currentUser;
+  const applicantId = applicantOf(n);
 
-        case "group_invite":
-            return "📨";
+  if (!n.groupId || !applicantId) throw new Error("This join request is missing information.");
+  if (!(await canManageGroup(n.groupId, me.uid))) throw new Error("You do not have permission to decline this request.");
 
-        case "group_post":
-            return "📝";
+  const memberRef = doc(db, "groups", n.groupId, "members", applicantId);
+  const snap = await getDoc(memberRef);
+  if (snap.exists() && snap.data().status === "pending") await deleteDoc(memberRef);
 
-        case "group_post_like":
-            return "❤️";
+  await updateDoc(ref, { read: true, requestStatus: "rejected", processedAt: serverTimestamp(), processedBy: me.uid });
 
-        case "group_post_comment":
-            return "💬";
+  const groupName = await groupNameOf(n.groupId, n.groupName);
+  await sendNotification(applicantId, `Your request to join ${groupName} was declined.`, {
+    type: "group_join", groupId: n.groupId, groupName,
+    url: `group.html?id=${encodeURIComponent(n.groupId)}`
+  });
+}
 
-        case "group_message":
-            return "💬";
+async function handleJoinAction(act, card) {
+  const id = card.dataset.id;
+  const area = card.querySelector(".join-request-actions");
+  const buttons = area.querySelectorAll("button");
 
-        case "group_admin":
-            return "🛡️";
+  if (act === "decline" && !confirm("Decline this join request?")) return;
 
-        case "group_member":
-            return "👥";
+  buttons.forEach(b => (b.disabled = true));
+  try {
+    if (act === "approve") { await approveJoinRequest(id); area.innerHTML = statusHTML("approved"); toast("Request approved"); }
+    else                   { await rejectJoinRequest(id);  area.innerHTML = statusHTML("rejected"); toast("Request declined"); }
+  } catch (e) {
+    console.error("Join request:", e);
+    toast(e.message || "Something went wrong.");
+    buttons.forEach(b => (b.disabled = false));
+  }
+}
 
-        case "group_mention":
-            return "🔔";
-
-        case "group_subscription":
-            return "⭐";
-
-        case "mention":
-            return "🔔";
-
-        case "system":
-            return "⚙️";
-
-        default:
-            return "🔔";
-    }
+function joinActionsHTML(n) {
+  if (n.type !== "group_join_request") return "";
+  const inner =
+    n.requestStatus === "approved" ? statusHTML("approved") :
+    n.requestStatus === "rejected" ? statusHTML("rejected") :
+    `<button type="button" class="action-btn success" data-act="approve">Approve</button>
+     <button type="button" class="action-btn danger" data-act="decline">Decline</button>`;
+  return `<div class="join-request-actions">${inner}</div>`;
 }
 
 
-// ============================================================
-// DATE
-// ============================================================
+/* ============================================================
+   RENDER
+============================================================ */
 
-function formatNotificationTime(timestamp) {
+function cardHTML(id, n) {
+  const unread = n.read !== true;
+  const ms = millis(n.createdAt);
 
-    if (!timestamp) {
-        return "Just now";
-    }
+  const groupLabel = n.groupId && n.groupName
+    ? `<div class="notification-meta">👥 ${esc(n.groupName)}</div>` : "";
+  const postLabel = isGroupPost(n)
+    ? `<div class="notification-meta">📝 View post in group</div>`
+    : n.postId ? `<div class="notification-meta">📝 View post</div>` : "";
 
-    try {
-
-        if (
-            typeof timestamp.toDate === "function"
-        ) {
-
-            return timestamp
-                .toDate()
-                .toLocaleString();
-
-        }
-
-        return "Just now";
-
-    } catch {
-        return "Just now";
-    }
+  return `
+  <div class="notification-card ${unread ? "unread" : "read"}" data-id="${esc(id)}" role="link" tabindex="0">
+    <img class="avatar" src="${esc(photoOf(n))}" alt="" loading="lazy">
+    <div class="notification-text">
+      <div class="notification-title">
+        <strong>${esc(n.senderName || n.fullName || "Someone")}</strong>
+        ${unread ? `<span class="notification-new">NEW</span>` : ""}
+      </div>
+      <p>${iconOf(n.type)} ${esc(textOf(n))}</p>
+      ${groupLabel}${postLabel}
+      <time data-ms="${ms}">${esc(timeAgo(ms))}</time>
+      ${joinActionsHTML(n)}
+    </div>
+    ${unread ? `<span class="unread-dot" title="Unread"></span>` : ""}
+  </div>`;
 }
 
+function render(snapshot) {
+  items.clear();
+  let unreadCount = 0;
 
-// ============================================================
-// ESCAPE HTML
-// ============================================================
+  if (snapshot.empty) {
+    list.innerHTML = emptyState("🔔", "No notifications yet", "Likes, comments, requests and updates will show up here.");
+  } else {
+    let html = "";
+    snapshot.forEach(d => {
+      const data = d.data();
+      items.set(d.id, { ref: d.ref, data });
+      if (data.read !== true) unreadCount++;
+      html += cardHTML(d.id, data);
+    });
+    list.innerHTML = html;
+  }
 
-function escapeHTML(value) {
-
-    const div =
-        document.createElement("div");
-
-    div.textContent =
-        value ?? "";
-
-    return div.innerHTML;
+  markAllBtn.hidden = unreadCount === 0;
+  markAllBtn.textContent = unreadCount ? `Mark all as read (${unreadCount})` : "Mark all as read";
+  document.title = unreadCount ? `(${unreadCount}) ${BASE_TITLE}` : BASE_TITLE;
 }
 
+/* keep "5m ago" labels fresh without re-rendering */
+setInterval(() => {
+  list.querySelectorAll("time[data-ms]").forEach(t => { t.textContent = timeAgo(Number(t.dataset.ms)); });
+}, 60000);
 
-// ============================================================
-// TEXT
-// ============================================================
 
-function getNotificationText(notification) {
+/* ============================================================
+   ACTIONS
+============================================================ */
 
-    return (
-        notification.text ||
-        notification.message ||
-        "New notification"
-    );
+async function openNotification(id) {
+  const entry = items.get(id);
+  if (!entry) return;
+
+  if (entry.data.read !== true) {
+    try { await updateDoc(entry.ref, { read: true }); }
+    catch (e) { console.error("Mark read:", e); }      // still open it
+  }
+
+  const dest = destinationOf(entry.data);
+  if (dest) location.href = dest;
 }
 
+list.addEventListener("click", e => {
+  const card = e.target.closest(".notification-card");
+  if (!card) return;
 
-// ============================================================
-// SENDER PHOTO
-// ============================================================
+  const act = e.target.closest("[data-act]");
+  if (act) { handleJoinAction(act.dataset.act, card); return; }
+  if (e.target.closest(".join-request-actions")) return;
 
-function getSenderPhoto(notification) {
+  openNotification(card.dataset.id);
+});
 
-    return (
-        notification.senderPhoto ||
-        notification.senderPhotoURL ||
-        notification.photoURL ||
-        "https://via.placeholder.com/50"
-    );
-}
+list.addEventListener("keydown", e => {
+  if (e.key !== "Enter" || e.target.closest("button")) return;
+  const card = e.target.closest(".notification-card");
+  if (card) openNotification(card.dataset.id);
+});
 
+markAllBtn.addEventListener("click", async () => {
+  const user = auth.currentUser;
+  if (!user) return;
+  markAllBtn.disabled = true;
 
-// ============================================================
-// GROUP POST NOTIFICATION CHECK
-// ============================================================
+  try {
+    const snap = await getDocs(query(
+      collection(db, "notifications"),
+      where("receiverId", "==", user.uid),
+      where("read", "==", false)
+    ));
 
-function isGroupPostNotification(notification) {
-
-    return (
-        Boolean(notification.groupId) &&
-        Boolean(notification.postId) &&
-        [
-            "group_post",
-            "group_post_like",
-            "group_post_comment",
-            "group_mention"
-        ].includes(notification.type)
-    );
-}
-
-
-// ============================================================
-// DESTINATION
-// ============================================================
-
-function getNotificationDestination(notification) {
-
-    // --------------------------------------------------------
-    // GROUP POST
-    //
-    // IMPORTANT:
-    // Group post notifications MUST open group.html.
-    // They must NOT open comments.html.
-    // --------------------------------------------------------
-
-    if (
-        isGroupPostNotification(notification)
-    ) {
-
-        return (
-            `group.html?id=${
-                encodeURIComponent(
-                    notification.groupId
-                )
-            }&tab=posts&postId=${
-                encodeURIComponent(
-                    notification.postId
-                )
-            }`
-        );
+    for (let i = 0; i < snap.docs.length; i += 450) {          // batches are limited to 500 writes
+      const batch = writeBatch(db);
+      snap.docs.slice(i, i + 450).forEach(d => batch.update(d.ref, { read: true }));
+      await batch.commit();
     }
+    if (!snap.empty) toast("All caught up ✓");
+  } catch (e) {
+    console.error("Mark all read:", e);
+    toast("Could not mark notifications as read.");
+  } finally {
+    markAllBtn.disabled = false;
+  }
+});
 
 
-    // --------------------------------------------------------
-    // GROUP CHAT
-    // --------------------------------------------------------
+/* ============================================================
+   AUTH + LIVE LISTENER
+============================================================ */
 
-    if (
-        notification.groupId &&
-        notification.chatId
-    ) {
+auth.onAuthStateChanged(user => {
+  if (unsubscribe) { unsubscribe(); unsubscribe = null; }
 
-        return (
-            `group.html?id=${
-                encodeURIComponent(
-                    notification.groupId
-                )
-            }&tab=chat`
-        );
+  if (!user) { location.href = "login.html"; return; }
+
+  list.innerHTML = skeleton(4);
+
+  unsubscribe = onSnapshot(
+    query(
+      collection(db, "notifications"),
+      where("receiverId", "==", user.uid),
+      orderBy("createdAt", "desc"),
+      limit(50)
+    ),
+    render,
+    error => {
+      console.error("Notification listener:", error);
+      list.innerHTML = emptyState("⚠️", "Could not load notifications", esc(error.message));
     }
-
-
-    // --------------------------------------------------------
-    // GROUP JOIN REQUEST
-    // --------------------------------------------------------
-
-    if (
-        notification.type ===
-        "group_join_request"
-    ) {
-
-        return (
-            `group.html?id=${
-                encodeURIComponent(
-                    notification.groupId
-                )
-            }&tab=members`
-        );
-    }
-
-
-    // --------------------------------------------------------
-    // OTHER GROUP NOTIFICATION
-    // --------------------------------------------------------
-
-    if (
-        notification.groupId
-    ) {
-
-        return (
-            `group.html?id=${
-                encodeURIComponent(
-                    notification.groupId
-                )
-            }`
-        );
-    }
-
-
-    // --------------------------------------------------------
-    // NORMAL POST
-    // --------------------------------------------------------
-
-    if (
-        notification.postId
-    ) {
-
-        return (
-            `comments.html?postId=${
-                encodeURIComponent(
-                    notification.postId
-                )
-            }`
-        );
-    }
-
-
-    // --------------------------------------------------------
-    // CHAT
-    // --------------------------------------------------------
-
-    if (
-        notification.chatId ||
-        notification.conversationId
-    ) {
-
-        const chatId =
-            notification.chatId ||
-            notification.conversationId;
-
-        return (
-            `chat.html?id=${
-                encodeURIComponent(chatId)
-            }`
-        );
-    }
-
-
-    // --------------------------------------------------------
-    // CUSTOM URL
-    // --------------------------------------------------------
-
-    if (
-        notification.url
-    ) {
-
-        return notification.url;
-    }
-
-
-    // --------------------------------------------------------
-    // PROFILE
-    // --------------------------------------------------------
-
-    if (
-        notification.senderId
-    ) {
-
-        return (
-            `profile.html?uid=${
-                encodeURIComponent(
-                    notification.senderId
-                )
-            }`
-        );
-    }
-
-
-    return null;
-}
-
-
-// ============================================================
-// CURRENT USER CAN MANAGE GROUP
-// ============================================================
-
-async function canManageGroup(
-    groupId,
-    uid
-) {
-
-    if (!groupId || !uid) {
-        return false;
-    }
-
-    try {
-
-        const groupSnap =
-            await getDoc(
-                doc(
-                    db,
-                    "groups",
-                    groupId
-                )
-            );
-
-        if (!groupSnap.exists()) {
-            return false;
-        }
-
-        const group =
-            groupSnap.data();
-
-
-        const ownerId =
-            group.ownerId ||
-            group.ownerUid ||
-            group.createdBy ||
-            group.creatorId;
-
-
-        if (
-            ownerId === uid
-        ) {
-            return true;
-        }
-
-
-        const memberSnap =
-            await getDoc(
-                doc(
-                    db,
-                    "groups",
-                    groupId,
-                    "members",
-                    uid
-                )
-            );
-
-
-        if (!memberSnap.exists()) {
-            return false;
-        }
-
-
-        const member =
-            memberSnap.data();
-
-
-        return (
-            member.status === "active" &&
-            [
-                "owner",
-                "admin",
-                "moderator"
-            ].includes(
-                member.role
-            )
-        );
-
-    } catch (error) {
-
-        console.error(
-            "Permission check error:",
-            error
-        );
-
-        return false;
-    }
-}
-
-
-// ============================================================
-// APPROVE JOIN REQUEST
-// ============================================================
-
-async function approveJoinRequest(
-    notificationDoc,
-    notification,
-    card
-) {
-
-    const currentUser =
-        auth.currentUser;
-
-    if (!currentUser) {
-        return;
-    }
-
-
-    const groupId =
-        notification.groupId;
-
-    const applicantId =
-        notification.requesterId ||
-        notification.applicantId ||
-        notification.senderId;
-
-
-    if (
-        !groupId ||
-        !applicantId
-    ) {
-
-        alert(
-            "This join request is missing required information."
-        );
-
-        return;
-    }
-
-
-    const allowed =
-        await canManageGroup(
-            groupId,
-            currentUser.uid
-        );
-
-
-    if (!allowed) {
-
-        alert(
-            "You do not have permission to approve this request."
-        );
-
-        return;
-    }
-
-
-    try {
-
-        const memberRef =
-            doc(
-                db,
-                "groups",
-                groupId,
-                "members",
-                applicantId
-            );
-
-
-        const groupRef =
-            doc(
-                db,
-                "groups",
-                groupId
-            );
-
-
-        let approved = false;
-
-
-        await runTransaction(
-            db,
-            async transaction => {
-
-                const memberSnap =
-                    await transaction.get(
-                        memberRef
-                    );
-
-
-                if (!memberSnap.exists()) {
-
-                    throw new Error(
-                        "Join request no longer exists."
-                    );
-                }
-
-
-                const member =
-                    memberSnap.data();
-
-
-                if (
-                    member.status !== "pending"
-                ) {
-
-                    throw new Error(
-                        "This request has already been processed."
-                    );
-                }
-
-
-                transaction.update(
-                    memberRef,
-                    {
-                        status: "active",
-                        role: "member",
-                        joinedAt:
-                            serverTimestamp()
-                    }
-                );
-
-
-                transaction.update(
-                    groupRef,
-                    {
-                        memberCount:
-                            increment(1)
-                    }
-                );
-
-
-                approved = true;
-            }
-        );
-
-
-        if (!approved) {
-            return;
-        }
-
-
-        // ----------------------------------------------------
-        // Mark original notification as handled
-        // ----------------------------------------------------
-
-        await updateDoc(
-            notificationDoc.ref,
-            {
-                read: true,
-                requestStatus: "approved",
-                processedAt:
-                    serverTimestamp(),
-                processedBy:
-                    currentUser.uid
-            }
-        );
-
-
-        // ----------------------------------------------------
-        // Notify applicant
-        // ----------------------------------------------------
-
-        let groupName =
-            notification.groupName ||
-            "the group";
-
-
-        const groupSnap =
-            await getDoc(
-                groupRef
-            );
-
-
-        if (groupSnap.exists()) {
-
-            groupName =
-                groupSnap.data().name ||
-                groupName;
-        }
-
-
-        await addDoc(
-            collection(
-                db,
-                "notifications"
-            ),
-            {
-                receiverId:
-                    applicantId,
-
-                recipientId:
-                    applicantId,
-
-                senderId:
-                    currentUser.uid,
-
-                senderName:
-                    currentUser.displayName ||
-                    "Group Admin",
-
-                senderPhoto:
-                    currentUser.photoURL ||
-                    "",
-
-                senderPhotoURL:
-                    currentUser.photoURL ||
-                    "",
-
-                type:
-                    "group_join",
-
-                text:
-                    `Your request to join ${groupName} was approved.`,
-
-                message:
-                    `Your request to join ${groupName} was approved.`,
-
-                groupId,
-
-                groupName,
-
-                read: false,
-
-                createdAt:
-                    serverTimestamp(),
-
-                url:
-                    `group.html?id=${encodeURIComponent(
-                        groupId
-                    )}`
-            }
-        );
-
-
-        // ----------------------------------------------------
-        // Update card
-        // ----------------------------------------------------
-
-        const actionArea =
-            card.querySelector(
-                ".join-request-actions"
-            );
-
-        if (actionArea) {
-
-            actionArea.innerHTML = `
-                <div style="
-                    color:#16803c;
-                    font-size:13px;
-                    font-weight:600;
-                    padding-top:8px;
-                ">
-                    ✓ Request approved
-                </div>
-            `;
-        }
-
-
-    } catch (error) {
-
-        console.error(
-            "Approve join request error:",
-            error
-        );
-
-        alert(
-            error.message ||
-            "Could not approve this request."
-        );
-    }
-}
-
-
-// ============================================================
-// REJECT / CANCEL JOIN REQUEST
-// ============================================================
-
-async function rejectJoinRequest(
-    notificationDoc,
-    notification,
-    card
-) {
-
-    const currentUser =
-        auth.currentUser;
-
-    if (!currentUser) {
-        return;
-    }
-
-
-    const groupId =
-        notification.groupId;
-
-    const applicantId =
-        notification.requesterId ||
-        notification.applicantId ||
-        notification.senderId;
-
-
-    if (
-        !groupId ||
-        !applicantId
-    ) {
-
-        alert(
-            "This join request is missing required information."
-        );
-
-        return;
-    }
-
-
-    const allowed =
-        await canManageGroup(
-            groupId,
-            currentUser.uid
-        );
-
-
-    if (!allowed) {
-
-        alert(
-            "You do not have permission to reject this request."
-        );
-
-        return;
-    }
-
-
-    try {
-
-        const memberRef =
-            doc(
-                db,
-                "groups",
-                groupId,
-                "members",
-                applicantId
-            );
-
-
-        const memberSnap =
-            await getDoc(
-                memberRef
-            );
-
-
-        if (
-            memberSnap.exists() &&
-            memberSnap.data().status === "pending"
-        ) {
-
-            await deleteDoc(
-                memberRef
-            );
-        }
-
-
-        await updateDoc(
-            notificationDoc.ref,
-            {
-                read: true,
-                requestStatus: "rejected",
-                processedAt:
-                    serverTimestamp(),
-                processedBy:
-                    currentUser.uid
-            }
-        );
-
-
-        // ----------------------------------------------------
-        // Notify applicant
-        // ----------------------------------------------------
-
-        const groupSnap =
-            await getDoc(
-                doc(
-                    db,
-                    "groups",
-                    groupId
-                )
-            );
-
-
-        const groupName =
-            groupSnap.exists()
-                ? (
-                    groupSnap.data().name ||
-                    notification.groupName ||
-                    "the group"
-                )
-                : (
-                    notification.groupName ||
-                    "the group"
-                );
-
-
-        await addDoc(
-            collection(
-                db,
-                "notifications"
-            ),
-            {
-                receiverId:
-                    applicantId,
-
-                recipientId:
-                    applicantId,
-
-                senderId:
-                    currentUser.uid,
-
-                senderName:
-                    currentUser.displayName ||
-                    "Group Admin",
-
-                senderPhoto:
-                    currentUser.photoURL ||
-                    "",
-
-                senderPhotoURL:
-                    currentUser.photoURL ||
-                    "",
-
-                type:
-                    "group_join",
-
-                text:
-                    `Your request to join ${groupName} was declined.`,
-
-                message:
-                    `Your request to join ${groupName} was declined.`,
-
-                groupId,
-
-                groupName,
-
-                read: false,
-
-                createdAt:
-                    serverTimestamp(),
-
-                url:
-                    `group.html?id=${encodeURIComponent(
-                        groupId
-                    )}`
-            }
-        );
-
-
-        const actionArea =
-            card.querySelector(
-                ".join-request-actions"
-            );
-
-        if (actionArea) {
-
-            actionArea.innerHTML = `
-                <div style="
-                    color:#b42318;
-                    font-size:13px;
-                    font-weight:600;
-                    padding-top:8px;
-                ">
-                    ✕ Request declined
-                </div>
-            `;
-        }
-
-
-    } catch (error) {
-
-        console.error(
-            "Reject join request error:",
-            error
-        );
-
-        alert(
-            error.message ||
-            "Could not reject this request."
-        );
-    }
-}
-
-
-// ============================================================
-// JOIN REQUEST ACTIONS
-// ============================================================
-
-function renderJoinRequestActions(
-    card,
-    notificationDoc,
-    notification
-) {
-
-    if (
-        notification.type !==
-        "group_join_request"
-    ) {
-        return;
-    }
-
-
-    const actionArea =
-        document.createElement("div");
-
-    actionArea.className =
-        "join-request-actions";
-
-
-    actionArea.style.cssText = `
-        display:flex;
-        gap:8px;
-        margin-top:9px;
-        flex-wrap:wrap;
-    `;
-
-
-    // Already processed
-
-    if (
-        notification.requestStatus ===
-        "approved"
-    ) {
-
-        actionArea.innerHTML = `
-            <span style="
-                color:#16803c;
-                font-size:13px;
-                font-weight:600;
-            ">
-                ✓ Request approved
-            </span>
-        `;
-
-        card.appendChild(actionArea);
-
-        return;
-    }
-
-
-    if (
-        notification.requestStatus ===
-        "rejected"
-    ) {
-
-        actionArea.innerHTML = `
-            <span style="
-                color:#b42318;
-                font-size:13px;
-                font-weight:600;
-            ">
-                ✕ Request declined
-            </span>
-        `;
-
-        card.appendChild(actionArea);
-
-        return;
-    }
-
-
-    const approveBtn =
-        document.createElement("button");
-
-    approveBtn.type = "button";
-
-    approveBtn.textContent =
-        "Approve";
-
-    approveBtn.style.cssText = `
-        border:0;
-        border-radius:7px;
-        padding:7px 13px;
-        background:#16803c;
-        color:white;
-        font-size:13px;
-        font-weight:600;
-        cursor:pointer;
-    `;
-
-
-    const rejectBtn =
-        document.createElement("button");
-
-    rejectBtn.type = "button";
-
-    rejectBtn.textContent =
-        "Cancel";
-
-    rejectBtn.style.cssText = `
-        border:1px solid #d0d5dd;
-        border-radius:7px;
-        padding:7px 13px;
-        background:white;
-        color:#b42318;
-        font-size:13px;
-        font-weight:600;
-        cursor:pointer;
-    `;
-
-
-    approveBtn.addEventListener(
-        "click",
-        async event => {
-
-            event.stopPropagation();
-
-            approveBtn.disabled = true;
-            rejectBtn.disabled = true;
-
-            await approveJoinRequest(
-                notificationDoc,
-                notification,
-                card
-            );
-
-            approveBtn.disabled = false;
-            rejectBtn.disabled = false;
-
-        }
-    );
-
-
-    rejectBtn.addEventListener(
-        "click",
-        async event => {
-
-            event.stopPropagation();
-
-
-            const confirmed =
-                window.confirm(
-                    "Reject this join request?"
-                );
-
-
-            if (!confirmed) {
-                return;
-            }
-
-
-            approveBtn.disabled = true;
-            rejectBtn.disabled = true;
-
-            await rejectJoinRequest(
-                notificationDoc,
-                notification,
-                card
-            );
-
-        }
-    );
-
-
-    actionArea.append(
-        approveBtn,
-        rejectBtn
-    );
-
-
-    card.appendChild(
-        actionArea
-    );
-}
-
-
-// ============================================================
-// OPEN NOTIFICATION
-// ============================================================
-
-async function openNotification(
-    notificationDoc,
-    notification
-) {
-
-    try {
-
-        await updateDoc(
-            notificationDoc.ref,
-            {
-                read: true
-            }
-        );
-
-
-        const destination =
-            getNotificationDestination(
-                notification
-            );
-
-
-        if (destination) {
-
-            window.location.href =
-                destination;
-
-            return;
-        }
-
-    } catch (error) {
-
-        console.error(
-            "Failed to open notification:",
-            error
-        );
-
-        alert(
-            "Failed to open notification."
-        );
-    }
-}
-
-
-// ============================================================
-// RENDER NOTIFICATION
-// ============================================================
-
-function renderNotification(
-    notificationDoc
-) {
-
-    const notification =
-        notificationDoc.data();
-
-
-    const icon =
-        getNotificationIcon(
-            notification.type
-        );
-
-
-    const time =
-        formatNotificationTime(
-            notification.createdAt
-        );
-
-
-    const senderName =
-        escapeHTML(
-            notification.senderName ||
-            notification.fullName ||
-            "Someone"
-        );
-
-
-    const text =
-        escapeHTML(
-            getNotificationText(
-                notification
-            )
-        );
-
-
-    const senderPhoto =
-        escapeHTML(
-            getSenderPhoto(
-                notification
-            )
-        );
-
-
-    const card =
-        document.createElement("div");
-
-
-    card.className =
-        "notification-card";
-
-
-    card.style.cursor =
-        "pointer";
-
-
-    if (
-        notification.read !== true
-    ) {
-
-        card.classList.add(
-            "is-unread"
-        );
-
-        card.style.background =
-            "#eef5ff";
-    }
-
-
-    // --------------------------------------------------------
-    // GROUP LABEL
-    // --------------------------------------------------------
-
-    let groupLabel = "";
-
-
-    if (
-        notification.groupId &&
-        notification.groupName
-    ) {
-
-        groupLabel = `
-            <div style="
-                font-size:12px;
-                color:#777;
-                margin-top:3px;
-            ">
-                👥 ${escapeHTML(
-                    notification.groupName
-                )}
-            </div>
-        `;
-    }
-
-
-    // --------------------------------------------------------
-    // POST LABEL
-    // --------------------------------------------------------
-
-    let postLabel = "";
-
-
-    if (
-        isGroupPostNotification(
-            notification
-        )
-    ) {
-
-        postLabel = `
-            <div style="
-                font-size:12px;
-                color:#777;
-                margin-top:2px;
-            ">
-                📝 View post in group
-            </div>
-        `;
-
-    } else if (
-        notification.postId
-    ) {
-
-        postLabel = `
-            <div style="
-                font-size:12px;
-                color:#777;
-                margin-top:2px;
-            ">
-                📝 View post
-            </div>
-        `;
-    }
-
-
-    // --------------------------------------------------------
-    // CARD
-    // --------------------------------------------------------
-
-    card.innerHTML = `
-
-        <div style="
-            display:flex;
-            gap:10px;
-            align-items:flex-start;
-        ">
-
-            <img
-                src="${senderPhoto}"
-                alt=""
-                style="
-                    width:40px;
-                    height:40px;
-                    border-radius:50%;
-                    object-fit:cover;
-                    flex-shrink:0;
-                "
-                onerror="
-                    this.src='https://via.placeholder.com/50';
-                "
-            >
-
-            <div
-                class="notification-text"
-                style="flex:1;"
-            >
-
-                <b>
-                    ${senderName}
-                </b>
-
-                <br>
-
-                <span>
-                    ${icon}
-                    ${text}
-                </span>
-
-                ${groupLabel}
-
-                ${postLabel}
-
-                <br>
-
-                <small>
-                    ${escapeHTML(time)}
-                </small>
-
-            </div>
-
-            ${
-                notification.read !== true
-                    ? `
-                        <span
-                            class="unread-dot"
-                            title="Unread"
-                        >
-                            ●
-                        </span>
-                    `
-                    : ""
-            }
-
-        </div>
-    `;
-
-
-    // --------------------------------------------------------
-    // JOIN REQUEST ACTIONS
-    // --------------------------------------------------------
-
-    renderJoinRequestActions(
-        card,
-        notificationDoc,
-        notification
-    );
-
-
-    // --------------------------------------------------------
-    // CLICK
-    // --------------------------------------------------------
-
-    card.addEventListener(
-        "click",
-        event => {
-
-            // Don't navigate when clicking buttons.
-
-            if (
-                event.target.closest(
-                    ".join-request-actions"
-                )
-            ) {
-                return;
-            }
-
-
-            openNotification(
-                notificationDoc,
-                notification
-            );
-
-        }
-    );
-
-
-    return card;
-}
-
-
-// ============================================================
-// AUTH
-// ============================================================
-
-auth.onAuthStateChanged(
-    user => {
-
-        if (!user) {
-
-            window.location.href =
-                "login.html";
-
-            return;
-        }
-
-
-        if (!notifications) {
-            return;
-        }
-
-
-        const q =
-            query(
-                collection(
-                    db,
-                    "notifications"
-                ),
-
-                where(
-                    "receiverId",
-                    "==",
-                    user.uid
-                ),
-
-                orderBy(
-                    "createdAt",
-                    "desc"
-                ),
-
-                limit(50)
-            );
-
-
-        onSnapshot(
-
-            q,
-
-            snapshot => {
-
-                notifications.innerHTML =
-                    "";
-
-
-                if (
-                    snapshot.empty
-                ) {
-
-                    notifications.innerHTML = `
-                        <div class="loading">
-                            No notifications yet.
-                        </div>
-                    `;
-
-                    return;
-                }
-
-
-                snapshot.forEach(
-                    notificationDoc => {
-
-                        const card =
-                            renderNotification(
-                                notificationDoc
-                            );
-
-                        notifications.appendChild(
-                            card
-                        );
-
-                    }
-                );
-
-            },
-
-            error => {
-
-                console.error(
-                    "Notification listener error:",
-                    error
-                );
-
-
-                notifications.innerHTML = `
-                    <div class="loading">
-                        Unable to load notifications.
-                    </div>
-                `;
-            }
-        );
-
-    }
-);
-
-
-// ============================================================
-// END OF NOTIFICATIONS-PAGE.JS
-// ============================================================
+  );
+});
