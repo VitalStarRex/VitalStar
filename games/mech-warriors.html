@@ -113,6 +113,29 @@ button.ld::after{content:"";display:inline-block;width:.8em;height:.8em;margin-l
 #onPanel{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(420px,92vw);padding:18px;background:rgba(8,14,34,.97);border:1px solid rgba(25,211,255,.4);border-top:4px solid var(--cy);z-index:30}#onPanel .go{margin:0;font-size:15px}
 @media (orientation:portrait){.hTop{flex-direction:column}.hPlayer{align-self:stretch;text-align:left}.hPlayCol{top:auto;transform:none;bottom:86px;width:46%}.hSide{top:auto;transform:none;bottom:86px;width:46%}}
 </style>
+<style id="home3d">
+@media (orientation:landscape){
+#home{perspective:1000px;perspective-origin:50% 42%}
+.hTop{transform-style:preserve-3d}
+.hTop h1{transform:rotateX(10deg) rotateY(calc(var(--ry,0deg)*.6));transform-origin:left bottom;
+ text-shadow:0 1px 0 #c86a12,0 2px 0 #b35c0e,0 3px 0 #9e4f0b,0 4px 0 #894308,0 5px 0 #743806,0 6px 0 #5f2d04,0 14px 18px rgba(0,0,0,.65),0 0 26px rgba(255,154,47,.5)}
+.hPlayCol{transform-style:preserve-3d;transform-origin:left center;transform:translateY(-42%) rotateY(calc(16deg + var(--ry,0deg))) rotateX(var(--rx,0deg))}
+.hSide{transform-style:preserve-3d;transform-origin:right center;transform:translateY(-42%) rotateY(calc(-16deg + var(--ry,0deg))) rotateX(var(--rx,0deg))}
+.hPlayer{transform:perspective(700px) rotateX(8deg) rotateY(-12deg);transform-origin:right top;box-shadow:0 10px 24px rgba(0,0,0,.5)}
+.hPick{transform:perspective(800px) translateX(-50%) rotateX(14deg);transform-origin:50% 100%}
+}
+.hPlayCol .go,.hSide .g4 button.b,.chip,.hPick button{transform:translateZ(26px);transition:transform .12s,box-shadow .12s,filter .12s}
+.hPlayCol .go{box-shadow:0 1px 0 #0b86a8,0 2px 0 #0a7494,0 3px 0 #096380,0 4px 0 #08526c,0 5px 0 #074158,0 14px 20px rgba(0,0,0,.6),0 0 20px rgba(25,211,255,.45),inset 0 2px 0 rgba(255,255,255,.35),inset 0 -6px 10px rgba(0,0,0,.25)}
+.hPlayCol .go.alt{box-shadow:0 1px 0 #c02a70,0 2px 0 #a8245f,0 3px 0 #901e4f,0 4px 0 #78183f,0 5px 0 #60122f,0 14px 20px rgba(0,0,0,.6),0 0 20px rgba(255,61,154,.45),inset 0 2px 0 rgba(255,255,255,.35),inset 0 -6px 10px rgba(0,0,0,.25)}
+.hPlayCol .go.quick{box-shadow:0 1px 0 #d06a10,0 2px 0 #b85c0d,0 3px 0 #a04e0a,0 4px 0 #884108,0 5px 0 #703406,0 14px 20px rgba(0,0,0,.6),0 0 20px rgba(255,154,47,.5),inset 0 2px 0 rgba(255,255,255,.35),inset 0 -6px 10px rgba(0,0,0,.25)}
+.hSide .g4 button.b,.chip,.hPick button{box-shadow:0 1px 0 #0b5f78,0 2px 0 #0a4f66,0 3px 0 #083f52,0 4px 0 #062f3e,0 10px 14px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.2)}
+.hPlayCol .go:hover,.hSide .g4 button.b:hover,.chip:hover,.hPick button:hover:not(:disabled){transform:translateZ(46px) translateY(-2px);filter:brightness(1.15)}
+.hPlayCol .go:active,.hSide .g4 button.b:active,.chip:active,.hPick button:active{transform:translateZ(6px) translateY(4px);filter:brightness(.95);box-shadow:0 1px 0 #073f52,0 4px 6px rgba(0,0,0,.6)}
+#hStats{transform:translateZ(14px);box-shadow:0 10px 22px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.12)}
+#hStats u{box-shadow:0 0 8px rgba(25,211,255,.7)}
+.hPick b{text-shadow:0 1px 0 #0a7494,0 2px 0 #08526c,0 3px 0 #063a4c,0 8px 12px rgba(0,0,0,.6),0 0 14px var(--cy)}
+@media (prefers-reduced-motion:reduce){.hPlayCol .go,.hSide .g4 button.b,.chip,.hPick button{transition:none}}
+</style>
 </head>
 <body>
 <canvas id="c"></canvas><div id="hit"></div>
@@ -810,8 +833,115 @@ else{const a=t/9000,r=cam.aspect<1?24:16.5;cam.position.set(Math.sin(a)*r,6.5,Ma
 sun.target.updateMatrixWorld();showcase(t);adapt(rdt);ren.render(scn,cam)}
 ['pointerdown','keydown'].forEach(ev=>addEventListener(ev,()=>{aInit()},{passive:true,capture:true}));
 addEventListener('beforeunload',()=>{if(ref){ref.child('players/'+myId).remove();ref.child('pos/'+myId).remove()}});
+/* ===== MECH ADD-ON (paste inside the game script, right before the line:
+   buildCity(ST.land,ST.dens,7);makeShow();saveStats();updShop(); ) ===== */
+
+/* 1. STRONG LANDSCAPE POPUP: shows again every time landscape closes, even mid-match */
+let fsWas=false;
+document.addEventListener('fullscreenchange',()=>{if(document.fullscreenElement)fsWas=true});
+function needLand(){return TOUCHCAP&&(innerHeight>innerWidth||(fsWas&&!document.fullscreenElement))}
+function landCheck(){
+  const pop=$('rotPop');
+  if(needLand()){
+    if(pop.hidden){
+      releaseInputs();
+      if(mode==='camp'&&phase==='play')doPause(true); /* campaign pauses while the popup is up */
+      show('rotPop');$('rotOk').focus();
+    }
+  }else if(!pop.hidden&&!rotFn)hide('rotPop');
+}
+addEventListener('resize',landCheck);
+addEventListener('orientationchange',landCheck);
+document.addEventListener('fullscreenchange',landCheck);
+setInterval(landCheck,500); /* catches anything the events miss, e.g. OK tapped but screen still upright */
+
+/* 2. TARGET BRACKETS, OFF-SCREEN ARROWS, DAMAGE-DIRECTION ARROWS, KILL STREAK BANNER */
+const ovc=document.createElement('canvas');
+ovc.style.cssText='position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:3';
+document.body.append(ovc);
+const ox=ovc.getContext('2d'),pv=new T.Vector3(),dmgDirs=[];
+let streak=0,lastK=0,lastD=0,ovT=performance.now();
+
+const _hurtMe=hurtMe;
+hurtMe=function(by,d){
+  const ok=_hurtMe(by,d);
+  if(ok&&me){
+    let s=RP[by];
+    if(!s&&S&&S.e.length){ /* campaign: nearest enemy is the likely shooter */
+      let bd=1e9;
+      for(const e of S.e){const q=e.o.position,k=Math.hypot(q.x-me.o.position.x,q.z-me.o.position.z);if(k<bd){bd=k;s={x:q.x,z:q.z}}}
+    }
+    if(s)dmgDirs.push({x:s.x,z:s.z,t:0});
+  }
+  return ok;
+};
+
+function project(x,y,z,W,H){
+  pv.set(x,y,z).project(cam);
+  let ax=pv.x,ay=pv.y;const behind=pv.z>1;
+  if(behind){ax=-ax;ay=-ay}
+  const on=!behind&&Math.abs(ax)<.92&&Math.abs(ay)<.88;
+  return{on,sx:(ax+1)/2*W,sy:(1-ay)/2*H,ax,ay};
+}
+function edgeArrow(c,ax,ay,W,H,col,rad){
+  const m=Math.hypot(ax,ay)||1;ax/=m;ay/=m;
+  const k=rad||Math.min((W/2-46)/Math.max(.001,Math.abs(ax)),(H/2-70)/Math.max(.001,Math.abs(ay)));
+  const px=W/2+ax*k,py=H/2-ay*k;
+  c.save();c.translate(px,py);c.rotate(Math.atan2(-ay,ax));c.fillStyle=col;
+  c.beginPath();c.moveTo(16,0);c.lineTo(-10,-11);c.lineTo(-4,0);c.lineTo(-10,11);c.closePath();c.fill();c.restore();
+  return{px,py};
+}
+function overlay(){
+  const now_=performance.now(),dt=Math.min(.1,(now_-ovT)/1000);ovT=now_;
+  const W=innerWidth,H=innerHeight;
+  if(ovc.width!==W||ovc.height!==H){ovc.width=W;ovc.height=H}
+  ox.clearRect(0,0,W,H);
+  if(!me||phase!=='play'||paused)return;
+
+  /* kill streak banner */
+  const kills=mode==='camp'&&S?S.k:me.kills;
+  if(me.dead||me.deaths>lastD){streak=0;lastD=me.deaths}
+  if(kills>lastK){streak+=kills-lastK;if(streak>1)say(streak+' KILL STREAK')}
+  lastK=kills;
+
+  /* targets */
+  const list=[];
+  if(mode==='camp'&&S){for(const e of S.e)list.push({x:e.o.position.x,z:e.o.position.z,hp:e.hp/e.mhp,col:e.type==='boss'?'#ff2299':'#ffb44a',nm:e.type==='boss'?'WARLORD':''})}
+  else for(const id in RP){const q=RP[id];if(q.dead)continue;const mate=isTdm()&&q.team===me.team;list.push({x:q.x,z:q.z,hp:q.hp/100,col:mate?'#7cc45a':'#ff6a4a',nm:(mate?'ALLY ':'')+q.name})}
+  const mp=me.o.position;
+  ox.lineWidth=3;ox.textAlign='center';ox.font='700 14px system-ui,sans-serif';
+  const sz=clamp(H*.06,24,52);
+  for(const t of list){
+    const d=Math.round(Math.hypot(t.x-mp.x,t.z-mp.z)),p=project(t.x,3,t.z,W,H);
+    if(p.on){
+      const k=sz,c=k*.45;ox.strokeStyle=t.col;ox.globalAlpha=.85;
+      [[-1,-1],[1,-1],[1,1],[-1,1]].forEach(([a,b])=>{ox.beginPath();ox.moveTo(p.sx+a*k,p.sy+b*k-b*c);ox.lineTo(p.sx+a*k,p.sy+b*k);ox.lineTo(p.sx+a*k-a*c,p.sy+b*k);ox.stroke()});
+      ox.fillStyle=t.col;ox.fillText(d+'m',p.sx,p.sy+k+16);
+      if(t.nm){ox.fillText(t.nm,p.sx,p.sy-k-18)}
+      ox.fillStyle='rgba(0,0,0,.6)';ox.fillRect(p.sx-30,p.sy-k-12,60,6);
+      ox.fillStyle=t.hp>.55?'#7cc45a':t.hp>.25?'#e8b23a':'#e4472c';ox.fillRect(p.sx-29,p.sy-k-11,58*clamp(t.hp,0,1),4);
+      ox.globalAlpha=1;
+    }else{
+      const a=edgeArrow(ox,p.ax,p.ay,W,H,t.col);
+      ox.fillStyle=t.col;ox.fillText(d+'m',a.px,a.py+26);
+    }
+  }
+
+  /* red damage-direction arrows */
+  for(let i=dmgDirs.length-1;i>=0;i--){
+    const h=dmgDirs[i];h.t+=dt;
+    if(h.t>1.3){dmgDirs.splice(i,1);continue}
+    const p=project(h.x,2,h.z,W,H);
+    ox.globalAlpha=1-h.t/1.3;
+    edgeArrow(ox,p.ax,p.ay,W,H,'#ff3b2f',Math.min(W,H)*.28);
+    ox.globalAlpha=1;
+  }
+}
+(function ovLoop(){requestAnimationFrame(ovLoop);try{overlay()}catch(e){}})();
+
 buildCity(ST.land,ST.dens,7);makeShow();saveStats();updShop();
 requestAnimationFrame(frame);
 })();
 </script>
+<script>(function(){var h=document.getElementById('home'),t=0;if(!h||matchMedia('(pointer:coarse)').matches)return;addEventListener('pointermove',function(e){if(t)return;t=requestAnimationFrame(function(){t=0;var x=e.clientX/innerWidth-.5,y=e.clientY/innerHeight-.5;h.style.setProperty('--ry',(x*8).toFixed(2)+'deg');h.style.setProperty('--rx',(-y*6).toFixed(2)+'deg')})},{passive:true})})();</script>
 </body></html>
