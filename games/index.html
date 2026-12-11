@@ -256,14 +256,55 @@ header{transform:translateZ(0)}
 .game h3{text-shadow:0 2px 0 #8a6200,0 4px 6px #000!important}
 .game:after{background:linear-gradient(160deg,#ffffff40 0,#fff0 24%),linear-gradient(180deg,#0000 48%,#020817e6 100%)!important}
 </style>
+<style>
+html,body{overflow-x:hidden}
+.games{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:12px!important;overflow:visible!important;scroll-snap-type:none!important;padding:8px 0 14px!important;touch-action:auto!important;transform:none!important}
+.game{flex:none!important;width:auto!important;min-width:0!important;min-height:clamp(240px,46vw,380px)!important;padding:12px!important}
+.row-head .actions{display:none!important}
+.game h3{overflow-wrap:anywhere}
+</style>
+<style>
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0 4px}
+.tab{padding:12px 8px;border-radius:14px;border:1px solid #21dfff;background:linear-gradient(135deg,#092b4a,#1b1550);color:var(--text);font-weight:800;font-size:clamp(14px,3.6vw,18px);box-shadow:0 0 13px #00d9ff22}
+body[data-tab="cls"] .row-block[data-cat="off"],body[data-tab="off"] .row-block[data-cat="cls"]{display:none!important}
+.tab.on{background:linear-gradient(135deg,#21efff,#bd42ff);color:#020817;box-shadow:0 0 18px #21efff88}
+
+.stats-online{margin-top:10px;grid-template-columns:repeat(2,1fr)!important}
+.pbtn{display:flex!important;justify-content:space-between;align-items:center;gap:10px;width:100%;margin-top:12px;font:inherit;font-weight:800;font-size:15px!important;padding:11px 14px!important;cursor:pointer;text-align:left}
+.lvl-panel{margin-top:10px;padding:14px;border:1px solid #24517e;border-radius:14px;background:#ffffff0d}
+.lvl-panel[hidden]{display:none}
+.lvl-now{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.lvl-badge{font-size:30px;line-height:1}
+.lvl-now b{font-size:17px}
+.lvl-bar{height:12px;border-radius:99px;background:#ffffff1f;overflow:hidden;margin:10px 0 4px}
+.lvl-bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#00d9ff,#7a5cff)}
+.lvl-list{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:6px}
+.lvl-list li{display:flex;justify-content:space-between;gap:10px;padding:8px 10px;border-radius:10px;background:#ffffff0d;font-size:13px}
+.lvl-list li span:last-child{color:var(--muted);text-align:right}
+.lb{margin-top:16px}
+.lb-title{margin:0 0 8px;font-size:16px}
+.lb-cols{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+.lb-cols h4{margin:0 0 6px;font-size:13px;color:var(--muted)}
+.lb-list{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.lb-row{display:flex;justify-content:space-between;gap:8px;padding:8px 10px;border-radius:10px;background:#ffffff0d;border:1px solid transparent;font-size:13px}
+.lb-row.me{border-color:#00d9ff;box-shadow:0 0 10px #00d9ff33}
+.lb-row .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lb-row strong{color:var(--cyan)}
+.lb-note{font-size:12px;margin:8px 0 0}
+@media(max-width:520px){.lb-cols{grid-template-columns:1fr}}
+body.light .lvl-panel,body.light .lvl-list li,body.light .lb-row{background:#f3f6ff;color:#17213a}
+body.light .lvl-bar{background:#dbe3f7}
+body.light .lb-row strong{color:#0b5fd1}
+</style>
 </head>
-<body>
+<body data-tab="cls">
 <div class="loader" id="loader" role="status"><div class="ring"></div><span id="loaderText">Loading games…</span></div>
 <header><div class="logo"><span class="star">✦</span> VITALSTAR</div><div class="actions"><a class="btn" id="authBtn" href="https://vitalstar.web.app/gamesreg.html">Login</a><button class="btn" id="musicToggle" type="button">♫ Music</button></div></header>
 <main>
 <section class="hero movie"><canvas id="movie" aria-hidden="true"></canvas><span class="badge">🎬 <span id="sceneName">VitalStar</span></span><div class="title"><h1>VITALSTAR</h1><div class="hero-sub">GAMES</div><p>Connect, compete and shine!</p><a class="cta" href="#gamesRows">▶ Explore Games</a></div></section>
-<section class="panel"><div class="profile-line"><h2>👤 My Game Profile</h2><span class="muted"><span class="online-dot"></span><span id="playerName">Player</span><span id="playerLevel" class="muted" style="margin-left:8px;font-weight:800" hidden></span></span></div><div class="stats"><div class="stat"><strong id="gamesPlayed">0</strong><span>Games played</span></div><div class="stat"><strong id="wins">0</strong><span>Wins recorded</span></div><div class="stat"><strong id="coins">0</strong><span>Virtual coins</span></div><div class="stat"><strong id="bestScore">0</strong><span>Best score</span></div></div><div class="profile-line" style="margin-top:12px"><div id="gameAuthControls" class="actions"></div></div><p id="firebaseNotice" class="muted" role="status">Log in to your VitalStar Games account before playing or saving game activity.</p></section>
+<section class="panel"><div class="profile-line"><h2>👤 VitalStar Classics Profile</h2><span class="muted"><span class="online-dot"></span><span id="playerName">Player</span><span id="playerLevel" class="muted" style="margin-left:8px;font-weight:800" hidden></span></span></div><div class="stats"><div class="stat"><strong id="gamesPlayed">0</strong><span>Games played</span></div><div class="stat"><strong id="wins">0</strong><span>Wins recorded</span></div><div class="stat"><strong id="coins">0</strong><span>Virtual coins</span></div><div class="stat"><strong id="bestScore">0</strong><span>Best score</span></div></div><div class="stats stats-online"><div class="stat"><strong id="onlineWins">0</strong><span>Online wins</span></div><div class="stat"><strong id="onlineKills">0</strong><span>Online kills</span></div></div><button class="btn pbtn" id="levelToggle" type="button" aria-expanded="false" aria-controls="levelPanel"><span>⭐ Level &amp; qualifications</span><span id="levelArrow">▾</span></button><div id="levelPanel" class="lvl-panel" hidden></div><div class="lb"><h3 class="lb-title">🏅 Top 5 Online – All Games</h3><div class="lb-cols"><div><h4>Highest wins</h4><ol id="lbWins" class="lb-list"></ol></div><div><h4>Most kills</h4><ol id="lbKills" class="lb-list"></ol></div></div><p id="lbNote" class="muted lb-note">Log in to see the leaderboard.</p></div><div class="profile-line" style="margin-top:12px"><div id="gameAuthControls" class="actions"></div></div><p id="firebaseNotice" class="muted" role="status">Log in to your VitalStar Games account before playing or saving game activity.</p></section>
 <div class="search"><input id="search" type="search" placeholder="🔍 Search games..." aria-label="Search games"></div>
+<div class="tabs" role="tablist" aria-label="Game categories"><button type="button" class="tab on" role="tab" aria-selected="true" data-cat="cls">🏆 Classics</button><button type="button" class="tab" role="tab" aria-selected="false" data-cat="off">🕹️ Arcade</button></div>
 <section class="games-section" id="gamesRows" aria-label="VitalStar games"></section><p class="muted" id="empty" hidden>No games found.</p>
 <dialog id="loginPop" aria-labelledby="popTitle"><div class="lock">🔒</div><h2 id="popTitle">Login to play</h2><p class="muted">Log in with your VitalStar account to play <b id="popGame">this game</b>.</p><a class="cta" href="https://vitalstar.web.app/gamesreg.html">Login</a><button class="btn" id="popClose" type="button">Not now</button></dialog>
 <audio id="backgroundMusic" src="./games-bg.mp3" loop preload="none"></audio>
@@ -280,18 +321,12 @@ header{transform:translateZ(0)}
    {name:'Nexora Tank',emoji:'🪖',file:'star-tank.html',image:null,hue:30,type:'premium',fx:'dust'},
    C('Mech Warriors','🤖','mech-warriors.html','photo-1593508512255-86ab42a8e620','premium'),C('Dragon Fury','🐉','dragon-fury.html','photo-1518709268805-4e9042af9f23','premium'),C('Galaxy Defender','🚀','galaxy-defender.html','photo-1446776811953-b23d57bd21aa','premium'),
    {name:'Ninja Showdown',emoji:'🥷',file:'ninja-showdown.html',image:null,hue:265,players:'2-6 Players',type:'premium'},
-   {name:'Arena Blasters',emoji:'🔫',file:'arena-blaster.html',image:null,hue:8,players:'2-6 Players',type:'premium'},
-   {name:'Last Tank Standing',emoji:'🛡️',file:'last-tank.html',image:null,hue:95,players:'2-6 Players',type:'premium'},
+   {name:'Arena Blasters',emoji:'🔫',file:'arena-blasters.html',image:null,hue:8,players:'2-6 Players',type:'premium'},
+   {name:'Last Tank Standing',emoji:'🛡️',file:'last-tank-standing.html',image:null,hue:95,players:'2-6 Players',type:'premium'},
    {name:'Treasure Hunters',emoji:'💰',file:'treasure-hunters.html',image:null,hue:42,players:'2-6 Players',type:'premium'}]},
-  {group:'Multiplayer',sub:'Play with 2 to 6 players',title:'Multiplayer Action',fx:'streaks',items:M([['Laser Tag Rush','🔦',190],['Space Dogfight','🛸',215]])},
-  {title:'Multiplayer Adventure',fx:'sparks',items:M([['Jungle Quest','🌴',130],['Pirate Raiders','🏴‍☠️',205],['Lost Temple Run','🗿',28],['Ghost Mansion Escape','👻',280]])},
-  {title:'Multiplayer Puzzle',fx:'blocks',items:M([['Color Clash','🎨',320],['Word Duel Party','🔤',175],['Bomb Pass','💣',350],['Sudoku Showdown','🔢',235],['Pipe Panic','🔧',155]])},
-  {title:'Multiplayer Sports',fx:'balls',items:M([['Soccer Arena','⚽',120],['Basket Blitz','🏀',22],['Sumo Smash','🤼',340],['Dodgeball Frenzy','🎯',0],['Mini Golf Party','⛳',100]])},
-  {group:'Two-Player Duels',sub:'Head-to-head for exactly 2 players',title:'Double Action',fx:'duel',items:D([['Twin Tanks','🪖',60],['Katana Duel','🗡️',355],['Boxing Bots','🥊',210],['Gunslinger Duel','🤠',35],['Dogfight Duo','✈️',200]])},
-  {title:'Double Adventure',fx:'orbs',items:D([['Twin Explorers','🧭',145],['Castle Escape Co-op','🏰',255],['Dual Dungeon','🕯️',300],['Treasure Twins','🗝️',50],['Raft Rescue','🛶',185]])},
   {title:'Double Classics',fx:'duel',items:[
-   P(C('Pong','🏓','pong.html','photo-1542751371-adc38448a05e','free')),P(C('Rock Paper Scissors','✊','rock-paper-scissors.html','photo-1511512578047-dfb367046420','free')),P(C('Tic-Tac-Toe','❎','tic-tac-toe.html','photo-1611996575749-79a3a250f948','free')),P(C('Neon Air Hockey','🏒','neon-air-hockey.html','photo-1519861531473-9200262188bf','free')),
-   P(C('Car Race','🏎️','car-race.html','photo-1503376780353-7e6692767b70','premium')),P(C('Zombie Survival','🧟','zombie-survival.html','photo-1509248961158-e54f6934749c','premium')),P(C('Neon Maze','🌀','neon-maze.html','photo-1519608487953-e999c86e7455','premium'))]}
+   P(C('Pong','🏓','pong.html','photo-1542751371-adc38448a05e','free')),P(C('Rock Paper Scissors','✊','rock-paper-scissors.html','photo-1511512578047-dfb367046420','free')),P(C('Tic-Tac-Toe','❎','tic-tac-toe.html','photo-1611996575749-79a3a250f948','free')),P(C('Neon Air Hockey','🏒','neon-air-hockey.html','photo-1519861531473-9200262188bf','free'))]}
+  ,{title:'Arcade Games',cat:'off',fx:'blocks',items:[['The Sniper','🎯',0],['Bubble Bash','🫧',195],['Car Race','🏎️',210],['Penalty Kick','⚽',120],['Dino Egg','🥚',95],['Snake Rush','🐍',140],['Brick Breaker','🧱',15],['Alien Invaders','👾',285],['Flappy Flyer','🐦',50],['Stack Tower','🏗️',215],['Block Drop','🟦',235],['2048 Neon','🔢',30],['Whack-a-Mole','🔨',25],['Memory Match','🃏',300],['Minesweeper','💣',350]].map(([n,e,h])=>({...N(n,e,h,'1 Player'),offline:true}))}
  ];
  /* coded, animated SVG scenes: every game gets its own unique picture (seeded by its name) */
  const rng=a=>()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
@@ -333,14 +368,14 @@ header{transform:translateZ(0)}
  const svgUrl=(g,kind)=>'data:image/svg+xml,'+encodeURIComponent(scene(g,kind).replace(/<animate(?:Transform)?\b[^>]*\/>/g,''));
  const svgBg=(g,kind)=>'url("'+svgUrl(g,kind)+'")';
  const bg=(g,kind)=>g.image?`url("https://images.unsplash.com/${g.image}?auto=format&fit=crop&w=900&q=80")`:svgBg(g,kind);
- const tagText=g=>g.isNew?'★ NEW':g.type==='premium'?'✦ PREMIUM':g.players?'👥 '+g.players.toUpperCase():'● FREE';
+ const tagText=g=>g.offline?'🕹️ ARCADE':g.isNew?'★ NEW':g.type==='premium'?'✦ PREMIUM':g.players?'👥 '+g.players.toUpperCase():'● FREE';
  const watch=(card,image,fb)=>{card.classList.add('game-loading');const loader=document.createElement('span');loader.className='card-loader';const sp=document.createElement('span');sp.className='spinner';const lb=document.createElement('span');lb.textContent='LOADING ART';loader.append(sp,lb);card.appendChild(loader);const probe=new Image();probe.onload=()=>{card.classList.remove('game-loading');card.classList.add('image-ready')};probe.onerror=()=>{card.classList.remove('game-loading');card.classList.add('image-failed');loader.remove();if(fb)card.style.setProperty('--game-bg',fb)};probe.src='https://images.unsplash.com/'+image+'?auto=format&fit=crop&w=900&q=80'};
  /* render(root,onPlay): onPlay given -> cards are articles with a Play button; otherwise plain links */
  function render(root,onPlay){
   const frag=document.createDocumentFragment(),pre=new Set();
   rows.forEach(r=>{
    if(r.group){const h=document.createElement('h2');h.className='group-title';h.textContent=r.group;frag.appendChild(h);const p=document.createElement('p');p.className='group-sub';p.textContent=r.sub||'';frag.appendChild(p)}
-   const block=document.createElement('div');block.className='row-block';
+   const block=document.createElement('div');block.className='row-block';block.dataset.cat=r.cat||'cls';
    const head=document.createElement('div');head.className='row-head';
    const t=document.createElement('h2'),n=document.createElement('small');t.textContent=r.title;n.textContent=r.items.length+' games';t.appendChild(n);
    const act=document.createElement('div');act.className='actions';
@@ -596,7 +631,8 @@ async function loadProfile(user){
    stats.wins=Math.max(stats.wins,Number(ws.wins)||0);
    profileExtra={level:Number(w.level)||1,icon:typeof w.icon==='string'?w.icon:'🔰',xp:Number(w.xp)||0};
   }
-  updateProfile();
+  try{const o=await db.doc('gameLeaderboard/'+user.uid).get();if(o.exists)onlineStats={wins:Number(o.data().onlineWins)||0,kills:Number(o.data().onlineKills)||0}}catch(e){console.warn(e)}
+  updateProfile();loadLeaderboard();
   notice('Signed in. Your profile and game activity are connected to Firebase.');
  }catch(e){playerName=String(user.displayName||user.email?.split('@')[0]||'Player').slice(0,30);updateProfile();notice('Signed in, but your saved stats could not load. Check your Firestore rules: '+e.message,true)}
 }
@@ -616,18 +652,61 @@ async function launchGame(game){
 }
 $('popClose').onclick=()=>$('loginPop').close();
 $('authBtn').addEventListener('click',e=>{if(currentUser){e.preventDefault();auth.signOut()}});
-$('search').addEventListener('input',e=>{
- const q=e.target.value.trim().toLowerCase();let any=false;
+$('search').addEventListener('input',applyFilter);
+let tabCat='cls';
+function applyFilter(){
+ const q=$('search').value.trim().toLowerCase();let any=false;document.body.dataset.tab=q?'all':tabCat;
  document.querySelectorAll('.row-block').forEach(row=>{
-  let found=0;
-  row.querySelectorAll('.game').forEach(c=>{const ok=c.querySelector('h3').textContent.toLowerCase().includes(q);c.hidden=!ok;if(ok)found++});
+  let found=0;const inTab=row.dataset.cat===tabCat;
+  row.querySelectorAll('.game').forEach(c=>{const ok=c.querySelector('h3').textContent.toLowerCase().includes(q)&&(q||inTab);c.hidden=!ok;if(ok)found++});
   row.hidden=!found;if(found)any=true;
  });
  document.querySelectorAll('.group-title,.group-sub').forEach(h=>h.hidden=!!q);
  $('empty').hidden=any;
-});
+}
+document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>{tabCat=b.dataset.cat;document.querySelectorAll('.tab').forEach(x=>{const on=x===b;x.classList.toggle('on',on);x.setAttribute('aria-selected',on)});applyFilter();scrollTo({top:0})}));
 let profileExtra=null;
-function updateProfile(){const lv=$('playerLevel');if(lv){if(currentUser&&profileExtra){lv.hidden=false;lv.textContent=profileExtra.icon+' Lv '+profileExtra.level;lv.title=profileExtra.xp+' XP'}else lv.hidden=true}$('playerName').textContent=currentUser?playerName:'Login required';$('gamesPlayed').textContent=stats.played;$('wins').textContent=stats.wins;$('coins').textContent=stats.coins;$('bestScore').textContent=stats.best}
+let onlineStats={wins:0,kills:0};
+const LV_TITLES=['Recruit','Scout','Fighter','Gunner','Veteran','Elite','Captain','Commander','Champion','Legend'];
+const lvTitle=n=>LV_TITLES[Math.min(n,LV_TITLES.length)-1];
+const xpFor=n=>50*n*(n-1); // XP needed to reach level n
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function renderLevels(){
+ const box=$('levelPanel');if(!box)return;
+ if(!currentUser||!profileExtra){box.innerHTML='<p class="muted" style="margin:0">Log in to see your level and what you need for the next ones.</p>';return}
+ const lv=Math.max(1,profileExtra.level),xp=profileExtra.xp,cur=xpFor(lv),next=xpFor(lv+1);
+ const pct=Math.max(0,Math.min(100,Math.round((xp-cur)/(next-cur)*100)));
+ let h='<div class="lvl-now"><span class="lvl-badge">'+esc(profileExtra.icon)+'</span><div><b>Level '+lv+' \u2013 '+lvTitle(lv)+'</b><div class="muted" style="font-size:12px">'+xp+' XP total</div></div></div>';
+ h+='<div class="lvl-bar"><i style="width:'+pct+'%"></i></div><div class="muted" style="font-size:12px">'+Math.max(0,next-xp)+' XP to Level '+(lv+1)+'</div>';
+ h+='<ul class="lvl-list">';
+ for(let n=lv+1;n<=lv+9;n++)h+='<li><span>\uD83D\uDD12 Level '+n+' \u00B7 '+lvTitle(n)+'</span><span>Qualification: '+xpFor(n)+' XP ('+Math.max(0,xpFor(n)-xp)+' more)</span></li>';
+ h+='</ul>';
+ if(lv>1)h+='<p class="muted" style="font-size:12px;margin:10px 0 0">\u2705 '+(lv-1)+' level'+(lv>2?'s':'')+' already passed.</p>';
+ box.innerHTML=h;
+}
+$('levelToggle').addEventListener('click',()=>{const b=$('levelToggle'),p=$('levelPanel'),open=p.hidden;p.hidden=!open;b.setAttribute('aria-expanded',open);$('levelArrow').textContent=open?'\u25B4':'\u25BE'});
+function renderBoard(id,rows,key){
+ const ol=$(id);ol.textContent='';
+ if(!rows.length){const li=document.createElement('li');li.className='lb-row';li.textContent='No online results yet';ol.appendChild(li);return}
+ rows.forEach((r,i)=>{
+  const li=document.createElement('li');li.className='lb-row'+(currentUser&&r.id===currentUser.uid?' me':'');
+  const a=document.createElement('span');a.className='nm';a.textContent=(['\uD83E\uDD47','\uD83E\uDD48','\uD83E\uDD49'][i]||(i+1)+'.')+' '+r.name;
+  const b=document.createElement('strong');b.textContent=r[key];
+  li.append(a,b);ol.appendChild(li);
+ });
+}
+function clearBoards(msg){renderBoard('lbWins',[],'wins');renderBoard('lbKills',[],'kills');$('lbNote').textContent=msg}
+async function loadLeaderboard(){
+ try{
+  const col=db.collection('gameLeaderboard');
+  const [w,k]=await Promise.all([col.orderBy('onlineWins','desc').limit(5).get(),col.orderBy('onlineKills','desc').limit(5).get()]);
+  const map=sn=>sn.docs.map(d=>{const x=d.data();return{id:d.id,name:String(x.playerName||'Player').slice(0,30),wins:Number(x.onlineWins)||0,kills:Number(x.onlineKills)||0}});
+  renderBoard('lbWins',map(w).filter(r=>r.wins>0),'wins');
+  renderBoard('lbKills',map(k).filter(r=>r.kills>0),'kills');
+  $('lbNote').textContent='Online matches only, combined across all games.';
+ }catch(e){clearBoards('Leaderboard could not load. Check your Firestore rules for gameLeaderboard.');console.warn(e)}
+}
+function updateProfile(){const lv=$('playerLevel');if(lv){if(currentUser&&profileExtra){lv.hidden=false;lv.textContent=profileExtra.icon+' Lv '+profileExtra.level;lv.title=profileExtra.xp+' XP'}else lv.hidden=true}$('playerName').textContent=currentUser?playerName:'Login required';$('gamesPlayed').textContent=stats.played;$('wins').textContent=stats.wins;$('coins').textContent=stats.coins;$('bestScore').textContent=stats.best;$('onlineWins').textContent=onlineStats.wins;$('onlineKills').textContent=onlineStats.kills;renderLevels()}
 const light=matchMedia('(prefers-color-scheme: light)'),applyTheme=()=>{
  document.body.classList.toggle('light',light.matches);
  document.querySelector('meta[name="theme-color"]').content=light.matches?'#ffffff':'#070b18';
@@ -642,7 +721,7 @@ auth.onAuthStateChanged(async found=>{
  if(user)$('loginPop').close();
  setAuthUI(user);
  if(!user){
-  stats={played:0,wins:0,coins:0,best:0};playerName='Player';profileExtra=null;updateProfile();
+  stats={played:0,wins:0,coins:0,best:0};playerName='Player';profileExtra=null;onlineStats={wins:0,kills:0};updateProfile();clearBoards('Log in to see the leaderboard.');
   notice('Log in to your VitalStar Games account before playing or saving game activity.');return
  }
  notice('Signed in. Loading your game profile…');await loadProfile(user);renderGames();
