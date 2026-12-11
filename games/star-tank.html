@@ -512,8 +512,8 @@ for(const[hs,f,d]of HORN[bar]||[])if(hs===st)brass(X,bus,t,f,d,.16)}
 const buf=await X.startRendering(),d=buf.getChannelData(0),L=Math.floor(sr*loop),out=AC.createBuffer(1,L,sr),o=out.getChannelData(0);
 for(let i=0;i<L;i++)o[i]=d[i];for(let i=0;i<d.length-L&&i<L;i++)o[i]+=d[L+i];
 let pk=0;for(let i=0;i<L;i++)pk=Math.max(pk,Math.abs(o[i]));const k=pk>0?.8/pk:1;for(let i=0;i<L;i++)o[i]*=k;return out}
-function startMusic(){if(!AC||musG||musTry>2||!sfxDry||!NB)return;musTry++;musG=0;
-renderMusic().then(buf=>{musG=AC.createGain();musG.gain.value=0;musG.connect(sfxDry);const src=AC.createBufferSource();src.buffer=buf;src.loop=true;src.connect(musG);src.start()}).catch(()=>{musG=null})}
+let musBusy=false;function startMusic(){if(!AC||musG||musBusy||musTry>2||!sfxDry||!NB)return;musBusy=true;musTry++;musG=0;
+renderMusic().then(buf=>{musG=AC.createGain();musG.gain.value=0;musG.connect(sfxDry);const src=AC.createBufferSource();src.buffer=buf;src.loop=true;src.connect(musG);src.start()}).catch(()=>{musG=null;musBusy=false})}
 /* ---------- explosions & particles ---------- */
 function mkTex(st){const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),g=x.createRadialGradient(32,32,0,32,32,32);st.forEach(s=>g.addColorStop(s[0],s[1]));x.fillStyle=g;x.fillRect(0,0,64,64);return new THREE.CanvasTexture(c)}
 const texSoft=mkTex([[0,'rgba(255,255,255,1)'],[.45,'rgba(255,255,255,.55)'],[1,'rgba(255,255,255,0)']]),texFire=mkTex([[0,'rgba(255,255,235,1)'],[.28,'rgba(255,205,95,.95)'],[.62,'rgba(255,110,30,.5)'],[1,'rgba(160,40,0,0)']]);
