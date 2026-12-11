@@ -101,7 +101,7 @@ input::placeholder{color:rgba(216,246,255,.4)}
   <div class="panel st"><span class="lbl">Time</span> <b id="tl">0:00</b>&nbsp;&nbsp;<span class="lbl">Kills</span> <b id="mk">0</b><div id="sb"></div></div>
 </div>
 <div id="banner"></div>
-<div id="bar" hidden><button id="pauseBtn" aria-label="Pause" hidden>II</button><button id="chatBtn" hidden>CHAT</button><button id="leave">LEAVE</button></div>
+<div id="bar" hidden><button id="pauseBtn" aria-label="Pause" hidden style="display:none!important">II</button><button id="chatBtn" hidden>CHAT</button><button id="leave" hidden style="display:none!important">LEAVE</button></div>
 <div id="feed"></div><div id="kf"></div><div id="spec" class="panel" hidden style="position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 22px);z-index:8;display:flex;gap:12px;align-items:center"><span id="specN"></span><button class="b" id="specB" type="button" style="width:auto;margin:0;padding:8px 14px">NEXT</button></div>
 <div id="mChat" class="chatbox" hidden><div class="rlog" id="mLog" style="height:110px"></div><form class="rform" id="mForm"><input id="mText" maxlength="180" placeholder="Say something…" autocomplete="off" aria-label="Chat message"><button type="submit">SEND</button></form></div>
 <div id="zone" hidden></div><div id="orbit" hidden></div><div id="base" hidden><div id="knob"></div></div><button id="fire" hidden><i id="fk"></i><span>FIRE</span></button><button id="gren" hidden>GRENADE</button><button id="mineb" hidden>MINE</button>
@@ -117,7 +117,7 @@ input::placeholder{color:rgba(216,246,255,.4)}
       <p class="kick" style="margin-top:18px">VS AI SETTINGS</p>
       <div class="row"><span class="lbl">AI difficulty</span><select id="diff"><option value="easy">Easy</option><option value="normal" selected>Medium</option><option value="hard">Hard</option><option value="expert">Expert</option></select></div>
       <div class="row"><span class="lbl">Landscape</span><select id="mapA"></select></div>
-      <div class="row"><span class="lbl">Match length</span><select id="durA"><option value="60">1 minute</option><option value="120" selected>2 minutes</option><option value="180">3 minutes</option><option value="300">5 minutes</option></select></div>
+      <div class="row" style="display:none"><span class="lbl">Match length</span><select id="durA"><option value="60">1 minute</option><option value="120" selected>2 minutes</option><option value="180">3 minutes</option><option value="300">5 minutes</option></select></div>
       <div class="row"><span class="lbl">Teams</span><select id="teamA"><option value="0" selected>Free for all</option><option value="1">2v2 teams (you + Beta vs Alpha + Gamma)</option></select></div>
       <button class="go" id="bots">START MATCH</button>
     </div>
@@ -136,7 +136,7 @@ input::placeholder{color:rgba(216,246,255,.4)}
     <div class="row"><span class="lbl">Password</span><div class="pw"><button class="keyb" id="pwKey" type="button" aria-pressed="false" aria-label="Add a password">🔑</button><span id="pwHint">Optional · tap the key to add a password</span></div><input id="roomPw" maxlength="16" placeholder="Choose a password" autocomplete="off" aria-label="Room password" hidden style="margin-top:8px"></div>
     <div class="row"><span class="lbl">Landscape</span><select id="mapO"></select></div>
     <div class="row"><span class="lbl">Tank for this room (players need it unlocked)</span><select id="tankO"></select></div>
-    <div class="row"><span class="lbl">Match length</span><select id="durO"><option value="60">1 minute</option><option value="120" selected>2 minutes</option><option value="180">3 minutes</option><option value="300">5 minutes</option></select></div>
+    <div class="row" style="display:none"><span class="lbl">Match length</span><select id="durO"><option value="60">1 minute</option><option value="120" selected>2 minutes</option><option value="180">3 minutes</option><option value="300">5 minutes</option></select></div>
     <div class="row"><span class="lbl">Teams</span><select id="teamO"><option value="0">Free for all</option><option value="1">2v2 teams (slots 1+3 vs 2+4)</option></select></div>
     <button class="go" id="create">CREATE ROOM</button>
     <button class="b" id="backC">Back</button>
@@ -159,7 +159,7 @@ input::placeholder{color:rgba(216,246,255,.4)}
     <p class="kick" id="rcode">ROOM LOBBY</p><h1 id="rc" style="font-size:clamp(26px,8vw,38px);overflow-wrap:anywhere">ROOM</h1>
     <div id="tags"></div>
     <div class="row"><span class="lbl">Landscape (host sets)</span><select id="rmap"></select></div>
-    <div class="row"><span class="lbl">Match length (host sets)</span><select id="rdur"><option value="60">1 minute</option><option value="120">2 minutes</option><option value="180">3 minutes</option><option value="300">5 minutes</option></select></div>
+    <div class="row" style="display:none"><span class="lbl">Match length (host sets)</span><select id="rdur"><option value="60">1 minute</option><option value="120">2 minutes</option><option value="180">3 minutes</option><option value="300">5 minutes</option></select></div>
     <button class="go" id="ready">I'M READY</button>
     <button class="b" id="lv2">Leave room</button>
     <p id="note" style="font-size:13px">Waiting for another player…</p>
@@ -563,7 +563,7 @@ hide('end');hide('hud');hide('bar');hide('zone');hide('orbit');hide('fire');hide
 if(r&&rm){try{await r.child('players/'+myId).onDisconnect().cancel();await r.child('players/'+myId).remove();if(!(await r.child('players').get()).val())await r.remove()}catch{}}}
 /* ---------- match flow ---------- */
 const SP=i=>{const a=i/5*TAU+.6;return[Math.cos(a)*62,Math.sin(a)*62]};
-function begin(sa,d,ids){dur=d;startT=sa;endT=sa+d*1000;phase='count';lastN=-1;crates.forEach(c=>c.taken=-1);{const mi=curMap;curMap=-1;buildWorld(mi)}mines.splice(0).forEach(n=>scene.remove(n.m));hitDirs=[];hms=[];$('kf').replaceChildren();clearFx();sh.splice(0).forEach(s=>scene.remove(s.m));ids.forEach((id,i)=>{const e=P[id];if(!e)return;const s=SP(i);Object.assign(e,{x:s[0],z:s[1],tx:s[0],tz:s[1],h:Math.atan2(-s[0],-s[1]),th:Math.atan2(-s[0],-s[1]),hp:100,dead:false,kills:0,deaths:0,rl:0,shield:0,rapid:0,inv:0,boost:0,homing:0,mines:0,shots:0,hits:0,streak:0,best:0,buf:[]});e.aim=e.h;e.ta=e.h;e.t.g.visible=true});
+function begin(sa,d,ids){dur=d;startT=sa;endT=Infinity;phase='count';lastN=-1;crates.forEach(c=>c.taken=-1);{const mi=curMap;curMap=-1;buildWorld(mi)}mines.splice(0).forEach(n=>scene.remove(n.m));hitDirs=[];hms=[];$('kf').replaceChildren();clearFx();sh.splice(0).forEach(s=>scene.remove(s.m));ids.forEach((id,i)=>{const e=P[id];if(!e)return;const s=SP(i);Object.assign(e,{x:s[0],z:s[1],tx:s[0],tz:s[1],h:Math.atan2(-s[0],-s[1]),th:Math.atan2(-s[0],-s[1]),hp:100,dead:false,kills:0,deaths:0,rl:0,shield:0,rapid:0,inv:0,boost:0,homing:0,mines:0,shots:0,hits:0,streak:0,best:0,buf:[]});e.aim=e.h;e.ta=e.h;e.t.g.visible=true});
 aimAng=null;aimV=null;gHold=false;hide('menu');hide('end');show('hud');show('bar');if(TOUCHCAP)touch=true;$('pauseBtn').hidden=mode!=='bots';$('chatBtn').hidden=mode!=='online';unread=0;updChatBtn();openChat(false);if(touch){show('zone');show('orbit');show('fire')}audio();setWake(true)}
 function finish(){if(phase==='over')return;phase='over';paused=false;$('kf').replaceChildren();hide('pauseOv');openChat(false);$('feed').replaceChildren();const sc=p=>(p.dead?0:1000)+p.kills,arr=Object.values(P).sort((a,b)=>sc(b)-sc(a)),TT=teamOn(),tk=[0,0],ts=[0,0];arr.forEach(p=>{tk[p.team]+=p.kills;ts[p.team]+=sc(p)});const top=TT?Math.max(ts[0],ts[1]):sc(arr[0]),tied=TT?ts[0]===ts[1]:arr.filter(p=>sc(p)===top).length>1,mine=TT?ts[me.team]===top:sc(me)===top,res=mine?(tied?'draw':'win'):'loss';
 $('eT').textContent=res==='win'?'VICTORY':res==='draw'?'DRAW':'DEFEATED';const l=$('eL');l.replaceChildren();arr.forEach((p,i)=>{const e=document.createElement('div');e.className='tag';const a=document.createElement('span');a.textContent=(i+1)+'. '+(TT?(p.team?'[B] ':'[A] '):'')+(p.ic?p.ic+' ':'')+p.name;const b=document.createElement('b');b.textContent=p.kills+' kills';e.append(a,b);l.append(e)});
@@ -579,7 +579,7 @@ else{paused=false;const d=now()-pT;startT+=d;endT+=d;for(const id in P)if(P[id].
 $('pauseBtn').onclick=()=>doPause(true);$('resume').onclick=()=>doPause(false);$('quit').onclick=()=>exitRoom(true);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)doPause(true);else if(phase!=='home')setWake(true)});
 /* ---------- input ---------- */
-addEventListener('keydown',e=>{if(['INPUT','SELECT','TEXTAREA'].includes(document.activeElement&&document.activeElement.tagName))return;keys[e.code]=true;if(!TOUCHCAP)touch=false;if(e.code==='Space'){firing=true;if(phase==='play')e.preventDefault()}if(e.code==='KeyP'||e.code==='Escape')doPause(!paused)});addEventListener('keyup',e=>{keys[e.code]=false;if(e.code==='Space')firing=false});
+addEventListener('keydown',e=>{if(['INPUT','SELECT','TEXTAREA'].includes(document.activeElement&&document.activeElement.tagName))return;keys[e.code]=true;if(!TOUCHCAP)touch=false;if(e.code==='Space'){firing=true;if(phase==='play')e.preventDefault()}});addEventListener('keyup',e=>{keys[e.code]=false;if(e.code==='Space')firing=false});
 addEventListener('pointermove',e=>{if(e.pointerType==='mouse'){touch=false;mouse.set(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1)}});
 addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&e.button===0&&!e.target.closest('button,input,select,.card,.chatbox'))firing=true});addEventListener('pointerup',e=>{if(e.pointerType==='mouse'&&e.button===0)firing=false});
 const zone=$('zone'),base=$('base'),knob=$('knob'),fb=$('fire');
@@ -758,14 +758,14 @@ fcd-=dt;if(dt>.024)slowT+=dt;else slowT=Math.max(0,slowT-dt*.5);if(dt<.0185)fast
 if(fcd<=0){if(slowT>1.5&&PR>Math.min(1,PRMAX)){PR=Math.max(Math.min(1,PRMAX),PR-.25);rd.setPixelRatio(PR);rd.setSize(innerWidth,innerHeight,false);slowT=0;fcd=3}else if(fastT>6&&PR<PRMAX){PR=Math.min(PRMAX,PR+.25);rd.setPixelRatio(PR);rd.setSize(innerWidth,innerHeight,false);fastT=0;fcd=4}}
 if(me&&phase!=='home'&&phase!=='lobby'){
 if(phase==='count'){const n=Math.ceil((startT-tn)/1000);if(n!==lastN){lastN=n;if(n>0){say(String(n));sfx('tick')}}if(tn>=startT){phase='play';say('FIGHT!');sfx('pick')}}
-if(phase==='play'&&(tn>=endT||(tn>startT+4000&&Object.values(P).filter(p=>!p.dead).length<=1))){phase='ending';setTimeout(finish,900)}
+if(phase==='play'&&(tn>startT+4000&&Object.values(P).filter(p=>!p.dead).length<=1)){phase='ending';setTimeout(finish,900)}
 if(phase==='play'){updateMe(dt);zoneDmg(dt);if(mode==='bots')for(const id in P)if(P[id].bot)botAI(P[id],dt)}
 updateCrates(dt,tn);
 for(const id in P){const e=P[id];if(e===me||e.bot){e.rec=Math.max(0,e.rec-dt*2.4)}else{const B=e.buf,rt=tn-110;if(B&&B.length){while(B.length>2&&B[1].t<=rt)B.shift();const a=B[0],b=B[1];if(b&&rt>a.t){const f=clamp((rt-a.t)/Math.max(1,b.t-a.t),0,1);e.x=a.x+(b.x-a.x)*f;e.z=a.z+(b.z-a.z)*f;e.h=a.h+angDiff(b.h,a.h)*f;e.aim=a.a+angDiff(b.a,a.a)*f}else{e.x=a.x;e.z=a.z;e.h=a.h;e.aim=a.a}}e.rec=Math.max(0,e.rec-dt*2.4)}
 e.t.g.position.set(e.x,0,e.z);e.t.g.rotation.y=e.h;e.t.tur.rotation.y=e.aim-e.h;e.t.bar.position.z=2.5-e.rec;e.t.sm.visible=e===me&&e.shield>0;
 e.b.visible=!e.dead;e.b.position.set(e.x,5,e.z);e.b.quaternion.copy(cam.quaternion);e.fg.scale.x=Math.max(.001,e.hp/100);e.fg.position.x=-(1-e.hp/100)*1.4}
 const pn=performance.now();if(ref&&phase!=='over'&&pn-lastSend>250){lastSend=pn;ref.child('players/'+myId).update({hp:me.hp,k:me.kills,d:me.deaths,dead:!!me.dead}).catch(()=>{})}
-const left=Math.max(0,Math.ceil((endT-tn)/1000));$('tl').textContent=Math.floor(left/60)+':'+String(left%60).padStart(2,'0');$('mk').textContent=me.kills;
+const left=Math.max(0,Math.floor((tn-startT)/1000));$('tl').textContent=Math.floor(left/60)+':'+String(left%60).padStart(2,'0');$('mk').textContent=me.kills;
 const hv=Math.round(me.hp);if(hv!==hpV){hpV=hv;const h=$('hp');h.style.width=hv+'%';h.style.backgroundColor=hv>55?'#7cc45a':hv>25?'#e8b23a':'#e4472c'}$('rl').style.width=Math.round((1-me.rl/(me.rm||RL))*100)+'%';
 radT+=dt;if(radT>.04){radT=0;radar()}
 {const gb=$('gren');gb.hidden=!(touch&&phase==='play'&&!me.dead);const gt=gHold?'THROW '+Math.round(gP*100)+'%':'GRENADE x'+SHOP.gren;if(gb.textContent!==gt)gb.textContent=gt;gb.style.opacity=SHOP.gren?'':.45;const gc=(touch?'':'G: ')+'💣 x'+SHOP.gren+(me.mines?(touch?'':'  B: ')+' mines x'+me.mines:'')+(me.homing?'  homing x'+me.homing:'')+(me.boost>0?'  speed!':'');if($('gc').textContent!==gc)$('gc').textContent=gc}
