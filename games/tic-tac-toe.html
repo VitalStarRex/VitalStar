@@ -1,0 +1,44 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Tic-Tac-Toe</title>
+<style>:root{--c:#00d9ff;--t:#eaf2ff}*{box-sizing:border-box}html,body{margin:0;min-height:100%;background:radial-gradient(circle at 50% 0,#1b2150,#0b0f24 60%) fixed;color:var(--t);font-family:system-ui,sans-serif;touch-action:manipulation}
+body{display:flex;flex-direction:column;align-items:center;padding:env(safe-area-inset-top) 12px env(safe-area-inset-bottom)}
+h1{margin:14px 0 4px;font-size:22px;letter-spacing:2px;color:var(--c);text-shadow:0 0 12px var(--c)}
+button,input{font:inherit;border-radius:12px;border:2px solid var(--c);background:#10173a;color:var(--t);padding:12px 16px;margin:5px 0;width:100%}
+button{font-weight:800;cursor:pointer;background:linear-gradient(#2b6bff,#6a3cff);border-color:#8fb4ff}button.g{background:#10173a;border-color:#4a5690}
+.card{width:min(420px,100%);margin-top:8px}#msg{min-height:22px;color:#ffd23a;text-align:center;font-size:14px;margin:6px 0}
+#top{display:flex;justify-content:space-between;width:min(560px,100%);font-weight:800;margin:8px 0}#game{width:min(560px,100%);text-align:center}
+canvas{width:100%;height:auto;max-height:70vh;background:#070b1c;border:2px solid var(--c);border-radius:14px;touch-action:none}
+.cell{height:92px;font-size:44px;margin:0;padding:0}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}.big{font-size:44px;padding:18px 0}
+</style></head><body><h1>Tic-Tac-Toe</h1><div id="msg"></div>
+<div id="lobby" class="card" hidden><input id="nm" maxlength="20" placeholder="Your name" autocomplete="off"><button onclick="quick()">⚡ Quick match</button><button class="g" onclick="create(true)">🔒 Create private room</button><input id="jc" maxlength="5" placeholder="Room code" autocapitalize="characters"><button class="g" onclick="joinCode()">Join with code</button><button class="g" onclick="location.href='./'">← Back to hub</button></div>
+<div id="game" hidden><div id="top"><span id="a"></span><span id="st"></span><span id="b"></span></div><div id="stage"></div><button class="g" onclick="leave()">Leave match</button></div>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script>
+const GAME='ttt';firebase.initializeApp({apiKey:'AIzaSyAvkpeMcgoJ6k7n_VergJnqvDNjgi681lc',authDomain:'vitalstargames.firebaseapp.com',databaseURL:'https://vitalstargames-default-rtdb.firebaseio.com',projectId:'vitalstargames',storageBucket:'vitalstargames.firebasestorage.app',messagingSenderId:'969606402370',appId:'1:969606402370:web:503ca884ac1b01f355b8db'});
+const auth=firebase.auth(),db=firebase.database(),$=i=>document.getElementById(i),R=db.ref('duelRooms/'+GAME);
+let me,rm,seat=0,room=null,began=0,left=0;
+const msg=t=>$('msg').textContent=t||'',TS=firebase.database.ServerValue.TIMESTAMP;
+function nm(){const n=($('nm').value||'').replace(/[<>]/g,'').trim().slice(0,20)||'Player';try{localStorage.vsName=n}catch(e){}return n}
+try{$('nm').value=localStorage.vsName||''}catch(e){}
+auth.onAuthStateChanged(u=>{if(!u||u.isAnonymous){msg('Log in from the VitalStar games hub first.');return}me=u.uid;$('lobby').hidden=false});
+async function create(priv){try{const code=Math.random().toString(36).slice(2,7).toUpperCase();rm=R.child(code);await rm.set({game:GAME,host:me,hostName:nm(),status:'waiting',priv:!!priv,created:TS});seat=0;rm.onDisconnect().remove();enter(code)}catch(e){msg('Could not create a room: '+e.message)}}
+async function join(code){try{const r=R.child(code),s=await r.once('value'),v=s.val();if(!v||v.status!=='waiting'||v.guest||v.host===me)return false;
+ const t=await r.child('guest').transaction(c=>c?undefined:{uid:me,name:nm()});if(!t.committed||!t.snapshot.val()||t.snapshot.val().uid!==me)return false;
+ rm=r;seat=1;r.child('guest').onDisconnect().remove();enter(code);return true}catch(e){return false}}
+async function joinCode(){const c=($('jc').value||'').trim().toUpperCase();if(c.length<3)return msg('Enter the room code.');msg('Joining…');if(!await join(c))msg('Room not found or already full.')}
+async function quick(){msg('Looking for an opponent…');try{const s=await R.orderByChild('status').equalTo('waiting').limitToFirst(15).once('value');const now=Date.now();
+ for(const [k,v] of Object.entries(s.val()||{})){if(!v.priv&&!v.guest&&v.host!==me&&now-v.created<600000&&await join(k))return}}catch(e){}create(false)}
+function enter(code){$('lobby').hidden=true;$('game').hidden=false;msg(seat?'Joined. Get ready!':'Waiting for an opponent… Room code: '+code);
+ rm.on('value',s=>{room=s.val();if(!room){if(!left)leave('Room closed');return}
+  if(seat===0&&room.status==='waiting'&&room.guest){rm.child('status').set('live');if(INIT)rm.update(INIT)}
+  if(room.status==='live'&&!began){began=1;msg('');$('a').textContent=room.hostName;$('b').textContent=(room.guest||{}).name||'';begin()}
+  if(began&&room.status==='live'&&seat===0&&!room.guest){msg('Opponent left.');rm.update({status:'finished',w:'h'})}
+  if(began)onRoom(room)})}
+function leave(m){left=1;try{rm.off();if(seat===0)rm.remove();else rm.child('guest').remove()}catch(e){}if(m){msg(m);setTimeout(()=>location.reload(),1500)}else location.reload()}
+const INIT={turn:'x'};let mk='x';
+const L=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+function win(c){for(const [a,b,d] of L)if(c[a]&&c[a]===c[b]&&c[a]===c[d])return c[a];return Object.keys(c).length>=9?'d':''}
+function begin(){mk=seat?'o':'x';$('stage').innerHTML='<div class="grid">'+[...Array(9)].map((_,i)=>'<button class="cell g" id="c'+i+'" onclick="mv('+i+')"></button>').join('')+'</div>'}
+function mv(i){const c=room.c||{};if(room.status!=='live'||room.w||room.turn!==mk||c[i])return;const n={...c,[i]:mk},w=win(n),u={['c/'+i]:mk,turn:mk==='x'?'o':'x'};if(w){u.w=w;u.status='finished'}rm.update(u).catch(e=>msg(e.message))}
+function onRoom(r){const c=r.c||{};for(let i=0;i<9;i++)$('c'+i).textContent=c[i]==='x'?'❌':c[i]==='o'?'⭕':'';
+ $('st').textContent=r.w?(r.w==='d'?'Draw!':r.w===mk?'You win! 🎉':'You lose'):(r.turn===mk?'Your turn ('+(mk==='x'?'❌':'⭕')+')':'Opponent…')}
+</script></body></html>
