@@ -72,7 +72,39 @@ header{
 }
 :root[data-theme="light"] .logo-star{text-shadow:0 2px 6px rgba(80,90,255,.35)}
 
-.logo-img{flex:0 0 auto;width:38px;height:38px;object-fit:contain;filter:drop-shadow(0 0 8px rgba(25,200,255,.45))}
+/* VS logo drawn in CSS (header). Sized in em so it scales from one font-size */
+.logo-css{
+    position:relative;flex:0 0 auto;font-size:16px;
+    width:2.4em;height:2.4em;border-radius:50%;
+    display:flex;align-items:center;justify-content:center;
+    background:radial-gradient(circle at 50% 38%,#0e2f86 0%,#06123a 62%,#040a22 100%);
+    box-shadow:0 0 .8em rgba(25,200,255,.55),inset 0 0 .5em rgba(25,200,255,.35);
+}
+/* metallic ring */
+.logo-css::before{
+    content:"";position:absolute;inset:0;border-radius:50%;padding:.14em;
+    background:conic-gradient(from 210deg,#19c8ff,#eef4ff,#2f6bff,#9fb4d9,#19c8ff,#eef4ff,#2f6bff,#19c8ff);
+    -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+    -webkit-mask-composite:xor;mask-composite:exclude;
+}
+/* orbit swoosh */
+.logo-css::after{
+    content:"";position:absolute;width:2.7em;height:.95em;border-radius:50%;
+    border:.12em solid transparent;border-top-color:#19c8ff;border-bottom-color:#e6eefc;
+    transform:rotate(-24deg);filter:drop-shadow(0 0 .15em rgba(25,200,255,.9));
+}
+/* 4-point star behind the letters */
+.lc-star{
+    position:absolute;inset:.22em;
+    background:linear-gradient(180deg,#19c8ff,#2f4bff);opacity:.85;
+    clip-path:polygon(50% 0,59% 41%,100% 50%,59% 59%,50% 100%,41% 59%,0 50%,41% 41%);
+}
+.logo-css b{
+    position:relative;z-index:1;font-size:.92em;font-weight:900;font-style:italic;letter-spacing:-.08em;line-height:1;
+    background:linear-gradient(180deg,#ffffff,#b9c8ea 50%,#19c8ff);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+    filter:drop-shadow(0 .05em .06em rgba(0,0,0,.7));
+}
 .brand-img{display:block;width:96px;height:96px;margin:0 auto;object-fit:contain;filter:drop-shadow(0 0 16px rgba(25,200,255,.5))}
 .logo-text{line-height:1;min-width:0}
 
@@ -584,7 +616,7 @@ header{
     header{padding-left:8px;padding-right:8px}
     .menu,.header-circle{width:38px;height:38px;font-size:18px}
     .logo-star{font-size:27px}
-    .logo-img{width:34px;height:34px}
+    .logo-css{font-size:14.5px}
     .logo{font-size:19px}
     .logo-sub{font-size:8.5px}
     .container{padding:calc(118px + env(safe-area-inset-top)) 8px 18px}
@@ -674,7 +706,7 @@ header{
         <button class="menu" onclick="openMenu()" aria-label="Open menu"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
 
         <div class="logo-area">
-            <img class="logo-img" src="vitalstar-logo.png" alt="VitalStar" width="38" height="38">
+            <div class="logo-css" role="img" aria-label="VitalStar"><span class="lc-star"></span><b>VS</b></div>
             <div class="logo-text">
                 <div class="logo">VitalStar</div>
                 <div class="logo-sub">Connect • Share • Shine</div>
