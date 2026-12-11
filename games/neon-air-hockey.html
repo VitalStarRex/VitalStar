@@ -1,0 +1,63 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Neon Air Hockey</title>
+<style>:root{--c:#00d9ff;--t:#eaf2ff}*{box-sizing:border-box}html,body{margin:0;min-height:100%;background:radial-gradient(circle at 50% 0,#1b2150,#0b0f24 60%) fixed;color:var(--t);font-family:system-ui,sans-serif;touch-action:manipulation}
+body{display:flex;flex-direction:column;align-items:center;padding:env(safe-area-inset-top) 12px env(safe-area-inset-bottom)}
+h1{margin:14px 0 4px;font-size:22px;letter-spacing:2px;color:var(--c);text-shadow:0 0 12px var(--c)}
+button,input{font:inherit;border-radius:12px;border:2px solid var(--c);background:#10173a;color:var(--t);padding:12px 16px;margin:5px 0;width:100%}
+button{font-weight:800;cursor:pointer;background:linear-gradient(#2b6bff,#6a3cff);border-color:#8fb4ff}button.g{background:#10173a;border-color:#4a5690}
+.card{width:min(420px,100%);margin-top:8px}#msg{min-height:22px;color:#ffd23a;text-align:center;font-size:14px;margin:6px 0}
+#top{display:flex;justify-content:space-between;width:min(560px,100%);font-weight:800;margin:8px 0}#game{width:min(560px,100%);text-align:center}
+canvas{width:100%;height:auto;max-height:70vh;background:#070b1c;border:2px solid var(--c);border-radius:14px;touch-action:none}
+.cell{height:92px;font-size:44px;margin:0;padding:0}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}.big{font-size:44px;padding:18px 0}
+</style></head><body><h1>Neon Air Hockey</h1><div id="msg"></div>
+<div id="lobby" class="card" hidden><input id="nm" maxlength="20" placeholder="Your name" autocomplete="off"><button onclick="quick()">⚡ Quick match</button><button class="g" onclick="create(true)">🔒 Create private room</button><input id="jc" maxlength="5" placeholder="Room code" autocapitalize="characters"><button class="g" onclick="joinCode()">Join with code</button><button class="g" onclick="location.href='./'">← Back to hub</button></div>
+<div id="game" hidden><div id="top"><span id="a"></span><span id="st"></span><span id="b"></span></div><div id="stage"></div><button class="g" onclick="leave()">Leave match</button></div>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script>
+const GAME='hockey';firebase.initializeApp({apiKey:'AIzaSyAvkpeMcgoJ6k7n_VergJnqvDNjgi681lc',authDomain:'vitalstargames.firebaseapp.com',databaseURL:'https://vitalstargames-default-rtdb.firebaseio.com',projectId:'vitalstargames',storageBucket:'vitalstargames.firebasestorage.app',messagingSenderId:'969606402370',appId:'1:969606402370:web:503ca884ac1b01f355b8db'});
+const auth=firebase.auth(),db=firebase.database(),$=i=>document.getElementById(i),R=db.ref('duelRooms/'+GAME);
+let me,rm,seat=0,room=null,began=0,left=0;
+const msg=t=>$('msg').textContent=t||'',TS=firebase.database.ServerValue.TIMESTAMP;
+function nm(){const n=($('nm').value||'').replace(/[<>]/g,'').trim().slice(0,20)||'Player';try{localStorage.vsName=n}catch(e){}return n}
+try{$('nm').value=localStorage.vsName||''}catch(e){}
+auth.onAuthStateChanged(u=>{if(!u||u.isAnonymous){msg('Log in from the VitalStar games hub first.');return}me=u.uid;$('lobby').hidden=false});
+async function create(priv){try{const code=Math.random().toString(36).slice(2,7).toUpperCase();rm=R.child(code);await rm.set({game:GAME,host:me,hostName:nm(),status:'waiting',priv:!!priv,created:TS});seat=0;rm.onDisconnect().remove();enter(code)}catch(e){msg('Could not create a room: '+e.message)}}
+async function join(code){try{const r=R.child(code),s=await r.once('value'),v=s.val();if(!v||v.status!=='waiting'||v.guest||v.host===me)return false;
+ const t=await r.child('guest').transaction(c=>c?undefined:{uid:me,name:nm()});if(!t.committed||!t.snapshot.val()||t.snapshot.val().uid!==me)return false;
+ rm=r;seat=1;r.child('guest').onDisconnect().remove();enter(code);return true}catch(e){return false}}
+async function joinCode(){const c=($('jc').value||'').trim().toUpperCase();if(c.length<3)return msg('Enter the room code.');msg('Joining…');if(!await join(c))msg('Room not found or already full.')}
+async function quick(){msg('Looking for an opponent…');try{const s=await R.orderByChild('status').equalTo('waiting').limitToFirst(15).once('value');const now=Date.now();
+ for(const [k,v] of Object.entries(s.val()||{})){if(!v.priv&&!v.guest&&v.host!==me&&now-v.created<600000&&await join(k))return}}catch(e){}create(false)}
+function enter(code){$('lobby').hidden=true;$('game').hidden=false;msg(seat?'Joined. Get ready!':'Waiting for an opponent… Room code: '+code);
+ rm.on('value',s=>{room=s.val();if(!room){if(!left)leave('Room closed');return}
+  if(seat===0&&room.status==='waiting'&&room.guest){rm.child('status').set('live');if(INIT)rm.update(INIT)}
+  if(room.status==='live'&&!began){began=1;msg('');$('a').textContent=room.hostName;$('b').textContent=(room.guest||{}).name||'';begin()}
+  if(began&&room.status==='live'&&seat===0&&!room.guest){msg('Opponent left.');rm.update({status:'finished',w:'h'})}
+  if(began)onRoom(room)})}
+function leave(m){left=1;try{rm.off();if(seat===0)rm.remove();else rm.child('guest').remove()}catch(e){}if(m){msg(m);setTimeout(()=>location.reload(),1500)}else location.reload()}
+const INIT={st:{x:180,y:300,sh:0,sg:0}},W=360,H=600,PR=16,SR=26,GW=130,WIN=7;
+let cv,cx,mx=180,my=500,px=180,py=300,vx=0,vy=0,tx=180,ty=300,sh=0,sg=0,hold=60,fr=0,ox=180,oy=100,pv={x:0,y:0};
+function begin(){cv=document.createElement('canvas');cv.width=W;cv.height=H;$('stage').appendChild(cv);cx=cv.getContext('2d');
+ const set=e=>{const r=cv.getBoundingClientRect();let x=(e.clientX-r.left)*W/r.width,y=(e.clientY-r.top)*H/r.height;if(seat){x=W-x;y=H-y}
+  mx=Math.max(SR,Math.min(W-SR,x));my=seat?Math.max(SR,Math.min(H/2-SR,y)):Math.max(H/2+SR,Math.min(H-SR,y))};
+ cv.addEventListener('pointermove',set);cv.addEventListener('pointerdown',set);my=seat?100:500;loop()}
+function bump(sx,sy,svx,svy){const dx=px-sx,dy=py-sy,d=Math.hypot(dx,dy);if(d>=PR+SR||d===0)return;const nx=dx/d,ny=dy/d;px=sx+nx*(PR+SR);py=sy+ny*(PR+SR);
+ const rv=(vx-svx)*nx+(vy-svy)*ny;if(rv<0){vx-=2*rv*nx;vy-=2*rv*ny}vx+=svx*.4;vy+=svy*.4}
+function goal(host){host?sh++:sg++;if(sh>=WIN||sg>=WIN)rm.update({status:'finished',w:sh>sg?'h':'g',st:{x:180,y:300,sh,sg}});px=W/2;py=H/2;vx=vy=0;hold=60}
+function loop(){if(left)return;requestAnimationFrame(loop);if(!room||room.status!=='live')return;fr++;
+ const g=room.g||{},h=room.h||{};
+ if(!seat){const gx=g.x==null?180:g.x,gy=g.y==null?100:g.y,hv={x:mx-pv.x,y:my-pv.y};pv={x:mx,y:my};
+  if(hold>0)hold--;else{px+=vx;py+=vy;vx*=.995;vy*=.995;const s=Math.hypot(vx,vy);if(s>16){vx*=16/s;vy*=16/s}
+   if(px<PR||px>W-PR){vx=-vx;px=Math.max(PR,Math.min(W-PR,px))}
+   if(py<PR){if(Math.abs(px-W/2)<GW/2)goal(true);else{vy=-vy;py=PR}}
+   if(py>H-PR){if(Math.abs(px-W/2)<GW/2)goal(false);else{vy=-vy;py=H-PR}}
+   bump(mx,my,hv.x,hv.y);bump(gx,gy,(gx-ox)*.5,(gy-oy)*.5)}
+  ox=gx;oy=gy;if(fr%3===0)rm.update({st:{x:px|0,y:py|0,sh,sg},'h/x':mx|0,'h/y':my|0})}
+ else{const s=room.st||{};tx=s.x==null?180:s.x;ty=s.y==null?300:s.y;sh=s.sh||0;sg=s.sg||0;px+=(tx-px)*.4;py+=(ty-py)*.4;if(fr%3===0)rm.child('g').set({x:mx|0,y:my|0})}
+ cx.save();cx.fillStyle='#070b1c';cx.fillRect(0,0,W,H);if(seat){cx.translate(W,H);cx.rotate(Math.PI)}
+ cx.strokeStyle='#1f2a5c';cx.lineWidth=3;cx.strokeRect(2,2,W-4,H-4);cx.beginPath();cx.moveTo(0,H/2);cx.lineTo(W,H/2);cx.stroke();cx.beginPath();cx.arc(W/2,H/2,60,0,7);cx.stroke();
+ cx.fillStyle='#ffd23a';cx.fillRect(W/2-GW/2,0,GW,5);cx.fillRect(W/2-GW/2,H-5,GW,5);
+ const dot=(x,y,r,c)=>{cx.fillStyle=c;cx.shadowColor=c;cx.shadowBlur=14;cx.beginPath();cx.arc(x,y,r,0,7);cx.fill();cx.shadowBlur=0};
+ dot(seat?(h.x==null?180:h.x):mx,seat?(h.y==null?500:h.y):my,SR,'#00d9ff');dot(seat?mx:(g.x==null?180:g.x),seat?my:(g.y==null?100:g.y),SR,'#ff4fd8');dot(px,py,PR,'#fff');cx.restore();
+ $('st').textContent=(seat?sg:sh)+' : '+(seat?sh:sg)}
+function onRoom(r){if(r.status==='finished')$('st').textContent=(r.w==='h')===!seat?'You win! 🎉':'You lose'}
+</script></body></html>
