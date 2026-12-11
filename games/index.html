@@ -271,6 +271,8 @@ body[data-tab="cls"] .row-block[data-cat="off"],body[data-tab="off"] .row-block[
 
 .stats-online{margin-top:10px;grid-template-columns:repeat(2,1fr)!important}
 .pbtn{display:flex!important;justify-content:space-between;align-items:center;gap:10px;width:100%;margin-top:12px;font:inherit;font-weight:800;font-size:15px!important;padding:11px 14px!important;cursor:pointer;text-align:left}
+.prof-body[hidden]{display:none}
+.prof-toggle{display:inline-flex;align-items:center;gap:6px;width:auto;margin:0;padding:6px 12px;font-size:13px}
 .lvl-panel{margin-top:10px;padding:14px;border:1px solid #24517e;border-radius:14px;background:#ffffff0d}
 .lvl-panel[hidden]{display:none}
 .lvl-now{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
@@ -287,6 +289,8 @@ body[data-tab="cls"] .row-block[data-cat="off"],body[data-tab="off"] .row-block[
 .lb-cols h4{margin:0 0 6px;font-size:13px;color:var(--muted)}
 .lb-list{list-style:none;margin:0;padding:0;display:grid;gap:6px}
 .lb-row{display:flex;justify-content:space-between;gap:8px;padding:8px 10px;border-radius:10px;background:#ffffff0d;border:1px solid transparent;font-size:13px}
+.my-rank{margin:10px 0 0;padding:8px 10px;border-radius:10px;border:1px solid #00d9ff;background:#00d9ff14;font-size:13px;font-weight:800;text-align:center}
+.my-rank[hidden]{display:none}
 .lb-row.me{border-color:#00d9ff;box-shadow:0 0 10px #00d9ff33}
 .lb-row .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .lb-row strong{color:var(--cyan)}
@@ -302,7 +306,7 @@ body.light .lb-row strong{color:#0b5fd1}
 <header><div class="logo"><span class="star">✦</span> VITALSTAR</div><div class="actions"><a class="btn" id="authBtn" href="https://vitalstar.web.app/gamesreg.html">Login</a><button class="btn" id="musicToggle" type="button">♫ Music</button></div></header>
 <main>
 <section class="hero movie"><canvas id="movie" aria-hidden="true"></canvas><span class="badge">🎬 <span id="sceneName">VitalStar</span></span><div class="title"><h1>VITALSTAR</h1><div class="hero-sub">GAMES</div><p>Connect, compete and shine!</p><a class="cta" href="#gamesRows">▶ Explore Games</a></div></section>
-<section class="panel"><div class="profile-line"><h2>👤 VitalStar Classics Profile</h2><span class="muted"><span class="online-dot"></span><span id="playerName">Player</span><span id="playerLevel" class="muted" style="margin-left:8px;font-weight:800" hidden></span></span></div><div class="stats"><div class="stat"><strong id="gamesPlayed">0</strong><span>Games played</span></div><div class="stat"><strong id="wins">0</strong><span>Wins recorded</span></div><div class="stat"><strong id="coins">0</strong><span>Virtual coins</span></div><div class="stat"><strong id="bestScore">0</strong><span>Best score</span></div></div><div class="stats stats-online"><div class="stat"><strong id="onlineWins">0</strong><span>Online wins</span></div><div class="stat"><strong id="onlineKills">0</strong><span>Online kills</span></div></div><button class="btn pbtn" id="levelToggle" type="button" aria-expanded="false" aria-controls="levelPanel"><span>⭐ Level &amp; qualifications</span><span id="levelArrow">▾</span></button><div id="levelPanel" class="lvl-panel" hidden></div><div class="lb"><h3 class="lb-title">🏅 Top 5 Online – All Games</h3><div class="lb-cols"><div><h4>Highest wins</h4><ol id="lbWins" class="lb-list"></ol></div><div><h4>Most kills</h4><ol id="lbKills" class="lb-list"></ol></div></div><p id="lbNote" class="muted lb-note">Log in to see the leaderboard.</p></div><div class="profile-line" style="margin-top:12px"><div id="gameAuthControls" class="actions"></div></div><p id="firebaseNotice" class="muted" role="status">Log in to your VitalStar Games account before playing or saving game activity.</p></section>
+<section class="panel"><div class="profile-line"><h2>👤 VitalStar Classics Profile</h2><span class="muted"><span class="online-dot"></span><span id="playerName">Player</span><span id="playerLevel" class="muted" style="margin-left:8px;font-weight:800" hidden></span></span><button class="btn prof-toggle" id="profToggle" type="button" aria-expanded="false" aria-controls="profBody"><span id="profToggleText">Expand</span><span id="profArrow">\u25BE</span></button></div><div id="profBody" class="prof-body" hidden><div class="stats"><div class="stat"><strong id="gamesPlayed">0</strong><span>Games played</span></div><div class="stat"><strong id="wins">0</strong><span>Wins recorded</span></div><div class="stat"><strong id="coins">0</strong><span>Virtual coins</span></div><div class="stat"><strong id="bestScore">0</strong><span>Best score</span></div></div><div class="stats stats-online"><div class="stat"><strong id="onlineWins">0</strong><span>Online wins</span></div><div class="stat"><strong id="onlineKills">0</strong><span>Online kills</span></div></div><button class="btn pbtn" id="levelToggle" type="button" aria-expanded="false" aria-controls="levelPanel"><span>⭐ Level &amp; qualifications</span><span id="levelArrow">▾</span></button><div id="levelPanel" class="lvl-panel" hidden></div><div class="lb"><h3 class="lb-title">🏅 Top 5 Online – All Games</h3><div class="lb-cols"><div><h4>Highest wins</h4><ol id="lbWins" class="lb-list"></ol></div><div><h4>Most kills</h4><ol id="lbKills" class="lb-list"></ol></div></div><p id="myRank" class="my-rank" hidden></p><p id="lbNote" class="muted lb-note">Log in to see the leaderboard.</p></div></div><div class="profile-line" style="margin-top:12px"><div id="gameAuthControls" class="actions"></div></div><p id="firebaseNotice" class="muted" role="status">Log in to your VitalStar Games account before playing or saving game activity.</p></section>
 <div class="search"><input id="search" type="search" placeholder="🔍 Search games..." aria-label="Search games"></div>
 <div class="tabs" role="tablist" aria-label="Game categories"><button type="button" class="tab on" role="tab" aria-selected="true" data-cat="cls">🏆 Classics</button><button type="button" class="tab" role="tab" aria-selected="false" data-cat="off">🕹️ Arcade</button></div>
 <section class="games-section" id="gamesRows" aria-label="VitalStar games"></section><p class="muted" id="empty" hidden>No games found.</p>
@@ -326,7 +330,7 @@ body.light .lb-row strong{color:#0b5fd1}
    {name:'Treasure Hunters',emoji:'💰',file:'treasure-hunters.html',image:null,hue:42,players:'2-6 Players',type:'premium'}]},
   {title:'Double Classics',fx:'duel',items:[
    P(C('Pong','🏓','pong.html','photo-1542751371-adc38448a05e','free')),P(C('Rock Paper Scissors','✊','rock-paper-scissors.html','photo-1511512578047-dfb367046420','free')),P(C('Tic-Tac-Toe','❎','tic-tac-toe.html','photo-1611996575749-79a3a250f948','free')),P(C('Neon Air Hockey','🏒','neon-air-hockey.html','photo-1519861531473-9200262188bf','free'))]}
-  ,{title:'Arcade Games',cat:'off',fx:'blocks',items:[['The Sniper','🎯',0],['Bubble Bash','🫧',195],['Car Race','🏎️',210],['Penalty Kick','⚽',120],['Dino Egg','🥚',95],['Snake Rush','🐍',140],['Brick Breaker','🧱',15],['Alien Invaders','👾',285],['Flappy Flyer','🐦',50],['Stack Tower','🏗️',215],['Block Drop','🟦',235],['2048 Neon','🔢',30],['Whack-a-Mole','🔨',25],['Memory Match','🃏',300],['Minesweeper','💣',350]].map(([n,e,h])=>({...N(n,e,h,'1 Player'),offline:true}))}
+  ,{title:'Arcade Games',cat:'off',fx:'blocks',items:[['The Sniper','🎯',0],['Bubble Bash','🫧',195],['Car Race','🏎️',210],['Penalty Kick','⚽',120],['Dino Egg','🥚',95],['Neon Drift','🏁',300],['Space Salvage','🚀',230],['Zombie Survival','🧟',110],['Rhythm Tap','🎵',320],['Gravity Runner','🌀',180],['Pinball','🎱',270],['Fruit Slice','🍉',350],['Mini Golf','⛳',140],['Shadow Ninja','🥷',255],['Dodgeon','🗡️',20]].map(([n,e,h])=>({...N(n,e,h,'1 Player'),offline:true}))}
  ];
  /* coded, animated SVG scenes: every game gets its own unique picture (seeded by its name) */
  const rng=a=>()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
@@ -667,23 +671,25 @@ function applyFilter(){
 document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>{tabCat=b.dataset.cat;document.querySelectorAll('.tab').forEach(x=>{const on=x===b;x.classList.toggle('on',on);x.setAttribute('aria-selected',on)});applyFilter();scrollTo({top:0})}));
 let profileExtra=null;
 let onlineStats={wins:0,kills:0};
-const LV_TITLES=['Recruit','Scout','Fighter','Gunner','Veteran','Elite','Captain','Commander','Champion','Legend'];
-const lvTitle=n=>LV_TITLES[Math.min(n,LV_TITLES.length)-1];
-const xpFor=n=>50*n*(n-1); // XP needed to reach level n
+const LV_WINS=[0,25,55,100,150,210,280,360,450,550,660,780,910,1050,1200,1360,1530,1710,1900,2100];
+const LV_ICONS=['\uD83D\uDD30','\uD83E\uDD49','\uD83E\uDD48','\uD83E\uDD47','\uD83D\uDEE1\uFE0F','\u2694\uFE0F','\uD83C\uDF96\uFE0F','\uD83C\uDFC5','\uD83D\uDCA5','\uD83E\uDD85','\uD83E\uDD82','\uD83D\uDC0D','\uD83E\uDD81','\uD83D\uDC3A','\uD83D\uDD25','\u26A1','\uD83D\uDC8E','\uD83D\uDC51','\u2604\uFE0F','\uD83C\uDF1F'];
+const lvFromWins=w=>{let l=1;for(let i=1;i<LV_WINS.length;i++)if(w>=LV_WINS[i])l=i+1;return l};
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function renderLevels(){
  const box=$('levelPanel');if(!box)return;
- if(!currentUser||!profileExtra){box.innerHTML='<p class="muted" style="margin:0">Log in to see your level and what you need for the next ones.</p>';return}
- const lv=Math.max(1,profileExtra.level),xp=profileExtra.xp,cur=xpFor(lv),next=xpFor(lv+1);
- const pct=Math.max(0,Math.min(100,Math.round((xp-cur)/(next-cur)*100)));
- let h='<div class="lvl-now"><span class="lvl-badge">'+esc(profileExtra.icon)+'</span><div><b>Level '+lv+' \u2013 '+lvTitle(lv)+'</b><div class="muted" style="font-size:12px">'+xp+' XP total</div></div></div>';
- h+='<div class="lvl-bar"><i style="width:'+pct+'%"></i></div><div class="muted" style="font-size:12px">'+Math.max(0,next-xp)+' XP to Level '+(lv+1)+'</div>';
+ if(!currentUser){box.innerHTML='<p class="muted" style="margin:0">Log in to see your level and what you need for the next ones.</p>';return}
+ const w=onlineStats.wins,lv=lvFromWins(w),max=LV_WINS.length;
+ let h='<div class="lvl-now"><span class="lvl-badge">'+LV_ICONS[lv-1]+'</span><div><b>Level '+lv+'</b><div class="muted" style="font-size:12px">'+w+' online wins</div></div></div>';
+ if(lv<max){const cur=LV_WINS[lv-1],next=LV_WINS[lv],pct=Math.max(0,Math.min(100,Math.round((w-cur)/(next-cur)*100)));
+  h+='<div class="lvl-bar"><i style="width:'+pct+'%"></i></div><div class="muted" style="font-size:12px">'+(next-w)+' online wins to Level '+(lv+1)+'</div>'}
+ else h+='<div class="lvl-bar"><i style="width:100%"></i></div><div class="muted" style="font-size:12px">Max level reached \uD83C\uDF89</div>';
  h+='<ul class="lvl-list">';
- for(let n=lv+1;n<=lv+9;n++)h+='<li><span>\uD83D\uDD12 Level '+n+' \u00B7 '+lvTitle(n)+'</span><span>Qualification: '+xpFor(n)+' XP ('+Math.max(0,xpFor(n)-xp)+' more)</span></li>';
+ for(let n=lv+1;n<=max;n++)h+='<li><span>\uD83D\uDD12 '+LV_ICONS[n-1]+' Level '+n+' \u00B7 '+LV_WINS[n-1]+'+ online wins</span><span>'+(LV_WINS[n-1]-w)+' more</span></li>';
  h+='</ul>';
  if(lv>1)h+='<p class="muted" style="font-size:12px;margin:10px 0 0">\u2705 '+(lv-1)+' level'+(lv>2?'s':'')+' already passed.</p>';
  box.innerHTML=h;
 }
+$('profToggle').addEventListener('click',()=>{const b=$('profToggle'),p=$('profBody'),open=p.hidden;p.hidden=!open;b.setAttribute('aria-expanded',open);$('profArrow').textContent=open?'\u25B4':'\u25BE';$('profToggleText').textContent=open?'Collapse':'Expand'});
 $('levelToggle').addEventListener('click',()=>{const b=$('levelToggle'),p=$('levelPanel'),open=p.hidden;p.hidden=!open;b.setAttribute('aria-expanded',open);$('levelArrow').textContent=open?'\u25B4':'\u25BE'});
 function renderBoard(id,rows,key){
  const ol=$(id);ol.textContent='';
@@ -695,8 +701,26 @@ function renderBoard(id,rows,key){
   li.append(a,b);ol.appendChild(li);
  });
 }
-function clearBoards(msg){renderBoard('lbWins',[],'wins');renderBoard('lbKills',[],'kills');$('lbNote').textContent=msg}
+function clearBoards(msg){const mr=$('myRank');if(mr)mr.hidden=true;renderBoard('lbWins',[],'wins');renderBoard('lbKills',[],'kills');$('lbNote').textContent=msg}
+const ordinal=n=>{const v=n%100,x=['th','st','nd','rd'];return n+(x[(v-20)%10]||x[v]||x[0])};
+async function countAbove(field,val){
+ const q=db.collection('gameLeaderboard').where(field,'>',val);
+ if(typeof q.count==='function'){const c=await q.count().get();return c.data().count}
+ return (await q.get()).size;
+}
+async function loadMyRank(){
+ const el=$('myRank');if(!el)return;
+ if(!currentUser){el.hidden=true;return}
+ try{
+  const w=onlineStats.wins,k=onlineStats.kills,parts=[];
+  if(w>0)parts.push('\uD83C\uDFC6 '+ordinal(await countAbove('onlineWins',w)+1)+' in wins');
+  if(k>0)parts.push('\uD83D\uDCA5 '+ordinal(await countAbove('onlineKills',k)+1)+' in kills');
+  el.textContent=parts.length?'Your rank: '+parts.join(' \u00B7 '):'Win an online match to get ranked.';
+  el.hidden=false;
+ }catch(e){el.hidden=true;console.warn(e)}
+}
 async function loadLeaderboard(){
+ loadMyRank();
  try{
   const col=db.collection('gameLeaderboard');
   const [w,k]=await Promise.all([col.orderBy('onlineWins','desc').limit(5).get(),col.orderBy('onlineKills','desc').limit(5).get()]);
@@ -706,7 +730,7 @@ async function loadLeaderboard(){
   $('lbNote').textContent='Online matches only, combined across all games.';
  }catch(e){clearBoards('Leaderboard could not load. Check your Firestore rules for gameLeaderboard.');console.warn(e)}
 }
-function updateProfile(){const lv=$('playerLevel');if(lv){if(currentUser&&profileExtra){lv.hidden=false;lv.textContent=profileExtra.icon+' Lv '+profileExtra.level;lv.title=profileExtra.xp+' XP'}else lv.hidden=true}$('playerName').textContent=currentUser?playerName:'Login required';$('gamesPlayed').textContent=stats.played;$('wins').textContent=stats.wins;$('coins').textContent=stats.coins;$('bestScore').textContent=stats.best;$('onlineWins').textContent=onlineStats.wins;$('onlineKills').textContent=onlineStats.kills;renderLevels()}
+function updateProfile(){const lv=$('playerLevel');if(lv){if(currentUser){const L=lvFromWins(onlineStats.wins);lv.hidden=false;lv.textContent=LV_ICONS[L-1]+' Lv '+L;lv.title=onlineStats.wins+' online wins'}else lv.hidden=true}$('playerName').textContent=currentUser?playerName:'Login required';$('gamesPlayed').textContent=stats.played;$('wins').textContent=stats.wins;$('coins').textContent=stats.coins;$('bestScore').textContent=stats.best;$('onlineWins').textContent=onlineStats.wins;$('onlineKills').textContent=onlineStats.kills;renderLevels()}
 const light=matchMedia('(prefers-color-scheme: light)'),applyTheme=()=>{
  document.body.classList.toggle('light',light.matches);
  document.querySelector('meta[name="theme-color"]').content=light.matches?'#ffffff':'#070b18';
