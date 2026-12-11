@@ -2,24 +2,25 @@
 <style>:root{--c:#00d9ff;--t:#eaf2ff}*{box-sizing:border-box}html,body{margin:0;min-height:100%;background:radial-gradient(circle at 50% 0,#1b2150,#0b0f24 60%) fixed;color:var(--t);font-family:system-ui,sans-serif;touch-action:manipulation}
 body{display:flex;flex-direction:column;align-items:center;padding:env(safe-area-inset-top) 12px env(safe-area-inset-bottom)}
 h1{margin:14px 0 4px;font-size:22px;letter-spacing:2px;color:var(--c);text-shadow:0 0 12px var(--c)}
-button,input{font:inherit;border-radius:12px;border:2px solid var(--c);background:#10173a;color:var(--t);padding:12px 16px;margin:5px 0;width:100%}
+button,input,select{font:inherit;border-radius:12px;border:2px solid var(--c);background:#10173a;color:var(--t);padding:12px 16px;margin:5px 0;width:100%}
 button{font-weight:800;cursor:pointer;background:linear-gradient(#2b6bff,#6a3cff);border-color:#8fb4ff}button.g{background:#10173a;border-color:#4a5690}
-.card{width:min(420px,100%);margin-top:8px}#msg{min-height:22px;color:#ffd23a;text-align:center;font-size:14px;margin:6px 0}
+.card{width:min(420px,100%);margin-top:8px}button:disabled,input:disabled{opacity:.4}select{appearance:none}#msg{min-height:22px;color:#ffd23a;text-align:center;font-size:14px;margin:6px 0}
 #top{display:flex;justify-content:space-between;width:min(560px,100%);font-weight:800;margin:8px 0}#game{width:min(560px,100%);text-align:center}
-canvas{width:100%;height:auto;max-height:70vh;background:#070b1c;border:2px solid var(--c);border-radius:14px;touch-action:none}
+canvas{display:block;margin:0 auto;box-sizing:content-box;background:#070b1c;border:2px solid var(--c);border-radius:14px;touch-action:none;box-shadow:0 0 24px #00d9ff55}
 .cell{height:92px;font-size:44px;margin:0;padding:0}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}.big{font-size:44px;padding:18px 0}
 </style></head><body><h1>Neon Air Hockey</h1><div id="msg"></div>
-<div id="lobby" class="card" hidden><input id="nm" maxlength="20" placeholder="Your name" autocomplete="off"><button onclick="quick()">⚡ Quick match</button><button class="g" onclick="create(true)">🔒 Create private room</button><input id="jc" maxlength="5" placeholder="Room code" autocapitalize="characters"><button class="g" onclick="joinCode()">Join with code</button><button class="g" onclick="location.href='./'">← Back to hub</button></div>
+<div id="lobby" class="card" hidden><input id="nm" maxlength="20" placeholder="Your name" autocomplete="off"><select id="lv"><option value="0">🙂 Easy</option><option value="1" selected>😐 Normal</option><option value="2">😈 Hard</option></select><button onclick="startAI()">🤖 Play vs Computer</button><button class="on g" onclick="quick()">⚡ Quick match (online)</button><button class="on g" onclick="create(true)">🔒 Create private room</button><input class="on" id="jc" maxlength="5" placeholder="Room code" autocapitalize="characters"><button class="on g" onclick="joinCode()">Join with code</button><button class="g" onclick="location.href='./'">← Back to hub</button></div>
 <div id="game" hidden><div id="top"><span id="a"></span><span id="st"></span><span id="b"></span></div><div id="stage"></div><button class="g" onclick="leave()">Leave match</button></div>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 <script>
-const GAME='hockey';firebase.initializeApp({apiKey:'AIzaSyAvkpeMcgoJ6k7n_VergJnqvDNjgi681lc',authDomain:'vitalstargames.firebaseapp.com',databaseURL:'https://vitalstargames-default-rtdb.firebaseio.com',projectId:'vitalstargames',storageBucket:'vitalstargames.firebasestorage.app',messagingSenderId:'969606402370',appId:'1:969606402370:web:503ca884ac1b01f355b8db'});
-const auth=firebase.auth(),db=firebase.database(),$=i=>document.getElementById(i),R=db.ref('duelRooms/'+GAME);
+const GAME='hockey';typeof firebase!=='undefined'&&firebase.initializeApp({apiKey:'AIzaSyAvkpeMcgoJ6k7n_VergJnqvDNjgi681lc',authDomain:'vitalstargames.firebaseapp.com',databaseURL:'https://vitalstargames-default-rtdb.firebaseio.com',projectId:'vitalstargames',storageBucket:'vitalstargames.firebasestorage.app',messagingSenderId:'969606402370',appId:'1:969606402370:web:503ca884ac1b01f355b8db'});
+const FB=typeof firebase!=='undefined',auth=FB&&firebase.auth(),db=FB&&firebase.database(),$=i=>document.getElementById(i),R=FB&&db.ref('duelRooms/'+GAME);
 let me,rm,seat=0,room=null,began=0,left=0;
-const msg=t=>$('msg').textContent=t||'',TS=firebase.database.ServerValue.TIMESTAMP;
+const msg=t=>$('msg').textContent=t||'',TS=FB&&firebase.database.ServerValue.TIMESTAMP;
 function nm(){const n=($('nm').value||'').replace(/[<>]/g,'').trim().slice(0,20)||'Player';try{localStorage.vsName=n}catch(e){}return n}
 try{$('nm').value=localStorage.vsName||''}catch(e){}
-auth.onAuthStateChanged(u=>{if(!u||u.isAnonymous){msg('Log in from the VitalStar games hub first.');return}me=u.uid;$('lobby').hidden=false});
+const offline=()=>{msg('Online play needs the hub login. You can still play the computer.');$('lobby').hidden=false;document.querySelectorAll('.on').forEach(b=>b.disabled=true)};
+if(FB)auth.onAuthStateChanged(u=>{if(!u||u.isAnonymous){offline();return}me=u.uid;$('lobby').hidden=false});else offline();
 async function create(priv){try{const code=Math.random().toString(36).slice(2,7).toUpperCase();rm=R.child(code);await rm.set({game:GAME,host:me,hostName:nm(),status:'waiting',priv:!!priv,created:TS});seat=0;rm.onDisconnect().remove();enter(code)}catch(e){msg('Could not create a room: '+e.message)}}
 async function join(code){try{const r=R.child(code),s=await r.once('value'),v=s.val();if(!v||v.status!=='waiting'||v.guest||v.host===me)return false;
  const t=await r.child('guest').transaction(c=>c?undefined:{uid:me,name:nm()});if(!t.committed||!t.snapshot.val()||t.snapshot.val().uid!==me)return false;
@@ -34,30 +35,55 @@ function enter(code){$('lobby').hidden=true;$('game').hidden=false;msg(seat?'Joi
   if(began&&room.status==='live'&&seat===0&&!room.guest){msg('Opponent left.');rm.update({status:'finished',w:'h'})}
   if(began)onRoom(room)})}
 function leave(m){left=1;try{rm.off();if(seat===0)rm.remove();else rm.child('guest').remove()}catch(e){}if(m){msg(m);setTimeout(()=>location.reload(),1500)}else location.reload()}
+let AI=0,evk='',evn=0,evT=0;
+function ev(k){const t=Date.now();if(k!=='score'&&t-evT<70)return;evT=t;evk=k;evn++;if(!seat)SND.fx(k)}
+const SND=(()=>{let ac,mg,mu=0,tm,st=0;try{mu=+localStorage.vsMute||0}catch(e){}
+const init=()=>{try{if(!ac){ac=new(window.AudioContext||window.webkitAudioContext)();mg=ac.createGain();mg.gain.value=mu?0:1;mg.connect(ac.destination)}if(ac.state==='suspended')ac.resume()}catch(e){}};
+const tone=(f,d,ty='sine',v=.15,sl=0,at=0)=>{if(!ac||mu)return;const n=ac.currentTime+at,o=ac.createOscillator(),g=ac.createGain();o.type=ty;o.frequency.setValueAtTime(f,n);if(sl)o.frequency.exponentialRampToValueAtTime(Math.max(40,f+sl),n+d);g.gain.setValueAtTime(v,n);g.gain.exponentialRampToValueAtTime(.001,n+d);o.connect(g);g.connect(mg);o.start(n);o.stop(n+d+.05)};
+const F={hit:()=>tone(520,.09,'square',.1,260),wall:()=>tone(230,.07,'triangle',.14),score:()=>[392,523,659].forEach((f,i)=>tone(f,.2,'square',.08,0,i*.08)),win:()=>[523,659,784,1047].forEach((f,i)=>tone(f,.3,'triangle',.18,0,i*.13)),lose:()=>[330,262,196].forEach((f,i)=>tone(f,.35,'sawtooth',.08,0,i*.17)),tie:()=>[440,440].forEach((f,i)=>tone(f,.2,'triangle',.14,0,i*.15)),click:()=>tone(660,.05,'square',.07),place:()=>tone(420,.12,'sine',.22,160)};
+const music=(b,bpm)=>{clearInterval(tm);tm=setInterval(()=>{if(!ac||mu||ac.state!=='running')return;const s=st++,n=[0,7,12,7,3,10,12,15][s%8];tone(b*2**(n/12),.3,'triangle',.045);if(s%8===0)tone(b/2*2**([0,0,-4,-2][(s>>3)%4]/12),1.5,'sine',.09)},30000/bpm)};
+const bt=document.createElement('button');bt.style.cssText='position:fixed;top:calc(env(safe-area-inset-top,0px) + 8px);right:10px;width:44px;height:44px;padding:0;margin:0;z-index:9;font-size:20px;border-radius:50%';
+const ui=()=>bt.textContent=mu?'🔇':'🔊';ui();bt.onclick=()=>{init();mu=mu?0:1;if(mg)mg.gain.value=mu?0:1;try{localStorage.vsMute=mu}catch(e){}ui()};document.body.appendChild(bt);
+document.addEventListener('pointerdown',init);document.addEventListener('keydown',init);
+return{init,fx:k=>F[k]&&F[k](),music}})();
+function localRoom(){let data={},cbs=[];const cp=()=>data==null?null:JSON.parse(JSON.stringify(data)),emit=()=>cbs.slice().forEach(f=>f({val:cp}));
+ const setP=(p,v)=>{if(!data)data={};const k=p.split('/');let o=data;for(let i=0;i<k.length-1;i++){if(o[k[i]]==null||typeof o[k[i]]!=='object')o[k[i]]={};o=o[k[i]]}if(v==null)delete o[k[k.length-1]];else o[k[k.length-1]]=v};
+ const mk=pre=>({update(u){for(const k in u)setP(pre+k,u[k]);emit();return Promise.resolve()},set(v){if(pre)setP(pre.slice(0,-1),v);else data=v;emit();return Promise.resolve()},remove(){return this.set(null)},child(c){return mk(pre+c+'/')},on(_,f){cbs.push(f);setTimeout(()=>f({val:cp}),0)},off(){cbs=[]}});return mk('')}
+function startAI(){SND.init();AI=1;me='me';seat=0;rm=localRoom();rm.set({game:GAME,host:me,hostName:nm(),status:'waiting',guest:{uid:'cpu',name:'🤖 CPU'}});enter('local');botStart()}
+function botStart(){let ax=W/2,ay=100,err=0;const lv=+$('lv').value,sp=[5,8,12][lv],ez=[60,30,10][lv];
+ setInterval(()=>{if(left||!room||room.status!=='live')return;if(Math.random()<.05)err=(Math.random()-.5)*2*ez;
+  let tx=W/2+(px-W/2)*.3,ty=70;
+  if(py<H/2-10){if(py<ay-5&&Math.abs(px-ax)<50){tx=px+(px<W/2?55:-55);ty=ay}else{tx=px+err;ty=py-24}}
+  const dx=tx-ax,dy=ty-ay,d=Math.hypot(dx,dy)||1,k=Math.min(1,sp/d);ax+=dx*k;ay+=dy*k;ax=Math.max(SR,Math.min(W-SR,ax));ay=Math.max(SR,Math.min(H/2-SR,ay));
+  rm.child('g').set({x:ax|0,y:ay|0})},33)}
 const INIT={st:{x:180,y:300,sh:0,sg:0}},W=360,H=600,PR=16,SR=26,GW=130,WIN=7;
+const DPR=Math.min(3,window.devicePixelRatio||1);
+function fit(){const s=Math.min(($('stage').clientWidth-4)/W,(innerHeight*.7-4)/H);cv.style.width=W*s+'px';cv.style.height=H*s+'px'}
 let cv,cx,mx=180,my=500,px=180,py=300,vx=0,vy=0,tx=180,ty=300,sh=0,sg=0,hold=60,fr=0,ox=180,oy=100,pv={x:0,y:0};
-function begin(){cv=document.createElement('canvas');cv.width=W;cv.height=H;$('stage').appendChild(cv);cx=cv.getContext('2d');
+function begin(){SND.music(98,128);cv=document.createElement('canvas');cv.width=W*DPR;cv.height=H*DPR;$('stage').appendChild(cv);cx=cv.getContext('2d');fit();addEventListener('resize',fit);
  const set=e=>{const r=cv.getBoundingClientRect();let x=(e.clientX-r.left)*W/r.width,y=(e.clientY-r.top)*H/r.height;if(seat){x=W-x;y=H-y}
   mx=Math.max(SR,Math.min(W-SR,x));my=seat?Math.max(SR,Math.min(H/2-SR,y)):Math.max(H/2+SR,Math.min(H-SR,y))};
  cv.addEventListener('pointermove',set);cv.addEventListener('pointerdown',set);my=seat?100:500;loop()}
 function bump(sx,sy,svx,svy){const dx=px-sx,dy=py-sy,d=Math.hypot(dx,dy);if(d>=PR+SR||d===0)return;const nx=dx/d,ny=dy/d;px=sx+nx*(PR+SR);py=sy+ny*(PR+SR);
- const rv=(vx-svx)*nx+(vy-svy)*ny;if(rv<0){vx-=2*rv*nx;vy-=2*rv*ny}vx+=svx*.4;vy+=svy*.4}
-function goal(host){host?sh++:sg++;if(sh>=WIN||sg>=WIN)rm.update({status:'finished',w:sh>sg?'h':'g',st:{x:180,y:300,sh,sg}});px=W/2;py=H/2;vx=vy=0;hold=60}
+ const rv=(vx-svx)*nx+(vy-svy)*ny;if(rv<0){ev('hit');vx-=2*rv*nx;vy-=2*rv*ny}vx+=svx*.4;vy+=svy*.4}
+function goal(host){host?sh++:sg++;ev('score');if(sh>=WIN||sg>=WIN)rm.update({status:'finished',w:sh>sg?'h':'g',st:{x:180,y:300,sh,sg}});px=W/2;py=H/2;vx=vy=0;hold=60}
 function loop(){if(left)return;requestAnimationFrame(loop);if(!room||room.status!=='live')return;fr++;
  const g=room.g||{},h=room.h||{};
  if(!seat){const gx=g.x==null?180:g.x,gy=g.y==null?100:g.y,hv={x:mx-pv.x,y:my-pv.y};pv={x:mx,y:my};
   if(hold>0)hold--;else{px+=vx;py+=vy;vx*=.995;vy*=.995;const s=Math.hypot(vx,vy);if(s>16){vx*=16/s;vy*=16/s}
-   if(px<PR||px>W-PR){vx=-vx;px=Math.max(PR,Math.min(W-PR,px))}
-   if(py<PR){if(Math.abs(px-W/2)<GW/2)goal(true);else{vy=-vy;py=PR}}
-   if(py>H-PR){if(Math.abs(px-W/2)<GW/2)goal(false);else{vy=-vy;py=H-PR}}
+   if(px<PR||px>W-PR){ev('wall');vx=-vx;px=Math.max(PR,Math.min(W-PR,px))}
+   if(py<PR){if(Math.abs(px-W/2)<GW/2)goal(true);else{ev('wall');vy=-vy;py=PR}}
+   if(py>H-PR){if(Math.abs(px-W/2)<GW/2)goal(false);else{ev('wall');vy=-vy;py=H-PR}}
    bump(mx,my,hv.x,hv.y);bump(gx,gy,(gx-ox)*.5,(gy-oy)*.5)}
-  ox=gx;oy=gy;if(fr%3===0)rm.update({st:{x:px|0,y:py|0,sh,sg},'h/x':mx|0,'h/y':my|0})}
+  ox=gx;oy=gy;if(fr%3===0)rm.update({st:{x:px|0,y:py|0,sh,sg},'h/x':mx|0,'h/y':my|0,ev:{k:evk,n:evn}})}
  else{const s=room.st||{};tx=s.x==null?180:s.x;ty=s.y==null?300:s.y;sh=s.sh||0;sg=s.sg||0;px+=(tx-px)*.4;py+=(ty-py)*.4;if(fr%3===0)rm.child('g').set({x:mx|0,y:my|0})}
- cx.save();cx.fillStyle='#070b1c';cx.fillRect(0,0,W,H);if(seat){cx.translate(W,H);cx.rotate(Math.PI)}
+ cx.setTransform(DPR,0,0,DPR,0,0);cx.save();const bg=cx.createLinearGradient(0,0,0,H);bg.addColorStop(0,'#0a1030');bg.addColorStop(.5,'#0c1440');bg.addColorStop(1,'#0a1030');cx.fillStyle=bg;cx.fillRect(0,0,W,H);if(seat){cx.translate(W,H);cx.rotate(Math.PI)}
  cx.strokeStyle='#1f2a5c';cx.lineWidth=3;cx.strokeRect(2,2,W-4,H-4);cx.beginPath();cx.moveTo(0,H/2);cx.lineTo(W,H/2);cx.stroke();cx.beginPath();cx.arc(W/2,H/2,60,0,7);cx.stroke();
- cx.fillStyle='#ffd23a';cx.fillRect(W/2-GW/2,0,GW,5);cx.fillRect(W/2-GW/2,H-5,GW,5);
- const dot=(x,y,r,c)=>{cx.fillStyle=c;cx.shadowColor=c;cx.shadowBlur=14;cx.beginPath();cx.arc(x,y,r,0,7);cx.fill();cx.shadowBlur=0};
+ cx.fillStyle='#ffd23a';cx.shadowColor='#ffd23a';cx.shadowBlur=12*DPR;cx.fillRect(W/2-GW/2,0,GW,5);cx.fillRect(W/2-GW/2,H-5,GW,5);cx.shadowBlur=0;
+ const dot=(x,y,r,c)=>{cx.fillStyle=c;cx.shadowColor=c;cx.shadowBlur=14*DPR;cx.beginPath();cx.arc(x,y,r,0,7);cx.fill();cx.shadowBlur=0;if(r>20){cx.fillStyle='rgba(255,255,255,.28)';cx.beginPath();cx.arc(x,y,r*.5,0,7);cx.fill()}};
  dot(seat?(h.x==null?180:h.x):mx,seat?(h.y==null?500:h.y):my,SR,'#00d9ff');dot(seat?mx:(g.x==null?180:g.x),seat?my:(g.y==null?100:g.y),SR,'#ff4fd8');dot(px,py,PR,'#fff');cx.restore();
  $('st').textContent=(seat?sg:sh)+' : '+(seat?sh:sg)}
-function onRoom(r){if(r.status==='finished')$('st').textContent=(r.w==='h')===!seat?'You win! 🎉':'You lose'}
+let lastEv=-1,done=0;
+function onRoom(r){if(seat&&r.ev&&r.ev.n!==lastEv){lastEv=r.ev.n;SND.fx(r.ev.k)}
+ if(r.status==='finished'){const w=(r.w==='h')===!seat;$('st').textContent=w?'You win! 🎉':'You lose';if(!done){done=1;SND.fx(w?'win':'lose')}}}
 </script></body></html>
