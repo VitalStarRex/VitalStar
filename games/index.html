@@ -635,10 +635,28 @@ async function loadProfile(user){
    stats.wins=Math.max(stats.wins,Number(ws.wins)||0);
    profileExtra={level:Number(w.level)||1,icon:typeof w.icon==='string'?w.icon:'🔰',xp:Number(w.xp)||0};
   }
-  try{const o=await db.doc('gameLeaderboard/'+user.uid).get();if(o.exists)onlineStats={wins:Number(o.data().onlineWins)||0,kills:Number(o.data().onlineKills)||0}}catch(e){console.warn(e)}
+  await syncOnlineStats(user);
   updateProfile();loadLeaderboard();
   notice('Signed in. Your profile and game activity are connected to Firebase.');
  }catch(e){playerName=String(user.displayName||user.email?.split('@')[0]||'Player').slice(0,30);updateProfile();notice('Signed in, but your saved stats could not load. Check your Firestore rules: '+e.message,true)}
+}
+/* Games save online wins/kills in their own wallet docs and never write gameLeaderboard, so the hub totals them and publishes the result */
+async function syncOnlineStats(user){
+ const n=v=>Math.max(0,Math.floor(Number(v)||0));
+ let wins=0,kills=0,prev={};
+ try{
+  const g=id=>db.doc('wallets/'+user.uid+'/game/'+id).get().then(x=>x.exists?x.data():{}).catch(()=>({}));
+  const [pr,ni,tr,sp,lb]=await Promise.all([g('profile'),g('ninja'),g('treasure'),g('space'),db.doc('gameLeaderboard/'+user.uid).get().then(x=>x.exists?x.data():{}).catch(()=>({}))]);
+  prev=lb;
+  const ps=pr.stats||{},mc=pr.mech||{};
+  /* Tank, Last Tank, Arena Blasters share profile.stats; Mech has its own block; Ninja, Treasure and Galaxy keep stats in their own doc */
+  wins=n(ps.ow)+n(mc.ow)+n((ni.stats||{}).ow)+n((tr.stats||{}).ow)+n((sp.stats||{}).ow);
+  kills=n(ps.kills)+n(mc.kills)+n((ni.stats||{}).kills)+n((sp.stats||{}).kills);
+ }catch(e){console.warn(e)}
+ wins=Math.max(wins,n(prev.onlineWins));kills=Math.max(kills,n(prev.onlineKills));
+ onlineStats={wins,kills};
+ try{await db.doc('gameLeaderboard/'+user.uid).set({playerName,onlineWins:wins,onlineKills:kills,updatedAt:FV.serverTimestamp()},{merge:true})}
+ catch(e){console.warn('Could not publish leaderboard entry. Check Firestore rules for gameLeaderboard/{uid}.',e)}
 }
 async function launchGame(game){
  if(saving)return;saving=true;
