@@ -107,6 +107,12 @@ button.pill{color:#fff;font-size:18px}
 .sum div{flex:1;background:#0006;border-radius:10px;padding:8px 4px;font-size:12px}
 .sum b{display:block;font-size:18px}
 #menu.win #go{background:#1faa55}#menu.lose #go{background:#d93125}
+/* ===== SHOOTER WARNING and ADS ===== */
+#warn{position:fixed;left:50%;top:calc(72px + env(safe-area-inset-top,0px));transform:translateX(-50%);display:none;background:#d62f20;border:2px solid #fff;border-radius:20px;padding:6px 16px;font-weight:900;white-space:nowrap;pointer-events:none}
+#adbox{position:fixed;inset:0;z-index:50;background:#000;display:flex;align-items:center;justify-content:center}
+#adbox iframe{width:100%;height:100%;border:0}
+#adbox .card button{background:#1f9d55}
+#menu .adbtn,#popv .adbtn{background:#ffb21e;color:#231400}
 </style>
 </head>
 <body>
@@ -274,7 +280,7 @@ function loop(t){
  const dt=Math.min((t-prev)/1000,.05)*(window.paused?0:(window.ts||1));prev=t;
  if(playing){
   if(!window.winning){time-=dt;if(time<=0){time=0;end(false)}}
-  enemies.forEach(e=>{const u=e.userData;e.position.x+=u.dir*u.spd*dt;if(Math.abs(e.position.x-u.ox)>8)u.dir*=-1;e.rotation.y=u.dir>0?Math.PI/2:-Math.PI/2;const sw=Math.sin(t*.006*u.spd)*.6;u.legs[0].rotation.x=sw;u.legs[1].rotation.x=-sw});
+  enemies.forEach(e=>moveEnemy(e,dt,t));
   kick*=.9;if(window.missionTick)missionTick(dt,t);hud();
  }
  for(const c of corpses)c.userData.dead+=dt,c.rotation.x=-Math.min(c.userData.dead*3,1)*1.5;
@@ -371,8 +377,8 @@ function missionTick(dt,t){
  if(M=='escort'&&vip&&playing&&!window.winning){
   vipT=Math.min(1,vipT+dt/44);vip.position.x=-75+150*vipT;const sw=Math.sin(t*.008)*.6;vip.userData.legs[0].rotation.x=sw;vip.userData.legs[1].rotation.x=-sw;
   enemies.forEach(e=>{const u=e.userData;u.sh-=dt;if(u.sh<=0){u.sh=Math.max(2.5,5+Math.random()*4-level/100);vipHp-=34;hurt=true;
-   addFx(new THREE.Line(new THREE.BufferGeometry().setFromPoints([e.position.clone().add(new THREE.Vector3(0,2.8,0)),vip.position.clone().add(new THREE.Vector3(0,2,0))]),new THREE.LineBasicMaterial({color:0xff4040,transparent:true})),.3,0);
-   beep(300,.2,'sawtooth',.2);say('VIP under fire!',800)}});
+   shotFx(e,vip.position.clone().add(new THREE.Vector3(0,2,0)));
+beep(300,.2,'sawtooth',.2);say('VIP under fire!',800)}});
   if(vipHp<=0)end(false,'The VIP was killed');else if(vipT>=1)end(true)}}
 const nf=$('fire').cloneNode(true);$('fire').replaceWith(nf);tap(nf,fire);
 showMap();$('menu').style.display='none';
@@ -692,7 +698,7 @@ const _mt5=missionTick;missionTick=function(dt,t){_mt5(dt,t);const rd=Math.min((
  if(foc>0)foc-=rd;noF-=rd;efT-=rd;
  window.WX=foc>0?0:(window.WX||0)*(save.mk.windc?.5:1);
  if(thT>0){thT-=rd;enemies.concat(trucks).forEach(e=>{if(!e.userData.th){const m=new THREE.Mesh(new THREE.OctahedronGeometry(.4),new THREE.MeshBasicMaterial({color:0xff3030,depthTest:false,transparent:true}));m.position.y=3;m.renderOrder=999;m.raycast=()=>{};e.add(m);e.userData.th=m}});if(thT<=0)clearTh()}
- if(M!='escort'&&M!='convoy'&&!window.winning&&noF<=0&&efT<=0&&enemies.length){efT=Math.max(2.5,6-level/150)*(save.mk.silencer?1.5:1)*(.8+Math.random()*.5);hitP(10+level/70)}
+ if(M!='escort'&&M!='convoy'&&!window.winning)enemyFire(dt);
  $('php').textContent='❤ '+Math.max(0,Math.round(hp))+(armorMax||armor>0?'   🛡 '+Math.round(armor):'')};
 
 // quick-slot consumables
@@ -744,6 +750,78 @@ const _e9=end;end=function(win,why){
  $('menu').classList.remove('win','lose');$('menu').classList.add('result',win?'win':'lose');$('menu').scrollTop=0;
  $('mt').textContent=win?'🏆 YOU WON':'❌ YOU LOST';
  $('mp').innerHTML=`<div class="why"><small>${win?'WHY YOU WON':'WHY YOU LOST'}</small>${reason}${tip?'<div class="tip">💡 '+tip+'</div>':''}</div><div class="sum"><div><b>${lvl}</b>Level</div><div><b>${score}</b>Score</div>${win?`<div><b>${'★'.repeat(stars)}</b>Best stars</div><div><b>+${got}</b>Coins</div>`:''}</div>`};
+</script>
+<div id="warn"></div>
+<script>
+/* ===== ENEMIES MOVE AROUND AND YOU SEE THEM SHOOT ===== */
+const eyeRay=new THREE.Raycaster();
+// is there a building or car between this point and you?
+function canSee(x,y,z){const from=new THREE.Vector3(x,y,z),d=cam.position.clone().sub(from),L=d.length();eyeRay.set(from,d.normalize());eyeRay.far=L-1;return !eyeRay.intersectObjects(world,true).length}
+function blocked(x,z){return world.some(m=>{const g=m.geometry&&m.geometry.parameters;return g&&g.width?Math.abs(m.position.x-x)<g.width/2+1&&Math.abs(m.position.z-z)<g.depth/2+1:Math.hypot(m.position.x-x,m.position.z-z)<3.5})}
+// pick a new spot near home that he can walk to and you can still see
+function newSpot(e){const u=e.userData,h=u.home;
+ for(let i=0;i<12;i++){const x=h.x+(Math.random()-.5)*36,z=h.z+(Math.random()-.5)*24,px=e.position.x,pz=e.position.z;
+  if(Math.hypot(x,z)<35||(M=='escort'&&z>-80)||Math.hypot(x-px,z-pz)<6)continue;
+  if([.2,.4,.6,.8,1].some(k=>blocked(px+(x-px)*k,pz+(z-pz)*k))||!canSee(x,3,z))continue;
+  return{x,z}}
+ return{x:h.x,z:h.z}}
+function moveEnemy(e,dt,t){const u=e.userData;
+ if(!u.home){u.home={x:e.position.x,z:e.position.z};u.goal=null;u.wait=Math.random()}
+ if(u.aiming){e.rotation.y=Math.atan2(cam.position.x-e.position.x,cam.position.z-e.position.z);u.legs[0].rotation.x=u.legs[1].rotation.x=0;return}
+ if(u.wait>0){u.wait-=dt;u.legs[0].rotation.x=u.legs[1].rotation.x=0;return}
+ if(!u.goal)u.goal=newSpot(e);
+ const dx=u.goal.x-e.position.x,dz=u.goal.z-e.position.z,d=Math.hypot(dx,dz),step=u.spd*dt;
+ if(d<=step+.1){u.goal=null;u.wait=.3+Math.random();return}
+ e.position.x+=dx/d*step;e.position.z+=dz/d*step;e.rotation.y=Math.atan2(dx,dz);
+ const sw=Math.sin(t*.006*u.spd)*.6;u.legs[0].rotation.x=sw;u.legs[1].rotation.x=-sw}
+
+const muzzle=e=>{e.updateMatrixWorld(true);return e.localToWorld(new THREE.Vector3(.12,1.4,1.25))};
+// big flash at the gun and a thick bullet trail
+function shotFx(e,to){const from=muzzle(e),dir=to.clone().sub(from),len=dir.length();
+ puff(from,0xffe070,.9,.3,1.5);
+ const tr=new THREE.Mesh(new THREE.CylinderGeometry(.07,.07,len,6),new THREE.MeshBasicMaterial({color:0xff5030,transparent:true,fog:false}));
+ tr.position.copy(from).add(to).multiplyScalar(.5);tr.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),dir.normalize());addFx(tr,.45,0)}
+// which way should you turn to find him?
+function sideOf(e){const v=cam.worldToLocal(e.position.clone()),a=Math.atan2(v.x,-v.z),half=Math.atan(Math.tan(cam.fov*Math.PI/360)*cam.aspect);return a<-half?'◀ TURN LEFT':a>half?'TURN RIGHT ▶':'IN FRONT OF YOU'}
+
+let gunman=null;
+function stopAim(){if(gunman){const{e,mark}=gunman;e.remove(mark);disp(mark);e.userData.aiming=false;e.userData.goal=null;e.userData.wait=0;gunman=null}$('warn').style.display='none'}
+function enemyFire(dt){
+ if(gunman){const g=gunman,e=g.e;
+  if(noF>0||!enemies.includes(e)||e.userData.hp<g.hp){const hit=noF<=0;stopAim();if(hit&&playing)say('Shot stopped!',700);return}
+  g.t-=dt;g.mark.visible=Math.floor(g.t*8)%2===0;g.mark.rotation.y+=dt*6;
+  $('warn').style.display='block';$('warn').textContent='⚠️ ENEMY AIMING · '+sideOf(e);
+  if(g.t<=0){shotFx(e,cam.position.clone().add(new THREE.Vector3((Math.random()-.5)*3,-1.5,-3)));beep(300,.25,'sawtooth',.3);stopAim();hitP(10+level/70)}
+  return}
+ if(noF>0||efT>0||!enemies.length)return;
+ const seen=enemies.filter(e=>canSee(e.position.x,2.4,e.position.z));
+ if(!seen.length){efT=1;return}
+ const e=seen[Math.random()*seen.length|0],mark=new THREE.Mesh(new THREE.OctahedronGeometry(.45),new THREE.MeshBasicMaterial({color:0xffa000,depthTest:false,transparent:true,fog:false}));
+ mark.position.y=3.3;mark.renderOrder=999;mark.raycast=()=>{};e.add(mark);e.userData.aiming=true;gunman={e,mark,t:1.6,hp:e.userData.hp};beep(1200,.12,'square',.15);
+ efT=Math.max(2.5,6-level/150)*(save.mk.silencer?1.5:1)*(.8+Math.random()*.5)}
+
+/* ===== ADS: coins for watching, and one ad after every 3 games ===== */
+const AD_REWARD=30,GAMES_PER_AD=3;
+function showAd(onDone,onFail){if($('adbox'))return;
+ const box=document.createElement('div');box.id='adbox';const f=document.createElement('iframe');f.src='ads.html';box.append(f);document.body.append(box);
+ const close=()=>{clearTimeout(wait);removeEventListener('message',hear);box.remove()};
+ const hear=ev=>{if(ev.source!==f.contentWindow)return;const m=ev.data&&ev.data.sniperAd;
+  if(m==='ready')clearTimeout(wait);else if(m==='done'){close();onDone()}else if(m==='closed')close()};
+ addEventListener('message',hear);
+ // if ads.html is missing, never leave the player stuck
+ const wait=setTimeout(()=>{box.innerHTML='<div class="card"><h2>Ad not available</h2><p>Check that ads.html is in the same folder as the game.</p><button id="adx">Continue</button></div>';$('adx').onclick=()=>{close();onFail&&onFail()}},4000)}
+function coinAd(after){showAd(()=>{save.coins+=AD_REWARD;persist();upd();after&&after()})}
+
+// entering a new level needs an ad once 3 games have been played
+const _stA=start;start=function(){stopAim();const go=()=>_stA();
+ if((save.played||0)>=GAMES_PER_AD&&level>=unlocked){const open=()=>{save.played=0;persist();go()};return showAd(open,open)}go()};
+const adBtn=document.createElement('button');adBtn.className='adbtn';adBtn.textContent='📺 Watch ad: +'+AD_REWARD+' coins';
+adBtn.onclick=()=>coinAd(()=>{adBtn.style.display='none';say('+'+AD_REWARD+' coins');$('mp').insertAdjacentHTML('beforeend','<div class="tip">🪙 +'+AD_REWARD+' coins added</div>')});
+const _eA=end;end=function(w,y){const p=playing;_eA(w,y);if(!p)return;stopAim();
+ save.played=(save.played||0)+1;persist();adBtn.style.display='';$('go').after(adBtn);
+ if(save.played>=GAMES_PER_AD&&level>=unlocked)$('go').textContent=w?'📺 Watch ad → Next Level':'📺 Watch ad → Retry'};
+{const b=document.createElement('button');b.className='sb';b.id='had';b.innerHTML='📺<br>Free coins';b.onclick=()=>coinAd();document.querySelector('#home .row').append(b)}
+const _mk=market;market=function(msg){_mk(msg);const b=document.createElement('button');b.className='adbtn';b.textContent='📺 Watch ad: +'+AD_REWARD+' coins';b.onclick=()=>coinAd(()=>market('+'+AD_REWARD+' coins added'));$('popv').querySelector('.ph').after(b)};
 </script>
 </body>
 </html>
