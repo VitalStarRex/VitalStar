@@ -1,0 +1,1000 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Pop Realms</title>
+<meta name="claude:search" content="Pop Realms is a mobile bubble-shooter puzzle game with 1000 levels across 40 themed worlds. Aim and fire colored bubbles to match three or more while the field slowly descends. It has a level map, a coin shop with power-ups, revives and cosmetics, daily gifts and background music. Similar to Bubble Witch or Bubble Shooter.">
+
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none}
+html,body{margin:0;height:100%;background:#0b0b1a;color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden;touch-action:none}
+#app{display:flex;flex-direction:column;height:100dvh;max-width:520px;margin:0 auto}
+#hud{display:flex;align-items:center;justify-content:space-between;padding:8px 12px;background:rgba(0,0,0,.4);height:52px;flex:0 0 52px}
+#hud b{font-size:14px;text-align:center}
+.chip{background:rgba(255,255,255,.15);padding:6px 12px;border-radius:20px;font-weight:700;font-size:14px;border:0;color:#fff}
+#cv{flex:1;width:100%;display:block;min-height:0}
+#bar{display:flex;align-items:center;justify-content:space-between;padding:8px 12px;height:64px;flex:0 0 64px;background:rgba(0,0,0,.4);gap:8px}
+.pw{flex:1;border:0;border-radius:14px;padding:8px 6px;font-weight:700;font-size:13px;color:#fff;background:linear-gradient(#7b5cff,#4a2fd0)}
+.pw small{display:block;font-weight:600;opacity:.85;font-size:11px}
+#pips{font-size:12px;opacity:.9;text-align:center;flex:1}
+.screen{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:rgba(8,8,30,.95);z-index:10;padding:20px;text-align:center}
+.screen.on{display:flex}
+.btn{border:0;border-radius:16px;padding:14px 28px;font-size:18px;font-weight:800;color:#fff;background:linear-gradient(#ff7a59,#ff3d6e);min-width:230px}
+.btn.alt{background:linear-gradient(#3d8bff,#2b4fd8)}
+.btn.gr{background:linear-gradient(#3ddc84,#1a9e5c)}
+.btn.dim{background:#3a3a55}
+h1{margin:0;font-size:40px;background:linear-gradient(90deg,#ffd23d,#ff4d9e);-webkit-background-clip:text;background-clip:text;color:transparent}
+h2{margin:0}
+.big{font-size:44px;letter-spacing:6px}
+#sAd{z-index:20}
+#sHome{justify-content:flex-start;align-items:center;gap:0;padding:0;background:radial-gradient(circle at 50% 0%,#3a1c8a 0%,#12123a 55%,#080820 100%);overflow:hidden}
+#homeBg{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.fb{position:absolute;bottom:-90px;border-radius:50%;opacity:.3;animation:rise linear infinite}
+@keyframes rise{to{transform:translateY(-125vh)}}
+#hTop,#logo,#homeList,#dock{position:relative;z-index:1;width:100%;max-width:520px}
+#hTop{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:calc(8px + env(safe-area-inset-top)) 12px 4px}
+.pill{background:rgba(0,0,0,.45);border:2px solid rgba(255,255,255,.25);border-radius:20px;padding:6px 12px;font-weight:800;font-size:15px;display:flex;align-items:center;gap:6px}
+#pCoin{margin-left:auto}
+#pCoin b{background:#3ddc84;border-radius:50%;width:20px;height:20px;display:inline-flex;align-items:center;justify-content:center;font-size:15px;margin-left:4px}
+.rnd{width:40px;height:40px;border-radius:50%;border:2px solid rgba(255,255,255,.25);background:rgba(0,0,0,.45);color:#fff;font-size:18px;padding:0}
+#logo{text-align:center;padding:0 0 6px}
+.lg{font-size:34px;font-weight:900;letter-spacing:2px;line-height:1.1;background:linear-gradient(#fff3b0,#ffb300 55%,#ff6d00);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 3px 0 rgba(120,30,0,.85))}
+#logo .sub{font-size:12px;font-weight:700;opacity:.85;letter-spacing:1px}
+#logo .note{font-size:10px;margin:2px auto 0;max-width:none;opacity:.6}
+#homeList{flex:1;overflow-y:auto;min-height:0;scrollbar-width:none;border-radius:22px 22px 0 0;-webkit-overflow-scrolling:touch}
+#homeList::-webkit-scrollbar{display:none}
+#homeList::after{content:'';display:block;height:80px}
+.world{position:relative;overflow:hidden}
+.rib{position:absolute;top:12px;left:50%;transform:translateX(-50%);z-index:3;background:linear-gradient(#ffb300,#ff6d00);padding:7px 18px;border-radius:14px;font-weight:900;font-size:14px;box-shadow:0 3px 0 rgba(0,0,0,.3);white-space:nowrap;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.4)}
+.dc{position:absolute;font-size:30px;opacity:.22;z-index:0}
+.pth{position:absolute;left:0;top:0;width:100%;z-index:1;pointer-events:none}
+.pth path{fill:none;stroke-linecap:round;vector-effect:non-scaling-stroke}
+.p0{stroke:rgba(255,255,255,.5);stroke-width:5;stroke-dasharray:1 12}
+.p1{stroke:#fff;stroke-width:6;opacity:.9}
+.nd{position:absolute;z-index:2;width:54px;height:54px;margin:-27px 0 0 -27px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:18px;color:#fff;border:3px solid rgba(255,255,255,.9);box-shadow:0 5px 0 rgba(0,0,0,.35);background:linear-gradient(#5ea0ff,#2b4fd8);text-shadow:0 1px 2px rgba(0,0,0,.4)}
+.nd.lock{background:linear-gradient(#5a5a74,#34344a);border-color:rgba(255,255,255,.3);color:#b5b5c8}
+.nd.boss{width:64px;height:64px;margin:-32px 0 0 -32px;background:linear-gradient(#ffc83d,#ff6d00)}
+.nd.boss.lock{background:linear-gradient(#7a6a4a,#4a3a2a)}
+.nd.cur{background:linear-gradient(#5be38f,#12a35a);animation:pulse 1.2s ease-in-out infinite}
+@keyframes pulse{50%{transform:scale(1.14)}}
+.nd .st{position:absolute;top:100%;left:50%;transform:translateX(-50%);font-size:10px;white-space:nowrap;margin-top:1px;letter-spacing:-1px}
+.nd .lk{position:absolute;right:-5px;bottom:-5px;font-size:13px;font-style:normal}
+.nd .cr{position:absolute;top:-19px;left:50%;transform:translateX(-50%);font-size:20px;font-style:normal}
+#dock{display:flex;align-items:flex-end;gap:6px;padding:10px 10px calc(10px + env(safe-area-inset-bottom));background:linear-gradient(rgba(5,5,25,0),rgba(5,5,25,.92) 35%)}
+.dk{position:relative;flex:1;border:0;background:none;color:#fff;font-size:11px;font-weight:700;display:flex;flex-direction:column;align-items:center;gap:3px;padding:0}
+.dk i{font-style:normal;font-size:26px;width:54px;height:54px;border-radius:18px;display:flex;align-items:center;justify-content:center;background:linear-gradient(#7b5cff,#4a2fd0);box-shadow:0 4px 0 rgba(0,0,0,.4)}
+.dot{position:absolute;top:-4px;right:10px;background:#ff3d3d;border-radius:50%;width:18px;height:18px;font-size:11px;font-weight:900;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 0 rgba(0,0,0,.4)}
+.play{flex:2.3;border:0;border-radius:24px;padding:10px 8px;font-size:26px;font-weight:900;color:#fff;background:linear-gradient(#5be38f,#12a35a);box-shadow:0 6px 0 #0b6b3a,0 10px 22px rgba(0,0,0,.45);animation:bob 1.6s ease-in-out infinite;text-shadow:0 2px 0 rgba(0,0,0,.3)}
+.play small{display:block;font-size:12px;font-weight:700;opacity:.95;letter-spacing:.5px}
+@keyframes bob{50%{transform:scale(1.05)}}
+.lv.cur{box-shadow:0 0 0 3px #fff}
+#lvl small{display:block;font-size:10px;font-weight:600;opacity:.85}
+.lv{aspect-ratio:1;border-radius:50%;border:0;font-weight:800;font-size:16px;color:#fff;background:linear-gradient(#3d8bff,#2b4fd8);display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1}
+.lv.lock{background:#2c2c44;color:#777}
+.lv.boss{background:linear-gradient(#ffb300,#ff6d00)}
+.lv small{font-size:9px}
+#toast{position:fixed;left:50%;top:70px;transform:translateX(-50%);background:rgba(0,0,0,.8);padding:10px 16px;border-radius:12px;font-size:14px;z-index:30;display:none}
+.note{font-size:12px;opacity:.7;max-width:300px}
+#sShop{justify-content:flex-start;gap:10px;padding-top:calc(14px + env(safe-area-inset-top))}
+#shopList{width:100%;max-width:420px;flex:1;overflow-y:auto;min-height:0}
+.sh{font-weight:800;margin:14px 0 8px;text-align:left;font-size:15px}
+.item{display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.08);border-radius:14px;padding:10px;margin-bottom:8px;text-align:left}
+.item .ic{font-size:28px;min-width:40px;text-align:center}
+.item .tx{flex:1;font-size:13px}
+.item .tx b{display:block;font-size:14px}
+.item .tx span{opacity:.75;font-size:11px}
+.item button{border:0;border-radius:12px;padding:9px 12px;font-weight:800;color:#fff;background:linear-gradient(#ff7a59,#ff3d6e);font-size:13px;white-space:nowrap}
+.item button.eq{background:linear-gradient(#3ddc84,#1a9e5c)}
+.item button:disabled{background:#3a3a55;opacity:.8}
+.inv{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.inv span{background:rgba(255,255,255,.12);border-radius:12px;padding:5px 10px;font-weight:700;font-size:13px}
+.inv span.zero{opacity:.45}
+.own{font-size:12px;opacity:.85;margin-top:4px}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="hud">
+    <button class="chip" id="menuBtn">&#9776;</button>
+    <b id="lvl">Level 1</b>
+    <span class="chip">&#129689; <span id="coins">0</span></span>
+  </div>
+  <canvas id="cv"></canvas>
+  <div id="bar">
+    <button class="pw" id="bBomb">&#128163; Bomb<small></small></button>
+    <button class="pw" id="bRb">&#127752; Rainbow<small></small></button>
+  </div>
+</div>
+
+<div class="screen on" id="sHome">
+  <div id="homeBg"></div>
+  <div id="hTop">
+    <div class="pill">&#11088; <span id="starsTot">0</span></div>
+    <div class="pill" id="pCoin">&#129689; <span id="coins2">0</span><b>+</b></div>
+    <button class="rnd" id="hSound">&#128266;</button>
+    <button class="rnd" id="hMusic">&#127925;</button>
+  </div>
+  <div id="logo">
+    <div class="lg">POP REALMS</div>
+    <div class="sub">1000 LEVELS &middot; 40 WORLDS</div>
+    <div class="note" id="cloudNote">Coins and progress are saved in this browser</div>
+  </div>
+  <div id="homeList"></div>
+  <div id="dock">
+    <button class="dk" id="hShop"><i>&#128717;</i>Shop</button>
+    <button class="dk" id="hDaily"><i>&#127873;</i>Daily<span class="dot" id="dailyDot">!</span></button>
+    <button class="play" id="hPlay">&#9654; PLAY<small>Level 1</small></button>
+    <button class="dk" id="hAd"><i>&#127916;</i>+50 coins</button>
+  </div>
+</div>
+
+<div class="screen" id="sPause">
+  <h2>Paused</h2>
+  <button class="btn" id="pResume">Resume</button>
+  <button class="btn alt" id="pRestart">Restart level</button>
+  <button class="btn dim" id="pMusic">&#127925; Music: On</button>
+  <button class="btn dim" id="pSkip">&#9197; Skip level (<span id="skipN">0</span>)</button>
+  <button class="btn dim" id="pHome">Menu</button>
+</div>
+
+<div class="screen" id="sWin">
+  <h2>Level Complete!</h2>
+  <div class="big" id="winStars"></div>
+  <div id="winInfo"></div>
+  <button class="btn gr" id="wNext">Next level</button>
+  <button class="btn dim" id="wMap">Level Map</button>
+</div>
+
+<div class="screen" id="sLose">
+  <h2 id="loseT">Out of space!</h2>
+  <div id="loseD">The bubbles reached the bottom.</div>
+  <button class="btn" id="lRev">&#10084;&#65039; Revive</button>
+  <button class="btn alt" id="lRetry">Try again</button>
+  <button class="btn gr" id="lCont">&#127916; Continue (watch ad)</button>
+  <button class="btn dim" id="lHome">Menu</button>
+</div>
+
+<div class="screen" id="sAd">
+  <h2>Advertisement</h2>
+  <div class="note">TEST AD: placeholder. Connect your real ad network in the Ads object in the code.</div>
+  <div class="big" id="adCount">3</div>
+  <button class="btn dim" id="adClose">Wait...</button>
+</div>
+
+<div class="screen" id="sShop">
+  <h2>&#128717; Shop</h2>
+  <div style="display:flex;gap:8px;align-items:center">
+    <span class="chip">&#129689; <span id="coins3">0</span></span>
+    <button class="btn gr" id="sAdBtn" style="min-width:0;padding:8px 14px;font-size:14px">&#127916; Watch ad: +50 coins</button>
+  </div>
+  <div id="shopList"></div>
+  <button class="btn dim" id="shopBack" style="padding:10px 28px">Back</button>
+</div>
+
+<div id="toast"></div>
+
+<script>
+/* ============ DATA ============ */
+const COLS = 10, STONE = 9;
+const COLORS = ['#ff4d5e','#3d8bff','#3ddc84','#ffd23d','#b06cff','#26d4d4'];
+const THEMES = [
+  {n:'Candy Land', a:'#ff8fd0', b:'#7b2ff7', e:'🍭'},
+  {n:'Ocean Deep', a:'#2bd2ff', b:'#0a2a6b', e:'🐠'},
+  {n:'Jungle Run', a:'#7be07b', b:'#0d4d2b', e:'🌴'},
+  {n:'Star Galaxy', a:'#6a4cff', b:'#080821', e:'⭐'},
+  {n:'Lava Peak', a:'#ff7a3d', b:'#4a0d0d', e:'🌋'},
+  {n:'Frozen Peak', a:'#bfefff', b:'#2d5a9e', e:'❄️'},
+  {n:'Desert Gold', a:'#ffd37a', b:'#a8541b', e:'🏜️'},
+  {n:'Neon City', a:'#ff3df0', b:'#150033', e:'🌃'}
+];
+const worldOf = l => Math.floor((l - 1) / 25);
+const themeOf = l => THEMES[worldOf(l) % THEMES.length];
+const $ = id => document.getElementById(id);
+
+/* ============ SAVE (this browser only, localStorage) ============ */
+const DEF = () => ({coins:40, max:1, stars:{}, inv:{bomb:0, rainbow:0, revive:0, skip:0}, t:0, done:0, own:{}, skin:'glossy', cannon:'dark', aimS:'dots', x2:0, daily:'', streak:0, sound:true, music:true});
+let S = load();
+function load(){
+  try{ const s = JSON.parse(localStorage.getItem('pr_save')); if(s && typeof s === 'object') return fix(s); }catch(e){}
+  return DEF();
+}
+function fix(s){
+  const d = DEF(); const o = Object.assign(d, s);
+  o.stars = o.stars || {};
+  o.inv = Object.assign({bomb:0, rainbow:0, revive:0, skip:0}, o.inv || {});
+  if(o.inv.time > 0) o.coins += o.inv.time * 20; // +30s item was removed: refund old stock as coins
+  delete o.inv.time;
+  o.own = o.own || {};
+  o.own.skin = Object.assign({glossy:1}, o.own.skin);
+  o.own.cannon = Object.assign({dark:1}, o.own.cannon);
+  o.own.aim = Object.assign({dots:1}, o.own.aim);
+  return o;
+}
+function save(){
+  S.t = Date.now();
+  try{ localStorage.setItem('pr_save', JSON.stringify(S)); }catch(e){}
+  updateHud();
+}
+/* ============ ADS (placeholder) ============ */
+const Ads = {
+  PAGE: 'ads.html',   // your ad page, hosted next to this game
+  show(kind, done){
+    let over = false, ready = false, fr = null;
+    const end = ok => { if(over) return; over = true; window.removeEventListener('message', onMsg); clearTimeout(tm); if(fr) fr.remove(); $('sAd').classList.remove('on'); done(ok); };
+    const onMsg = e => {
+      const d = e.data || {}; if(d.pr !== 'ad' || !fr || e.source !== fr.contentWindow) return;
+      if(d.ready){ ready = true; clearTimeout(tm); fr.style.opacity = 1; }
+      if(d.done) end(true);
+    };
+    window.addEventListener('message', onMsg);
+    fr = document.createElement('iframe'); fr.id = 'adFrame';
+    fr.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;border:0;z-index:25;opacity:0;background:#080820';
+    fr.src = this.PAGE + '?kind=' + kind; document.body.appendChild(fr);
+    // if ads.html is missing or blocked, fall back to the built-in test ad
+    const tm = setTimeout(() => { if(ready || over) return; fr.remove(); fr = null; window.removeEventListener('message', onMsg); over = true; Ads.test(kind, done); }, 2500);
+  },
+  test(kind, done){
+    const secs = 7;
+    let n = secs; const cnt = $('adCount'), cl = $('adClose');
+    cnt.textContent = n; cl.className = 'btn dim'; cl.textContent = 'Wait...'; cl.disabled = true;
+    $('sAd').classList.add('on');
+    const iv = setInterval(() => {
+      n--; cnt.textContent = Math.max(n, 0);
+      if(n <= 0){ clearInterval(iv); cl.disabled = false; cl.className = 'btn gr'; cl.textContent = kind === 'rewarded' ? 'Claim reward' : 'Close'; cl.onclick = () => { $('sAd').classList.remove('on'); done(true); }; }
+    }, 1000);
+  }
+};
+
+/* ============ AUDIO (synthesized, no files) ============ */
+let AC = null, master = null, sfxBus = null, musBus = null, leadBus = null, verb = null, noiseBuf = null;
+function audio(){
+  if(!AC){
+    AC = new (window.AudioContext || window.webkitAudioContext)({latencyHint:'playback'});
+    master = AC.createGain(); master.gain.value = .75;
+    const comp = AC.createDynamicsCompressor();
+    comp.threshold.value = -16; comp.knee.value = 12; comp.ratio.value = 6; comp.attack.value = .003; comp.release.value = .2;
+    master.connect(comp); comp.connect(AC.destination);
+    sfxBus = AC.createGain(); sfxBus.connect(master);
+    musBus = AC.createGain(); musBus.gain.value = 0; musBus.connect(master);
+    leadBus = AC.createBiquadFilter(); leadBus.type = 'lowpass'; leadBus.frequency.value = 2400; leadBus.connect(musBus);
+    noiseBuf = AC.createBuffer(1, AC.sampleRate, AC.sampleRate);
+    const nd = noiseBuf.getChannelData(0); for(let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
+    // small room reverb from a decaying noise impulse
+    const len = Math.floor(AC.sampleRate * .8), ir = AC.createBuffer(2, len, AC.sampleRate);
+    for(let c = 0; c < 2; c++){ const d = ir.getChannelData(c); for(let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.8); }
+    verb = AC.createConvolver(); verb.buffer = ir;
+    const vg = AC.createGain(); vg.gain.value = .4; verb.connect(vg); vg.connect(master);
+  }
+  if(AC.state === 'suspended') AC.resume();
+  return AC;
+}
+// o: {f, f2, sweep, t, dur, type, vol, a, dest, send, det}
+function tone(o){
+  const t = o.t == null ? AC.currentTime : o.t, osc = AC.createOscillator(), g = AC.createGain();
+  osc.type = o.type || 'sine'; osc.frequency.setValueAtTime(o.f, t);
+  if(o.det) osc.detune.value = o.det;
+  if(o.f2) osc.frequency.exponentialRampToValueAtTime(o.f2, t + (o.sweep || o.dur));
+  const end = t + o.dur;
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(o.vol, t + (o.a || .008));
+  g.gain.exponentialRampToValueAtTime(.001, end - .01); g.gain.linearRampToValueAtTime(0, end);
+  osc.connect(g); g.connect(o.dest || sfxBus);
+  if(o.send){ const sg = AC.createGain(); sg.gain.value = o.send; g.connect(sg); sg.connect(verb); }
+  osc.start(t); osc.stop(end + .03);
+}
+// o: {t, dur, vol, type, f, f2, q, dest}
+function hiss(o){
+  const t = o.t == null ? AC.currentTime : o.t, n = AC.createBufferSource(), fl = AC.createBiquadFilter(), g = AC.createGain();
+  n.buffer = noiseBuf; fl.type = o.type || 'bandpass'; fl.Q.value = o.q || 1;
+  fl.frequency.setValueAtTime(o.f, t); if(o.f2) fl.frequency.exponentialRampToValueAtTime(o.f2, t + o.dur);
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(o.vol, t + .002);
+  g.gain.exponentialRampToValueAtTime(.001, t + o.dur - .005); g.gain.linearRampToValueAtTime(0, t + o.dur);
+  n.connect(fl); fl.connect(g); g.connect(o.dest || sfxBus);
+  n.start(t, Math.random() * .3); n.stop(t + o.dur + .03);
+}
+const go = fn => (...a) => { if(S.sound === false) return; try{ audio(); fn(...a); }catch(e){} };
+const Snd = {
+  // slingshot "fwip": airy swoosh plus a falling thump
+  shoot: go(() => { hiss({f:700, f2:3200, dur:.14, vol:.28, q:2}); tone({f:560, f2:200, dur:.13, vol:.32, type:'triangle'}); }),
+  swap: go(() => { tone({f:700, f2:1100, dur:.06, vol:.16, type:'triangle'}); }),
+  click: go(() => { tone({f:900, f2:600, dur:.04, vol:.12, type:'triangle'}); }),
+  // bubble stuck without a match: soft wet thud
+  thud: go(() => { tone({f:200, f2:70, dur:.1, vol:.5}); hiss({type:'lowpass', f:600, dur:.07, vol:.25}); }),
+  // water-drop "bloop": a sine whose pitch rises quickly, staggered per bubble
+  pop: go(n => {
+    const now = AC.currentTime; n = Math.max(1, Math.min(9, Math.round(n)));
+    for(let i = 0; i < n; i++){
+      const t = now + i * .045, b = 380 + Math.random() * 160 + i * 38;
+      tone({t, f:b, f2:b * 2.5, sweep:.05, dur:.12, vol:.5, send:.25});
+      hiss({t, type:'highpass', f:3500, dur:.025, vol:.14});
+    }
+  }),
+  // dropped bubbles: little falling "plips"
+  drop: go(n => {
+    const now = AC.currentTime; n = Math.max(1, Math.min(6, Math.round(n)));
+    for(let i = 0; i < n; i++) tone({t: now + .12 + i * .06, f: 900 - i * 40, f2: 380, dur:.1, vol:.2, send:.2});
+  }),
+  // explosion: crack + rumbling noise sweep + sub boom
+  bomb: go(() => {
+    hiss({type:'highpass', f:2500, dur:.06, vol:.5});
+    hiss({type:'lowpass', f:2600, f2:70, dur:.75, vol:.7, q:.8});
+    tone({f:120, f2:32, sweep:.5, dur:.65, vol:.8});
+  }),
+  rainbow: go(() => { [784, 988, 1175, 1568, 1976].forEach((f, i) => tone({t: AC.currentTime + i * .05, f, dur:.25, vol:.22, send:.4})); }),
+  win: go(() => { [523, 659, 784, 1047].forEach((f, i) => { const t = AC.currentTime + i * .11; tone({t, f, dur:.35, vol:.3, type:'triangle', send:.4}); tone({t, f:f * 2, dur:.3, vol:.1, send:.4}); });
+    const t = AC.currentTime + .5; [523, 659, 784, 1047].forEach(f => tone({t, f, dur:.9, vol:.22, type:'triangle', send:.5})); }),
+  lose: go(() => { [392, 330, 262, 196].forEach((f, i) => tone({t: AC.currentTime + i * .2, f, dur:.4, vol:.3, type:'triangle', send:.3})); }),
+  revive: go(() => { [392, 523, 659, 784, 1047].forEach((f, i) => tone({t: AC.currentTime + i * .07, f, dur:.3, vol:.25, type:'triangle', send:.4})); })
+};
+document.addEventListener('click', e => { if(e.target.closest && e.target.closest('button')) Snd.click(); });
+
+/* ============ BACKGROUND MUSIC ============ */
+const Music = (() => {
+  const BPM = 112, STEP = 60 / BPM / 4, VOL = .15;   // 16th-note grid
+  const mf = m => 440 * Math.pow(2, (m - 69) / 12);
+  const CH = [[48, [60, 64, 67]], [45, [57, 60, 64]], [41, [57, 60, 65]], [43, [59, 62, 67]]];   // C, Am, F, G
+  const MEL = [
+    [76,0,72,0,76,79,0,76, 76,0,72,0,69,72,0,0, 77,0,74,0,72,77,0,74, 79,0,74,0,71,74,79,0],
+    [79,0,76,0,72,76,79,0, 81,0,76,0,72,69,72,0, 77,0,81,0,79,77,74,0, 79,0,83,0,79,74,71,0]
+  ];
+  const KICK = [[0, 8], [0, 8, 10], [0, 8], [0, 6, 8, 11]];   // per bar
+  const BASS = [0, 3, 6, 8, 11, 14];
+  let timer = null, next = 0, step = 0, running = false;
+  function kick(t){ tone({t, f:150, f2:44, sweep:.1, dur:.2, vol:.8, dest:musBus}); hiss({t, type:'highpass', f:2500, dur:.015, vol:.25, dest:musBus}); }
+  function snare(t, v){ hiss({t, f:1900, dur:.16, vol:.5 * v, q:.7, dest:musBus}); tone({t, f:240, f2:150, dur:.1, vol:.35 * v, type:'triangle', dest:musBus}); }
+  function hat(t, v, open){ hiss({t, type:'highpass', f:8000, dur: open ? .2 : .035, vol:.16 * v, dest:musBus}); }
+  function bass(f, t, dur){
+    const o = AC.createOscillator(), fl = AC.createBiquadFilter(), g = AC.createGain();
+    o.type = 'sawtooth'; o.frequency.value = f; fl.type = 'lowpass'; fl.Q.value = 4;
+    fl.frequency.setValueAtTime(1000, t); fl.frequency.exponentialRampToValueAtTime(200, t + dur);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.5, t + .012);
+    g.gain.exponentialRampToValueAtTime(.001, t + dur - .01); g.gain.linearRampToValueAtTime(0, t + dur);
+    o.connect(fl); fl.connect(g); g.connect(musBus); o.start(t); o.stop(t + dur + .03);
+  }
+  function play(i, t){
+    const s = i % 16, bar = Math.floor(i / 16) % 4, ch = CH[bar], sec = Math.floor(i / 64) % 2;
+    if(KICK[bar].includes(s)) kick(t);
+    if(s === 4 || s === 12) snare(t, 1); else if(bar === 3 && s === 15) snare(t, .4);
+    if(s % 2 === 0) hat(t, s % 4 === 2 ? 1 : .6, false);
+    if(s === 14 && bar % 2 === 0) hat(t, 1, true);
+    if(BASS.includes(s)) bass(mf(ch[0] + (s === 6 || s === 14 ? 12 : 0)), t, STEP * (s === 0 || s === 8 ? 3.2 : 1.8));
+    if(s === 2 || s === 10) ch[1].forEach(m => tone({t, f:mf(m), dur:STEP * 1.8, vol:.07, type:'triangle', dest:musBus}));
+    if(s % 2 === 0){
+      const m = MEL[sec][bar * 8 + s / 2];
+      if(m) tone({t, f:mf(m), dur:STEP * 2.8, vol:.2, type:'triangle', a:.012, dest:leadBus});
+    }
+  }
+  function tick(){ if(next < AC.currentTime - .05) next = AC.currentTime + .05; while(next < AC.currentTime + .5){ play(step, next); next += STEP; step++; } }
+  function start(){
+    try{
+      audio();
+      if(!running){ running = true; next = AC.currentTime + .08; step = 0; timer = setInterval(tick, 120); }
+      musBus.gain.setTargetAtTime(VOL, AC.currentTime, .4);
+    }catch(e){}
+  }
+  function stop(){
+    if(!running) return; running = false; clearInterval(timer);
+    try{ musBus.gain.setTargetAtTime(0, AC.currentTime, .1); }catch(e){}
+  }
+  function sync(){ if(S.music === false) stop(); else start(); }
+  document.addEventListener('visibilitychange', () => {
+    if(!AC) return;
+    if(document.hidden) AC.suspend(); else if(running) AC.resume();
+  });
+  return {sync, start, stop};
+})();
+['pointerdown', 'touchend', 'click'].forEach(ev => window.addEventListener(ev, () => Music.sync(), {passive:true}));
+
+/* ============ LEVEL GENERATION ============ */
+function rng(seed){ return function(){ seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function genLevel(l){
+  const r = rng(l * 7919 + 13);
+  const boss = l % 50 === 0;
+  let rows = Math.min(4 + Math.floor(l / 12), 10);
+  if(boss) rows = Math.min(rows + 1, 11);
+  let k = Math.min(3 + Math.floor(l / 15), 6);
+  if(boss) k = Math.min(k + 1, 6);
+  const pat = l % 4;
+  const holes = l > 30 ? Math.min(.22, (l - 30) / 700) : 0;
+  const stone = l > 60 ? Math.min(.12, .03 + (l - 60) / 1500) : 0;
+  const off = Math.floor(r() * k);
+  const g = [];
+  for(let i = 0; i < rows; i++){
+    const row = new Array(COLS).fill(null);
+    const n = COLS - (i % 2 ? 1 : 0);
+    for(let c = 0; c < n; c++){
+      let v;
+      if(pat === 0) v = (c > 0 && r() < .55 && row[c-1] != null && row[c-1] !== STONE) ? row[c-1] : Math.floor(r() * k);
+      else if(pat === 1) v = (i + off) % k;
+      else if(pat === 2) v = (Math.floor(c / 2) + i + off) % k;
+      else { v = Math.floor(r() * k); if(c >= n / 2 && row[n-1-c] != null) v = row[n-1-c]; }
+      if(i > 0 && r() < holes) v = null;
+      else if(i > 0 && r() < stone) v = STONE;
+      row[c] = v;
+    }
+    g.push(row);
+  }
+  return g;
+}
+
+/* ============ GAME STATE ============ */
+const cv = $('cv'); let ctx = cv.getContext('2d');
+let cw = 360, ch = 600, R = 18, H = 31, TOP = 6, sx = 180, sy = 540, maxR = 13, dpr = 1;
+let G = null, view = 'home', lastT = 0;
+
+function resize(){
+  dpr = window.devicePixelRatio || 1;
+  const b = cv.getBoundingClientRect();
+  cw = b.width; ch = b.height;
+  cv.width = cw * dpr; cv.height = ch * dpr;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  R = cw / (2 * COLS); H = R * 1.732; sx = cw / 2; sy = ch - R * 3.2;
+  maxR = Math.floor((sy - 2.6 * R - TOP - R) / H);
+}
+window.addEventListener('resize', resize);
+
+const off = r => (r + (G ? G.shift : 0)) & 1;
+const valid = (r, c) => c >= 0 && c < COLS - (off(r) ? 1 : 0);
+const cellPos = (r, c) => ({x: R + c * 2 * R + (off(r) ? R : 0), y: TOP + R + (r + (G ? G.drop : 0)) * H});
+function get(r, c){ const row = G.grid[r]; return row ? (row[c] == null ? null : row[c]) : null; }
+function neigh(r, c){
+  const o = off(r) ? [c, c + 1] : [c - 1, c];
+  const a = [[r, c-1], [r, c+1]];
+  for(const rr of [r-1, r+1]) for(const cc of o) a.push([rr, cc]);
+  return a.filter(([rr, cc]) => rr >= 0 && valid(rr, cc));
+}
+function colorsOn(){ const s = new Set(); G.grid.forEach(row => row.forEach(v => { if(v != null && v !== STONE) s.add(v); })); return [...s]; }
+function newBubble(){ const cs = colorsOn(); return {type:'color', color: cs.length ? cs[Math.floor(Math.random() * cs.length)] : 0}; }
+
+function startLevel(l){
+  l = Math.max(1, Math.min(1000, l));
+  G = {level:l, grid:genLevel(l), shift:0, th:themeOf(l), proj:null, drop:0, rate:0,
+       shots:0, earned:0, falls:[], parts:[], over:false, cont:false, rev:0, aim:-Math.PI / 2, aiming:false, endT:0};
+  // remove any floating bubbles from generation
+  for(const [r, c] of floating()) G.grid[r][c] = null;
+  G.initial = G.grid.flat().filter(v => v != null && v !== STONE).length;
+  G.cur = newBubble(); G.next = newBubble();
+  G.reason = null;
+  view = 'play';
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('on'));
+  $('lvl').innerHTML = 'Level ' + l + (l % 50 === 0 ? ' 👑' : '') + '<small>' + G.th.e + ' ' + G.th.n + '</small>';
+  resize(); updateHud();
+  // whole field slowly slides down: if you do nothing it reaches the danger line in T seconds
+  let last = G.grid.length - 1; while(last > 0 && !G.grid[last].some(v => v != null)) last--;
+  const T = Math.max(45, 120 - l * .08);
+  G.rate = Math.max(2, maxR + 1 - last) / T;  // rows per second
+}
+
+function floating(){
+  const g = G.grid, seen = new Set(), st = [];
+  if(g.length) for(let c = 0; c < COLS; c++) if(g[0][c] != null){ seen.add(c); st.push([0, c]); }
+  while(st.length){
+    const [a, b] = st.pop();
+    for(const [x, y] of neigh(a, b)){ const k = x * 100 + y; if(seen.has(k)) continue; if(get(x, y) != null){ seen.add(k); st.push([x, y]); } }
+  }
+  const out = [];
+  g.forEach((row, r) => row.forEach((v, c) => { if(v != null && !seen.has(r * 100 + c)) out.push([r, c]); }));
+  return out;
+}
+function group(r, c){
+  const col = G.grid[r][c], seen = new Set([r * 100 + c]), st = [[r, c]], out = [];
+  while(st.length){
+    const [a, b] = st.pop(); out.push([a, b]);
+    for(const [x, y] of neigh(a, b)){ const k = x * 100 + y; if(seen.has(k)) continue; if(get(x, y) === col){ seen.add(k); st.push([x, y]); } }
+  }
+  return out;
+}
+function burst(x, y, color, n){
+  for(let i = 0; i < n; i++){ const a = Math.random() * 6.28, s = 60 + Math.random() * 160; G.parts.push({x, y, vx:Math.cos(a) * s, vy:Math.sin(a) * s - 40, life:.5 + Math.random() * .3, c:color}); }
+}
+function removeCells(list, fall){
+  for(const [r, c] of list){
+    const v = get(r, c); if(v == null) continue;
+    const p = cellPos(r, c);
+    if(fall) G.falls.push({x:p.x, y:p.y, vx:(Math.random() - .5) * 80, vy:0, color:v});
+    else burst(p.x, p.y, v === STONE ? '#999' : COLORS[v], 6);
+    G.grid[r][c] = null;
+  }
+}
+
+/* ============ AIM + FIRE ============ */
+function hit(x, y){
+  const r0 = Math.max(0, Math.floor((y - TOP - R) / H - G.drop) - 1);
+  for(let r = r0; r <= r0 + 3 && r < G.grid.length; r++){
+    const row = G.grid[r];
+    for(let c = 0; c < COLS; c++){
+      if(row[c] == null || !valid(r, c)) continue;
+      const p = cellPos(r, c);
+      if((p.x - x) ** 2 + (p.y - y) ** 2 < (1.8 * R) ** 2) return true;
+    }
+  }
+  return false;
+}
+function trace(a){
+  let x = sx, y = sy, dx = Math.cos(a), dy = Math.sin(a); const pts = [], step = R * .5;
+  for(let i = 0; i < 500; i++){
+    x += dx * step; y += dy * step;
+    if(x < R){ x = R; dx = -dx; } if(x > cw - R){ x = cw - R; dx = -dx; }
+    if(y <= TOP + R + G.drop * H || hit(x, y)) break;
+    if(i % 4 === 0) pts.push([x, y]);
+  }
+  return pts;
+}
+function setAim(x, y){
+  let a = Math.atan2(y - sy, x - sx);
+  if(a > -.15) a = a > Math.PI / 2 ? -Math.PI + .15 : -.15;
+  else if(a < -Math.PI + .15) a = -Math.PI + .15;
+  G.aim = a;
+}
+function fire(){
+  if(!G || G.over || G.proj) return;
+  const b = G.cur;
+  G.proj = {x:sx, y:sy, dx:Math.cos(G.aim), dy:Math.sin(G.aim), type:b.type, color:b.color};
+  G.shots++; G.cur = G.next; G.next = newBubble();
+  Snd.shoot();
+}
+function swap(){ if(!G || G.proj || G.over) return; if(G.cur.type !== 'color') return; const t = G.cur; G.cur = G.next; G.next = t; Snd.swap(); }
+
+function snap(x, y){
+  const r0 = Math.max(0, Math.round((y - TOP - R) / H - G.drop));
+  let best = null, bd = 1e9;
+  for(let r = Math.max(0, r0 - 1); r <= r0 + 1; r++){
+    while(G.grid.length <= r) G.grid.push(new Array(COLS).fill(null));
+    for(let c = 0; c < COLS; c++){
+      if(!valid(r, c) || G.grid[r][c] != null) continue;
+      const p = cellPos(r, c), d = (p.x - x) ** 2 + (p.y - y) ** 2;
+      if(d < bd){ bd = d; best = {r, c}; }
+    }
+  }
+  return best;
+}
+
+function land(){
+  const p = G.proj; G.proj = null;
+  const cell = snap(p.x, p.y);
+  if(!cell){ return; }
+  const {r, c} = cell, g = G.grid;
+  let popped = [], fallen = [];
+  if(p.type === 'bomb'){
+    const o = cellPos(r, c);
+    g[r][c] = 0;
+    g.forEach((row, rr) => row.forEach((v, cc) => { if(v != null && valid(rr, cc)){ const q = cellPos(rr, cc); if((q.x - o.x) ** 2 + (q.y - o.y) ** 2 <= (3.7 * R) ** 2) popped.push([rr, cc]); } }));
+    Snd.bomb();
+  } else if(p.type === 'rainbow'){
+    Snd.rainbow();
+    let bc = null, bn = 0;
+    for(const [nr, nc] of neigh(r, c)){
+      const v = get(nr, nc);
+      if(v != null && v !== STONE){ g[r][c] = v; const n = group(r, c).length; if(n > bn){ bn = n; bc = v; } }
+    }
+    if(bc == null){ const cs = colorsOn(); g[r][c] = cs.length ? cs[0] : 0; }
+    else { g[r][c] = bc; popped = group(r, c); }
+  } else {
+    g[r][c] = p.color;
+    const grp = group(r, c);
+    if(grp.length >= 3) popped = grp;
+  }
+  if(popped.length){
+    removeCells(popped, false);
+    fallen = floating(); removeCells(fallen, true);
+    const gain = 1 + Math.floor(fallen.length / 2) + (p.type === 'bomb' ? 1 : 0);
+    const g2 = gain * (S.x2 > 0 ? 2 : 1); S.coins += g2; G.earned += g2;
+    Snd.pop(popped.length); if(fallen.length) Snd.drop(fallen.length);
+    save();
+  } else Snd.thud();
+  // keep queue colors valid
+  const cs = colorsOn();
+  for(const b of [G.cur, G.next]) if(b.type === 'color' && cs.length && !cs.includes(b.color)) b.color = cs[Math.floor(Math.random() * cs.length)];
+  checkEnd(); updateHud();
+}
+function checkEnd(){
+  if(G.over) return;
+  const colored = G.grid.flat().filter(v => v != null && v !== STONE).length;
+  if(colored === 0){ G.over = true; G.endT = .7; G.result = 'win'; return; }
+  let last = G.grid.length - 1; while(last >= 0 && !G.grid[last].some(v => v != null)) last--;
+  if(last >= 0 && last + G.drop >= maxR + 1){ G.over = true; G.proj = null; G.endT = .6; G.result = 'lose'; G.reason = 'space'; }
+}
+function finishWin(){
+  const par = Math.ceil(G.initial / 2.2);
+  const stars = G.shots <= par ? 3 : G.shots <= par * 1.5 ? 2 : 1;
+  const bonus = (10 + stars * 5) * (S.x2 > 0 ? 2 : 1);
+  if(S.x2 > 0) S.x2--;
+  S.coins += bonus; S.done++;
+  S.stars[G.level] = Math.max(S.stars[G.level] || 0, stars);
+  S.max = Math.min(1000, Math.max(S.max, G.level + 1));
+  save();
+  $('winStars').textContent = '⭐'.repeat(stars) + '☆'.repeat(3 - stars);
+  $('winInfo').innerHTML = 'Shots: ' + G.shots + '<br>Coins: +' + (G.earned + bonus) + (G.level >= 1000 ? '<br><b>You finished all 1000 levels!</b>' : '');
+  $('wNext').style.display = G.level >= 1000 ? 'none' : '';
+  show('sWin'); Snd.win();
+}
+function finishLose(){
+  $('loseT').textContent = 'Out of space!';
+  $('loseD').textContent = 'The bubbles reached the bottom.';
+  $('lCont').textContent = '🎬 Continue (watch ad)';
+  $('lCont').style.display = G.cont ? 'none' : '';
+  const n = S.inv.revive || 0;
+  $('lRev').textContent = n > 0 ? '❤️ Revive (' + n + ' left)' : '❤️ Revive (none, buy in Shop)';
+  $('lRev').className = n > 0 ? 'btn' : 'btn dim';
+  $('lRev').style.display = G.rev >= 2 ? 'none' : '';
+  show('sLose'); Snd.lose();
+}
+function resumeAfterLose(){
+  Snd.revive();
+  // clear the bottom 3 occupied rows and push the field back up
+  let last = G.grid.length - 1; while(last >= 0 && !G.grid[last].some(v => v != null)) last--;
+  for(let r = last; r > last - 3 && r >= 0; r--) removeCells(G.grid[r].map((v, c) => [r, c]), false);
+  for(const [r, c] of floating()) G.grid[r][c] = null;
+  G.drop = Math.max(0, G.drop - 2);
+  G.over = false; G.result = null; view = 'play';
+  document.querySelectorAll('.screen').forEach(x => x.classList.remove('on'));
+  updateHud(); checkEnd();
+}
+
+/* ============ POWER-UPS ============ */
+function arm(t){
+  if(!G || G.over || G.proj || view !== 'play') return;
+  if(G.cur.type !== 'color'){ toast('Power-up already loaded'); return; }
+  if(S.inv[t] > 0) S.inv[t]--;
+  else { toast('None left. Buy more in the Shop (main menu)'); return; }
+  G.cur = {type:t, color:-1}; save();
+}
+$('bBomb').onclick = () => arm('bomb');
+$('bRb').onclick = () => arm('rainbow');
+
+/* ============ UI ============ */
+function show(id){ document.querySelectorAll('.screen').forEach(s => s.classList.remove('on')); $(id).classList.add('on'); }
+function toast(t){ const e = $('toast'); e.textContent = t; e.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(() => e.style.display = 'none', 1800); }
+function updateHud(){
+  $('coins').textContent = S.coins; $('coins2').textContent = S.coins; $('coins3').textContent = S.coins;
+  $('bBomb').querySelector('small').textContent = 'x' + S.inv.bomb; $('bBomb').style.opacity = S.inv.bomb > 0 ? 1 : .45;
+  $('bRb').querySelector('small').textContent = 'x' + S.inv.rainbow; $('bRb').style.opacity = S.inv.rainbow > 0 ? 1 : .45;
+  $('dailyDot').style.display = dailyReady() ? '' : 'none'; $('hSound').textContent = S.sound === false ? '🔇' : '🔊'; $('hMusic').textContent = S.music === false ? '🔕' : '🎵'; $('pMusic').textContent = '🎵 Music: ' + (S.music === false ? 'Off' : 'On'); $('starsTot').textContent = Object.values(S.stars).reduce((a, b) => a + b, 0);
+  $('hPlay').innerHTML = '▶ PLAY<small>Level ' + S.max + '</small>';
+}
+function renderHome(){
+  const box = $('homeList'); box.innerHTML = '';
+  const STEP = 78, HEAD = 60, H = HEAD + 25 * STEP;
+  for(let w = 39; w >= 0; w--){
+    const th = THEMES[w % THEMES.length];
+    const sec = document.createElement('div'); sec.className = 'world';
+    sec.style.height = H + 'px';
+    sec.style.background = 'linear-gradient(180deg,' + th.b + 'dd,' + th.a + '88)';
+    const pts = [];
+    for(let i = 0; i < 25; i++) pts.push([50 + Math.sin(i * .85) * 30, HEAD + (24 - i) * STEP + STEP / 2]);
+    const path = n => { let d = 'M' + pts[0][0] + ' ' + pts[0][1]; for(let i = 1; i < n; i++){ const a = pts[i - 1], b = pts[i], m = (a[1] + b[1]) / 2; d += ' C' + a[0] + ' ' + m + ',' + b[0] + ' ' + m + ',' + b[0] + ' ' + b[1]; } return d; };
+    const unlocked = Math.max(0, Math.min(25, S.max - w * 25));
+    let h = '<div class="rib">' + th.e + ' World ' + (w + 1) + ' · ' + th.n + '</div>';
+    for(let k = 0; k < 7; k++) h += '<span class="dc" style="left:' + ((k * 37 + w * 13) % 88) + '%;top:' + (HEAD + ((k * 263 + w * 97) % (H - HEAD - 40))) + 'px">' + th.e + '</span>';
+    h += '<svg class="pth" viewBox="0 0 100 ' + H + '" preserveAspectRatio="none" style="height:' + H + 'px"><path d="' + path(25) + '" class="p0"/>' + (unlocked >= 2 ? '<path d="' + path(unlocked) + '" class="p1"/>' : '') + '</svg>';
+    for(let i = 0; i < 25; i++){
+      const l = w * 25 + i + 1, locked = l > S.max, st = S.stars[l] || 0, boss = l % 50 === 0;
+      h += '<div class="nd' + (locked ? ' lock' : '') + (boss ? ' boss' : '') + (l === S.max ? ' cur' : '') + (st ? ' done' : '') + '" data-l="' + l + '" style="left:' + pts[i][0] + '%;top:' + pts[i][1] + 'px">'
+        + (boss ? '<i class="cr">👑</i>' : '') + l + (locked ? '<i class="lk">🔒</i>' : '')
+        + (st ? '<span class="st">' + '⭐'.repeat(st) + '☆'.repeat(3 - st) + '</span>' : '') + '</div>';
+    }
+    sec.innerHTML = h; box.appendChild(sec);
+  }
+  box.onclick = e => { const n = e.target.closest('.nd'); if(!n) return; const l = +n.dataset.l; if(l <= S.max) startLevel(l); else toast('Locked. Finish level ' + S.max + ' first'); };
+  const cur = box.querySelector('.cur');
+  if(cur) requestAnimationFrame(() => cur.scrollIntoView({block:'center'}));
+}
+function initBg(){
+  const bg = $('homeBg'); if(bg.childElementCount) return;
+  for(let i = 0; i < 14; i++){
+    const d = document.createElement('div'), s = 22 + Math.random() * 48, c = COLORS[i % COLORS.length];
+    d.className = 'fb';
+    d.style.cssText = 'left:' + Math.random() * 100 + '%;width:' + s + 'px;height:' + s + 'px;animation-duration:' + (9 + Math.random() * 10) + 's;animation-delay:-' + Math.random() * 14 + 's;background:radial-gradient(circle at 30% 30%,rgba(255,255,255,.8),' + c + ' 55%,' + shade(c, -.4) + ')';
+    bg.appendChild(d);
+  }
+}
+function goHome(){
+  view = 'home'; renderHome(); updateHud(); show('sHome');
+  const cur = $('homeList').querySelector('.cur');
+  if(cur) setTimeout(() => cur.scrollIntoView({block:'center'}), 0);
+}
+$('hPlay').onclick = () => startLevel(S.max);
+$('hAd').onclick = () => Ads.show('rewarded', ok => { if(ok){ S.coins += 50; save(); toast('+50 coins!'); } });
+$('menuBtn').onclick = () => { if(G && view === 'play'){ $('skipN').textContent = S.inv.skip; show('sPause'); } };
+$('pResume').onclick = () => $('sPause').classList.remove('on');
+$('pRestart').onclick = () => startLevel(G.level);
+$('pHome').onclick = goHome;
+$('wNext').onclick = () => {
+  const next = G.level + 1;
+  if(S.done > 0 && S.done % 5 === 0) Ads.show('inter', () => startLevel(next)); else startLevel(next);
+};
+$('wMap').onclick = goHome;
+$('lRetry').onclick = () => startLevel(G.level);
+$('lHome').onclick = goHome;
+$('lCont').onclick = () => Ads.show('rewarded', ok => { if(!ok) return; G.cont = true; resumeAfterLose(); });
+$('lRev').onclick = () => {
+  if(!G || G.rev >= 2) return;
+  if((S.inv.revive || 0) <= 0){ toast('No revives left. Buy them in the Shop from the main menu'); return; }
+  S.inv.revive--; G.rev++; save(); resumeAfterLose();
+};
+
+/* ============ SHOP ============ */
+const FIELD = {skin:'skin', cannon:'cannon', aim:'aimS'};
+const SHOP = [
+  {sec:'⚡ Power-ups'},
+  {n:'Bomb', d:'Pops a big area where it lands', ic:'💣', cost:25, give:{bomb:1}, have:'bomb'},
+  {n:'Bomb x5', d:'Best value, saves 25 coins', ic:'💣', cost:100, give:{bomb:5}, have:'bomb'},
+  {n:'Rainbow', d:'Matches any color group', ic:'🌈', cost:15, give:{rainbow:1}, have:'rainbow'},
+  {n:'Rainbow x5', d:'Saves 15 coins', ic:'🌈', cost:60, give:{rainbow:5}, have:'rainbow'},
+  {n:'Revive', d:'Second chance when you lose: clears the bottom rows and pushes the bubbles back up', ic:'❤️', cost:40, give:{revive:1}, have:'revive'},
+  {n:'Revive x3', d:'Saves 20 coins', ic:'❤️', cost:100, give:{revive:3}, have:'revive'},
+  {n:'Level skip', d:'Skip a tough level (1 star). Use it from the ☰ menu', ic:'⏭', cost:1000, give:{skip:1}, have:'skip'},
+  {sec:'🎁 Bundles & boosts'},
+  {n:'Starter bundle', d:'3 bombs, 3 rainbows, 1 revive', ic:'🎁', cost:120, give:{bomb:3, rainbow:3, revive:1}},
+  {n:'Mega bundle', d:'10 bombs, 10 rainbows, 5 revives', ic:'👑', cost:450, give:{bomb:10, rainbow:10, revive:5}},
+  {n:'Double coins', d:'2x coins for the next 10 levels', ic:'✨', cost:150, give:{x2:10}, have:'x2', unit:' levels left'},
+  {sec:'🫧 Bubble skins'},
+  {kind:'skin', key:'glossy', n:'Glossy', d:'Classic shiny bubbles', cost:0},
+  {kind:'skin', key:'flat', n:'Flat', d:'Clean, solid colors', cost:80},
+  {kind:'skin', key:'candy', n:'Candy', d:'Sweet polka dots', cost:150},
+  {kind:'skin', key:'pearl', n:'Pearl', d:'Soft pearly shine', cost:180},
+  {kind:'skin', key:'gem', n:'Gems', d:'Sparkling cut gems', cost:200},
+  {kind:'skin', key:'neon', n:'Neon', d:'Glowing rings', cost:250},
+  {sec:'🔫 Cannons'},
+  {kind:'cannon', key:'dark', n:'Classic', d:'The standard cannon', cost:0},
+  {kind:'cannon', key:'gold', n:'Gold', d:'Shiny golden cannon', cost:120},
+  {kind:'cannon', key:'ice', n:'Ice', d:'Cool frozen cannon', cost:120},
+  {kind:'cannon', key:'fire', n:'Fire', d:'Hot lava cannon', cost:150},
+  {kind:'cannon', key:'neon', n:'Neon', d:'Glowing pink cannon', cost:200},
+  {sec:'🎯 Aim styles'},
+  {kind:'aim', key:'dots', n:'Dots', d:'Simple white dots', cost:0},
+  {kind:'aim', key:'gold', n:'Gold dots', d:'Golden trail', cost:60},
+  {kind:'aim', key:'rainbow', n:'Rainbow trail', d:'Colorful trail', cost:100},
+  {kind:'aim', key:'laser', n:'Laser', d:'Solid red laser line', cost:150}
+];
+const today = () => new Date().toDateString();
+function dailyReady(){ return S.daily !== today(); }
+function claimDaily(){
+  if(!dailyReady()) return;
+  const y = new Date(Date.now() - 864e5).toDateString();
+  S.streak = (S.daily === y) ? Math.min((S.streak || 0) + 1, 7) : 1;
+  const c = 10 + S.streak * 10; S.coins += c; S.daily = today();
+  let extra = '';
+  if(S.streak >= 3){ S.inv.bomb++; extra += ' +1 bomb'; }
+  if(S.streak >= 5){ S.inv.rainbow++; extra += ' +1 rainbow'; }
+  save(); toast('Daily gift: +' + c + ' coins' + extra + ' (day ' + S.streak + ')'); renderShop();
+}
+function buy(it){
+  if(S.coins < it.cost){ toast('Not enough coins. Watch an ad for +50!'); return; }
+  S.coins -= it.cost;
+  for(const k in it.give){ if(k === 'x2') S.x2 += it.give[k]; else S.inv[k] = (S.inv[k] || 0) + it.give[k]; }
+  save(); toast('Purchased: ' + it.n); renderShop();
+}
+function buyCos(it){
+  if(!S.own[it.kind][it.key]){
+    if(S.coins < it.cost){ toast('Not enough coins. Watch an ad for +50!'); return; }
+    S.coins -= it.cost; S.own[it.kind][it.key] = 1;
+  }
+  S[FIELD[it.kind]] = it.key; save(); renderShop();
+}
+function preview(kind, key){
+  const c = document.createElement('canvas'), w = 130, h = 40;
+  c.width = w * 2; c.height = h * 2; c.style.width = w + 'px'; c.style.height = h + 'px'; c.style.marginTop = '6px'; c.style.display = 'block';
+  const x = c.getContext('2d'); x.scale(2, 2);
+  const main = ctx; ctx = x;
+  try{
+    if(kind === 'skin'){ for(let i = 0; i < 5; i++) drawBubble(14 + i * 25, 20, 11, i, null, key); }
+    else if(kind === 'cannon') drawCannon(30, 30, 7, key, -Math.PI / 2);
+    else { const pts = []; for(let i = 0; i < 9; i++) pts.push([10 + i * 14, 20 + Math.sin(i * .8) * 9]); drawAim(pts, key); }
+  } finally { ctx = main; }
+  return c;
+}
+function renderShop(){
+  const box = $('shopList'), sc = box.scrollTop; box.innerHTML = '';
+  // daily gift card
+  const d = document.createElement('div'); d.className = 'item';
+  const ready = dailyReady();
+  d.innerHTML = '<div class="ic">🎁</div><div class="tx"><b>Daily gift</b><span>Come back every day for more. Streak: ' + (S.streak || 0) + ' day(s). Day 3+ adds a bomb, day 5+ adds a rainbow.</span></div>';
+  const db = document.createElement('button'); db.textContent = ready ? 'Claim' : 'Claimed'; db.disabled = !ready; db.onclick = claimDaily; d.appendChild(db);
+  box.appendChild(d);
+  // my items
+  const mi = document.createElement('div'); mi.className = 'item'; mi.style.display = 'block';
+  const chips = [['💣', 'Bombs', S.inv.bomb], ['🌈', 'Rainbows', S.inv.rainbow], ['❤️', 'Revives', S.inv.revive], ['⏭', 'Skips', S.inv.skip]]
+    .map(([i, n, v]) => '<span class="' + (v > 0 ? '' : 'zero') + '">' + i + ' ' + n + ': ' + (v || 0) + '</span>').join('');
+  let h = '<b style="font-size:14px">🎒 My items</b><div class="inv">' + chips + (S.x2 > 0 ? '<span>✨ 2x coins: ' + S.x2 + ' levels left</span>' : '') + '</div>';
+  for(const [kind, lab] of [['skin', 'Skins'], ['cannon', 'Cannons'], ['aim', 'Aim styles']]){
+    const list = SHOP.filter(x => x.kind === kind && S.own[kind][x.key]);
+    h += '<div class="own"><b>' + lab + ' (' + list.length + '/' + SHOP.filter(x => x.kind === kind).length + '):</b> ' + list.map(x => x.n + (S[FIELD[kind]] === x.key ? ' (equipped)' : '')).join(', ') + '</div>';
+  }
+  mi.innerHTML = h; box.appendChild(mi);
+  for(const it of SHOP){
+    if(it.sec){ const h = document.createElement('div'); h.className = 'sh'; h.textContent = it.sec; box.appendChild(h); continue; }
+    const row = document.createElement('div'); row.className = 'item';
+    const btn = document.createElement('button');
+    if(it.kind){
+      const owned = !!S.own[it.kind][it.key], on = S[FIELD[it.kind]] === it.key;
+      row.innerHTML = '<div class="tx"><b>' + it.n + (owned ? ' ✓ Owned' : '') + '</b><span>' + it.d + '</span></div>';
+      row.querySelector('.tx').appendChild(preview(it.kind, it.key));
+      btn.textContent = on ? 'Equipped' : owned ? 'Equip' : '🪙 ' + it.cost;
+      btn.disabled = on; if(owned && !on) btn.className = 'eq';
+      btn.onclick = () => buyCos(it);
+    } else {
+      const have = it.have ? (it.have === 'x2' ? S.x2 : (S.inv[it.have] || 0)) : null;
+      row.innerHTML = '<div class="ic">' + it.ic + '</div><div class="tx"><b>' + it.n + '</b><span>' + it.d + (have !== null ? ' · You have: ' + have + (it.unit || '') : '') + '</span></div>';
+      btn.textContent = '🪙 ' + it.cost; btn.onclick = () => buy(it);
+    }
+    row.appendChild(btn); box.appendChild(row);
+  }
+  box.scrollTop = sc;
+}
+let shopFrom = 'home';
+function openShop(from){ shopFrom = from; renderShop(); updateHud(); show('sShop'); }
+$('hShop').onclick = () => openShop('home');
+$('pCoin').onclick = () => openShop('home');
+$('hDaily').onclick = () => { if(dailyReady()) claimDaily(); else toast('Daily gift already claimed. Come back tomorrow!'); };
+$('hSound').onclick = () => { S.sound = (S.sound === false); save(); };
+const toggleMusic = () => { S.music = (S.music === false); save(); Music.sync(); };
+$('hMusic').onclick = toggleMusic; $('pMusic').onclick = toggleMusic;
+$('shopBack').onclick = goHome;
+$('sAdBtn').onclick = () => Ads.show('rewarded', ok => { if(ok){ S.coins += 50; save(); toast('+50 coins!'); } });
+$('pSkip').onclick = () => {
+  if(S.inv.skip <= 0){ toast('No skips left. Buy one in the shop'); return; }
+  if(G.level >= 1000){ toast('This is the last level'); return; }
+  S.inv.skip--; S.stars[G.level] = Math.max(S.stars[G.level] || 0, 1);
+  S.max = Math.min(1000, Math.max(S.max, G.level + 1)); save(); startLevel(G.level + 1);
+};
+/* ============ INPUT ============ */
+function pos(e){ const b = cv.getBoundingClientRect(); return {x: e.clientX - b.left, y: e.clientY - b.top}; }
+cv.addEventListener('pointerdown', e => {
+  if(!G || view !== 'play' || G.over) return;
+  audio();
+  const p = pos(e), nx = sx - 4.4 * R, ny = sy + R * .5;
+  if((p.x - nx) ** 2 + (p.y - ny) ** 2 < (1.6 * R) ** 2){ swap(); return; }
+  try{ cv.setPointerCapture(e.pointerId); }catch(_){}
+  G.aiming = true; setAim(p.x, p.y);
+});
+cv.addEventListener('pointermove', e => { if(G && G.aiming){ const p = pos(e); setAim(p.x, p.y); } });
+const endAim = e => { if(G && G.aiming){ G.aiming = false; fire(); } };
+cv.addEventListener('pointerup', endAim);
+cv.addEventListener('pointercancel', () => { if(G) G.aiming = false; });
+
+/* ============ DRAW ============ */
+function shade(hex, amt){
+  const n = parseInt(hex.slice(1), 16); let r = n >> 16, g = (n >> 8) & 255, b = n & 255;
+  const f = amt >= 0 ? 255 : 0, a = Math.abs(amt);
+  r = Math.round(r + (f - r) * a); g = Math.round(g + (f - g) * a); b = Math.round(b + (f - b) * a);
+  return 'rgb(' + r + ',' + g + ',' + b + ')';
+}
+function drawBubble(x, y, r, v, type, skin){
+  skin = skin || S.skin; let extra = null;
+  if(type === 'bomb'){
+    ctx.fillStyle = '#222'; ctx.beginPath(); ctx.arc(x, y, r, 0, 6.28); ctx.fill();
+    ctx.strokeStyle = '#ff9d00'; ctx.lineWidth = 2; ctx.stroke();
+    ctx.font = r * 1.2 + 'px serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('💣', x, y + 1); return;
+  }
+  if(type === 'rainbow'){
+    const g = ctx.createLinearGradient(x - r, y - r, x + r, y + r);
+    ['#ff4d5e','#ffd23d','#3ddc84','#3d8bff','#b06cff'].forEach((c, i) => g.addColorStop(i / 4, c));
+    ctx.fillStyle = g;
+  } else if(v === STONE){
+    const g = ctx.createRadialGradient(x - r * .3, y - r * .3, r * .1, x, y, r);
+    g.addColorStop(0, '#d0d0d8'); g.addColorStop(1, '#6a6a78'); ctx.fillStyle = g;
+  } else {
+    const c = COLORS[v], g = ctx.createRadialGradient(x - r * .35, y - r * .35, r * .1, x, y, r);
+    const hl = () => { ctx.fillStyle = 'rgba(255,255,255,.6)'; ctx.beginPath(); ctx.ellipse(x - r * .3, y - r * .38, r * .22, r * .13, -.6, 0, 6.28); ctx.fill(); };
+    if(skin === 'flat'){
+      ctx.fillStyle = c;
+      extra = () => { ctx.strokeStyle = shade(c, -.35); ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, r - 1.5, 0, 6.28); ctx.stroke(); ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.beginPath(); ctx.arc(x - r * .3, y - r * .3, r * .2, 0, 6.28); ctx.fill(); };
+    } else if(skin === 'pearl'){
+      g.addColorStop(0, '#ffffff'); g.addColorStop(.6, shade(c, .65)); g.addColorStop(1, c); ctx.fillStyle = g;
+    } else if(skin === 'candy'){
+      g.addColorStop(0, shade(c, .55)); g.addColorStop(.55, c); g.addColorStop(1, shade(c, -.35)); ctx.fillStyle = g;
+      extra = () => {
+        ctx.fillStyle = 'rgba(255,255,255,.55)';
+        [[-.35, -.1], [.25, -.3], [.1, .35], [-.2, .4], [.45, .1]].forEach(([a, b]) => { ctx.beginPath(); ctx.arc(x + a * r, y + b * r, r * .13, 0, 6.28); ctx.fill(); });
+        hl();
+      };
+    } else if(skin === 'gem'){
+      const gg = ctx.createLinearGradient(x - r, y - r, x + r, y + r);
+      gg.addColorStop(0, shade(c, .6)); gg.addColorStop(.5, c); gg.addColorStop(1, shade(c, -.45)); ctx.fillStyle = gg;
+      extra = () => {
+        ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.lineWidth = 1.2;
+        ctx.beginPath(); for(let i = 0; i < 6; i++){ const a = i * Math.PI / 3; ctx.lineTo(x + Math.cos(a) * r * .62, y + Math.sin(a) * r * .62); } ctx.closePath(); ctx.stroke();
+        ctx.beginPath(); for(let i = 0; i < 6; i++){ const a = i * Math.PI / 3; ctx.moveTo(x, y); ctx.lineTo(x + Math.cos(a) * r * .62, y + Math.sin(a) * r * .62); } ctx.stroke();
+        ctx.fillStyle = 'rgba(255,255,255,.7)'; ctx.beginPath(); ctx.moveTo(x - r * .5, y - r * .45); ctx.lineTo(x - r * .15, y - r * .7); ctx.lineTo(x - r * .05, y - r * .45); ctx.closePath(); ctx.fill();
+      };
+    } else if(skin === 'neon'){
+      ctx.fillStyle = '#10102a';
+      extra = () => {
+        ctx.save(); ctx.strokeStyle = c; ctx.lineWidth = 3; ctx.shadowColor = c; ctx.shadowBlur = 8;
+        ctx.beginPath(); ctx.arc(x, y, r - 3, 0, 6.28); ctx.stroke(); ctx.restore();
+        ctx.fillStyle = c; ctx.globalAlpha = .5; ctx.beginPath(); ctx.arc(x, y, r * .3, 0, 6.28); ctx.fill(); ctx.globalAlpha = 1;
+      };
+    } else {
+      g.addColorStop(0, shade(c, .55)); g.addColorStop(.55, c); g.addColorStop(1, shade(c, -.35)); ctx.fillStyle = g;
+    }
+  }
+  ctx.beginPath(); ctx.arc(x, y, r - .5, 0, 6.28); ctx.fill();
+  if(extra) extra();
+  else { ctx.fillStyle = 'rgba(255,255,255,.6)'; ctx.beginPath(); ctx.ellipse(x - r * .3, y - r * .38, r * .22, r * .13, -.6, 0, 6.28); ctx.fill(); }
+}
+function drawAim(pts, key){
+  if(key === 'laser'){
+    ctx.save(); ctx.strokeStyle = 'rgba(255,60,60,.85)'; ctx.lineWidth = 2.5; ctx.shadowColor = '#ff3030'; ctx.shadowBlur = 6;
+    ctx.beginPath(); pts.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.stroke(); ctx.restore(); return;
+  }
+  pts.forEach(([x, y], i) => {
+    ctx.fillStyle = key === 'gold' ? '#ffd23d' : key === 'rainbow' ? 'hsl(' + (i * 28 % 360) + ',90%,60%)' : 'rgba(255,255,255,.75)';
+    ctx.beginPath(); ctx.arc(x, y, key === 'dots' ? 2.4 : 3, 0, 6.28); ctx.fill();
+  });
+}
+const CANNONS = {dark:['rgba(0,0,0,.5)', 'rgba(0,0,0,.45)', null], gold:['#8a6508', '#ffd23d', '#fff3b0'], ice:['#2f6f9c', '#bfefff', '#ffffff'], fire:['#5a1308', '#ff7a3d', '#ffd23d'], neon:['#150033', '#ff3df0', '#ffffff']};
+function drawCannon(x, y, r, key, ang){
+  const P = CANNONS[key] || CANNONS.dark;
+  ctx.save(); ctx.translate(x, y); ctx.rotate(ang + Math.PI / 2);
+  ctx.fillStyle = P[1]; ctx.fillRect(-r * .5, -r * 2, r, r * 2);
+  if(P[2]){ ctx.strokeStyle = P[2]; ctx.lineWidth = 1.5; ctx.strokeRect(-r * .5, -r * 2, r, r * 2); }
+  ctx.restore();
+  ctx.fillStyle = P[0]; ctx.beginPath(); ctx.arc(x, y, r * 1.5, 0, 6.28); ctx.fill();
+  if(P[2]){ ctx.strokeStyle = P[1]; ctx.lineWidth = 2; ctx.stroke(); }
+}
+function draw(t){
+  const th = G ? G.th : THEMES[0];
+  const bg = ctx.createLinearGradient(0, 0, 0, ch); bg.addColorStop(0, th.a); bg.addColorStop(1, th.b);
+  ctx.fillStyle = bg; ctx.fillRect(0, 0, cw, ch);
+  ctx.globalAlpha = .18; ctx.font = '34px serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  for(let i = 0; i < 7; i++){ ctx.fillText(th.e, (i * 97 + t * .012 * (i % 3 + 1)) % (cw + 40) - 20, (i * 131 + t * .006 * (i % 2 + 1)) % ch); }
+  ctx.globalAlpha = 1;
+  if(!G) return;
+  // danger line
+  const ly = TOP + R + (maxR + 1) * H - R * .6;
+  ctx.setLineDash([8, 8]); ctx.strokeStyle = 'rgba(255,80,80,.6)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(0, ly); ctx.lineTo(cw, ly); ctx.stroke(); ctx.setLineDash([]);
+  // ceiling moves down with the bubbles
+  const cy = TOP + G.drop * H;
+  ctx.fillStyle = 'rgba(10,5,40,.55)'; ctx.fillRect(0, 0, cw, cy); ctx.fillStyle = 'rgba(255,255,255,.4)'; ctx.fillRect(0, cy - 2, cw, 2);
+  // bubbles
+  G.grid.forEach((row, r) => row.forEach((v, c) => { if(v != null && valid(r, c)){ const p = cellPos(r, c); drawBubble(p.x, p.y, R, v); } }));
+  G.falls.forEach(f => drawBubble(f.x, f.y, R, f.color));
+  G.parts.forEach(p => { ctx.globalAlpha = Math.max(p.life * 2, 0); ctx.fillStyle = p.c; ctx.beginPath(); ctx.arc(p.x, p.y, R * .22, 0, 6.28); ctx.fill(); });
+  ctx.globalAlpha = 1;
+  // aim line + shooter
+  if(!G.over && !G.proj) drawAim(trace(G.aim), S.aimS);
+  drawCannon(sx, sy, R, S.cannon, G.aim);
+  ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.font = '11px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  if(!G.proj) drawBubble(sx, sy, R, G.cur.color, G.cur.type);
+  drawBubble(sx - 4.4 * R, sy + R * .5, R * .8, G.next.color, G.next.type);
+  ctx.fillStyle = 'rgba(255,255,255,.8)'; ctx.font = '11px system-ui'; ctx.textAlign = 'center'; ctx.fillText('tap to swap', sx - 4.4 * R, sy + R * 1.9);
+  if(G.proj) drawBubble(G.proj.x, G.proj.y, R, G.proj.color, G.proj.type);
+}
+
+/* ============ LOOP ============ */
+function update(dt){
+  if(!G) return;
+  if(!G.over && view === 'play' && !document.querySelector('.screen.on')){
+    G.drop += G.rate * dt;
+    checkEnd();
+  }
+  if(G.proj){
+    const p = G.proj, sp = cw * 2.4; let dist = sp * dt;
+    while(dist > 0 && G.proj){
+      const s = Math.min(R * .45, dist); dist -= s;
+      p.x += p.dx * s; p.y += p.dy * s;
+      if(p.x < R){ p.x = R; p.dx = -p.dx; } if(p.x > cw - R){ p.x = cw - R; p.dx = -p.dx; }
+      if(p.y <= TOP + R + G.drop * H || hit(p.x, p.y)){ land(); break; }
+    }
+  }
+  G.falls.forEach(f => { f.vy += 1500 * dt; f.y += f.vy * dt; f.x += f.vx * dt; });
+  G.falls = G.falls.filter(f => f.y < ch + 40);
+  G.parts.forEach(p => { p.vy += 500 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt; });
+  G.parts = G.parts.filter(p => p.life > 0);
+  if(G.over && G.result && !G.proj){
+    G.endT -= dt;
+    if(G.endT <= 0){ const r = G.result; G.result = null; if(r === 'win') finishWin(); else finishLose(); }
+  }
+}
+function loop(t){
+  const dt = Math.min((t - lastT) / 1000, .05); lastT = t;
+  update(dt); draw(t);
+  requestAnimationFrame(loop);
+}
+
+resize(); updateHud(); renderHome(); initBg();
+requestAnimationFrame(t => { lastT = t; loop(t); });
+</script>
+</body>
+</html>
