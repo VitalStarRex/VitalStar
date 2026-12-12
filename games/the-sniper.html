@@ -94,7 +94,7 @@ button.pill{color:#fff;font-size:18px}
 <script>
 const $=id=>document.getElementById(id);
 const cv=$('c'),renderer=new THREE.WebGLRenderer({canvas:cv,antialias:true});
-renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 const scene=new THREE.Scene();scene.background=new THREE.Color(0xf2c79b);scene.fog=new THREE.Fog(0xf2c79b,70,320);
 const cam=new THREE.PerspectiveCamera(60,1,.1,400);cam.position.set(0,14,0);
 scene.add(new THREE.HemisphereLight(0xbfd4f0,0x6b5d55,.75));
@@ -193,7 +193,7 @@ const ray=new THREE.Raycaster();
 function fire(){
  if(!playing||reloading||ammo<=0||window.winning)return;
  ammo--;kick=.025;shotSound();cv.animate([{filter:'brightness(1.7)'},{filter:'none'}],{duration:130});
- ray.setFromCamera(new THREE.Vector2(0,0),cam);
+ ray.setFromCamera(new THREE.Vector2(window.WX||0,0),cam);
  const objs=[ground,...world,...enemies];
  const hit=ray.intersectObjects(objs,true)[0];
  const pt=hit?hit.point:ray.ray.at(300,new THREE.Vector3());
@@ -305,7 +305,7 @@ function boom(o){const f=new THREE.Mesh(new THREE.SphereGeometry(2,10,8),new THR
 function fire(){
  if(!playing||reloading||ammo<=0||window.winning)return;
  ammo--;kick=.025;shotSound();cv.animate([{filter:'brightness(1.7)'},{filter:'none'}],{duration:130});
- ray.setFromCamera(new THREE.Vector2(0,0),cam);
+ ray.setFromCamera(new THREE.Vector2(window.WX||0,0),cam);
  const hit=ray.intersectObjects([ground,...world,...enemies,...trucks,...(vip?[vip]:[])],true)[0];
  const pt=hit?hit.point:ray.ray.at(300,new THREE.Vector3()),mz=new THREE.Vector3(.2,-.18,-.9).applyMatrix4(cam.matrixWorld);
  addFx(new THREE.Line(new THREE.BufferGeometry().setFromPoints([mz,pt]),new THREE.LineBasicMaterial({color:0xfff0b0,transparent:true})),.12,0);
@@ -347,7 +347,7 @@ function armory(msg){const w=WP[wv],own=save.own.includes(wv),u=save.up[wv]||(sa
  const P=$('popv'),done=()=>{applyW();persist();upd();armory()};
  P.querySelectorAll('[data-u]').forEach(x=>x.onclick=()=>{const k=x.dataset.u,c=cost(u[k]);if(u[k]>=5)return;if(k=='m'&&w.mag+u.m+(save.ammoUp||0)>=6)return armory('Magazine is maxed at 6');if(save.coins<c)return armory('Not enough coins');save.coins-=c;u[k]++;done()});
  const eq=$('eq');if(eq)eq.onclick=()=>{if(own)save.sel=wv;else if(save.coins>=w.c){save.coins-=w.c;save.own.push(wv);save.sel=wv}else return armory('Not enough coins');done()};
- $('pv').onclick=()=>{wv=(wv+3)%4;armory()};$('nx').onclick=()=>{wv=(wv+1)%4;armory()}}
+ $('pv').onclick=()=>{wv=(wv+WP.length-1)%WP.length;armory()};$('nx').onclick=()=>{wv=(wv+1)%WP.length;armory()}}
 let wv=0;
 function shop(msg){popup(`<h2>Shop</h2><p>🪙 ${save.coins}</p>${msg?'<p style="color:#ffb21e">'+msg+'</p>':''}<button data-k="ammoUp">🔫 +1 Ammo (${save.ammoUp}/3) · 150</button><button data-k="timeUp">⏱️ +10s Time (${save.timeUp}/5) · 120</button><button id="toarm">🔫 Armory</button>`);
  $('popv').querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{const k=b.dataset.k,c=k=='ammoUp'?150:120,mx=k=='ammoUp'?3:5;if(save[k]>=mx)return shop('Maxed out');if(k=='ammoUp'&&ws().mag>=6)return shop('Magazine already at 6');if(save.coins<c)return shop('Not enough coins');save.coins-=c;save[k]++;persist();upd();shop()});
@@ -442,7 +442,7 @@ function boomV(o){const u=o.userData,p=o.position.clone();u.dead=true;u.smoke=u.
 function fire(){
  if(!playing||reloading||ammo<=0||window.winning||window.paused)return;
  ammo--;kick=.025;shotSound();cv.animate([{filter:'brightness(1.7)'},{filter:'none'}],{duration:130});
- ray.setFromCamera(new THREE.Vector2(0,0),cam);
+ ray.setFromCamera(new THREE.Vector2(window.WX||0,0),cam);
  const hit=ray.intersectObjects([ground,...world,...enemies,...trucks,...(vip?[vip]:[])],true)[0];
  const pt=hit?hit.point:ray.ray.at(300,new THREE.Vector3()),mz=new THREE.Vector3(.2,-.18,-.9).applyMatrix4(cam.matrixWorld);
  addFx(new THREE.Line(new THREE.BufferGeometry().setFromPoints([mz,pt]),new THREE.LineBasicMaterial({color:0xfff0b0,transparent:true})),.12,0);
@@ -490,6 +490,174 @@ function orient(){const p=isPortrait();if(!p&&$('land'))closeLand(true);else if(
 addEventListener('resize',orient);addEventListener('orientationchange',orient);wasPortrait=isPortrait();
 $('hplay').onclick=()=>landPopup(()=>start());$('playb').onclick=()=>landPopup(()=>start());
 setTimeout(()=>landPopup(),500);
+</script>
+<script>
+/* ===== UPGRADE: mission variants, difficulty-scaled timers, wind, new rifles, polish ===== */
+let V='kill',SPM=1,HPM=1,WIND0=0,WIND=0,shots=99;
+const VT={
+ kill:{b:'kill',ic:'🎯',nm:'Eliminate Troops',br:BR.kill,d:1},
+ rush:{b:'kill',ic:'⚡',nm:'Rapid Strike',br:'RAPID STRIKE: more hostiles, less time!',d:1.5,a:4},
+ sprint:{b:'kill',ic:'🏃',nm:'Fast Movers',br:'FAST MOVERS: targets sprint. Lead your shots',d:1.7,s:1.9},
+ armored:{b:'kill',ic:'🧱',nm:'Heavy Armor',br:'HEAVY ARMOR: tough troops. Go for headshots',d:1.8,h:2,a:1},
+ miser:{b:'kill',ic:'🔫',nm:'Limited Ammo',br:'LIMITED AMMO: every bullet counts',d:1.9},
+ assassin:{b:'assassin',ic:'🕵️',nm:NAME.assassin,br:BR.assassin,d:1.2},
+ elite:{b:'assassin',ic:'🎖️',nm:'Elite Officer',br:'ELITE OFFICER: armored and fast. Headshot him',d:1.9,s:1.5,h:2.2},
+ escort:{b:'escort',ic:'🤝',nm:NAME.escort,br:BR.escort,d:1.3},
+ convoy:{b:'convoy',ic:'💥',nm:NAME.convoy,br:BR.convoy,d:1.4},
+ fastconv:{b:'convoy',ic:'🚛',nm:'Fast Convoy',br:'FAST CONVOY: speeding trucks. Hit the engine or tank',d:2,s:1.7,h:1.4},
+ boss:{b:'boss',ic:'💀',nm:NAME.boss,br:BR.boss,d:2.2}};
+const CY=['kill','assassin','rush','escort','convoy','armored','elite','sprint','fastconv','miser','escort','assassin','rush','convoy','sprint','armored'];
+function vk(i){return i%10==0?'boss':i<3?'kill':i<8?['kill','assassin','escort','convoy'][i%4]:CY[i%CY.length]}
+mission=function(i){return VT[vk(i)].b};
+
+// new rifles
+WP.push({n:'NIGHTHAWK .338',c:7000,dmg:3.5,zoom:6,stab:.55,mag:6,rel:.75,col:0x2b2f4a,len:1.35},
+        {n:'TITAN .50 BMG',c:12000,dmg:5,zoom:5,stab:.45,mag:4,rel:1.2,col:0x4a2b2b,len:1.4});
+
+// per-variant enemy/truck tuning
+const _so=soldier;soldier=function(x,z){const e=_so(x,z),u=e.userData;u.spd*=SPM;u.hp=Math.ceil(u.hp*HPM);return e};
+const _tk=truck;truck=function(x,z,d){const g=_tk(x,z,d),u=g.userData;u.hp=Math.ceil(u.hp*HPM);u.maxHp=u.hp;u.spd*=SPM;u.base*=SPM;return g};
+const _bz=build;build=function(){_bz();if(hvt&&HPM>1)hvt.userData.hp=Math.ceil(hvt.userData.hp*HPM)};
+
+// start: pick variant, scale timer by difficulty (harder = less time), set wind
+const _st4=start;start=function(){V=vk(level);const t=VT[V];SPM=t.s||1;HPM=t.h||1;_st4();
+ let b=time-save.timeUp*10;if(t.a&&M=='kill'){need+=t.a;b+=8*t.a}
+ const d=t.d*(1+level/700*.3);time=Math.max(20,Math.round(b*Math.max(.5,1.12-.22*d)))+save.timeUp*10;maxTime=time;
+ shots=V=='miser'?need+3:99;
+ WIND0=level>=15?(Math.random()<.5?-1:1)*Math.min(3,.5+(level-15)/80)*(.6+Math.random()*.4):0;
+ say(t.br+(WIND0?' · mind the wind':''),4000);hud()};
+
+// wind (bullet drifts sideways) + ammo-limit HUD
+document.body.insertAdjacentHTML('beforeend','<div id="wnd" style="position:fixed;top:calc(44px + env(safe-area-inset-top,0px));right:16px;font-weight:800;font-size:15px;text-shadow:0 1px 3px #000;pointer-events:none"></div>');
+const _mt2=missionTick;missionTick=function(dt,t){_mt2(dt,t);WIND=WIND0?WIND0+Math.sin(t*.0005)*.5:0;window.WX=WIND*.012;
+ $('wnd').textContent=(WIND0?'💨 '+(WIND>0?'→ ':'← ')+Math.abs(WIND).toFixed(1):'')+(V=='miser'?'  🔫 '+Math.max(shots,0)+' left':'')};
+const _f2=fire;fire=function(){const a=ammo;_f2();if(ammo<a&&V=='miser'&&--shots<=0)setTimeout(()=>{if(playing&&!window.winning)end(false,'Out of bullets')},1000)};
+{const b=$('fire').cloneNode(true);$('fire').replaceWith(b);tap(b,fire)}
+
+// harder missions pay a bonus
+const _e2=end;end=function(w,y){const p=playing;_e2(w,y);if(w&&p){const n=Math.round(10*VT[V].d);save.coins+=n;persist();upd();$('mp').textContent+=' +'+n+' bonus'}};
+
+// map icons, labels, difficulty flames
+const _u2=upd;upd=function(){_u2();const v=VT[vk(level)],f=' '+'🔥'.repeat(Math.min(3,Math.ceil(v.d)));$('plb').textContent='Level '+level+' · '+v.nm+f;$('hpl').textContent='Level '+level+' · '+v.nm+f};
+const _dm2=drawMap;drawMap=function(k){_dm2(k);document.querySelectorAll('#path .nd i').forEach(e=>e.textContent=VT[vk(+e.parentNode.dataset.l)].ic)};
+
+// polish: auto-pause when the tab is hidden
+document.addEventListener('visibilitychange',()=>{if(playing&&!$('land'))window.paused=document.hidden});
+window.WX=0;upd();
+</script>
+<script>
+/* ===== VISUAL UPGRADE: per-world themes, night windows, rooftops, officer gear, armor, muzzle flash, mil-dot scope ===== */
+const U={t:{value:new THREE.Color()},h:{value:new THREE.Color()},sd:{value:new THREE.Vector3(0,1,0)},n:{value:0}};
+sky.material.dispose();sky.material=new THREE.ShaderMaterial({uniforms:U,side:THREE.BackSide,fog:false,depthWrite:false,
+ vertexShader:'varying vec3 p;void main(){p=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+ fragmentShader:'uniform vec3 t,h,sd;uniform float n;varying vec3 p;float hs(vec3 v){return fract(sin(dot(v,vec3(12.9,78.2,37.7)))*43758.5);}void main(){vec3 d=normalize(p);float k=clamp(d.y,0.,1.);vec3 c=mix(h,t,pow(k,.5));float s=max(dot(d,sd),0.);c+=vec3(1.,.85,.6)*(pow(s,600.)*1.5+pow(s,12.)*.25);if(n>.5)c+=step(.997,hs(floor(d*160.)))*k;gl_FragColor=vec4(c,1.);}'});
+// [top,horizon,fog,sunColor,sunPower,ambient,groundTint,sunPos,night,[fogNear,fogFar]]
+const TH=[[0x4070c8,0xf2c79b,0xf2c79b,0xffd9a0,1.1,.75,0xffffff,[90,120,-40],0,[70,320]],
+ [0x1a0f3a,0xff4fa0,0x5a2a6a,0xff8ad0,.7,.55,0x8a7aa8,[-80,60,-120],1,[50,280]],
+ [0x6a9ad0,0xdbe8f5,0xdbe8f5,0xffffff,1,.9,0xe8f0ff,[60,130,-60],0,[50,260]],
+ [0x3b7fb8,0xcfe8b0,0xaed19a,0xfff0b0,1,.8,0x6a8a50,[40,140,-30],0,[60,280]],
+ [0x7a8794,0xc2c9d0,0xaab3bb,0xdfe6ee,.8,.8,0x8a9096,[0,150,-50],0,[40,240]],
+ [0x2a4a80,0xffb070,0xe8a878,0xffa860,1.2,.6,0xb0a090,[100,40,-120],0,[70,320]],
+ [0x04060f,0x1b2440,0x0b1020,0x7a9cff,.35,.35,0x555a66,[-70,110,-100],1,[30,230]]];
+let NIGHT=0;const hemi=scene.children.find(c=>c.isHemisphereLight);
+function applyTheme(t){U.t.value.set(t[0]);U.h.value.set(t[1]);U.n.value=t[8];U.sd.value.set(...t[7]).normalize();
+ scene.fog.color.set(t[2]);scene.background.set(t[2]);scene.fog.near=t[9][0];scene.fog.far=t[9][1];
+ sun.color.set(t[3]);sun.intensity=t[4];hemi.intensity=t[5];ground.material.color.set(t[6]);sun.position.set(...t[7]);NIGHT=t[8]}
+if(!matchMedia('(pointer:coarse)').matches){sun.shadow.mapSize.set(2048,2048);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null}}
+const _st5=start;start=function(){applyTheme(TH[(Math.ceil(level/20)-1)%7]);_st5()};
+applyTheme(TH[0]);
+
+// lit windows for night worlds
+const WE=mk(128,g=>{g.fillStyle='#000';g.fillRect(0,0,128,128);for(let y=0;y<2;y++)for(let x=0;x<2;x++)if(Math.random()<.45){g.fillStyle='#ffcf70';g.fillRect(x*64+12,y*64+14,40,36)}});
+const _dp=disp;disp=function(o){o.traverse(c=>{if(c.material)[].concat(c.material).forEach(m=>{if(m.emissiveMap)m.emissiveMap.dispose()})});_dp(o)};
+
+// rooftop props, night windows, officer gear, armor plates
+function roofProps(m){const{width:w,height:h,depth:d}=m.geometry.parameters,R=Math.random,dk=new THREE.MeshLambertMaterial({color:0x3a3f45});
+ for(let i=0,n=1+(R()*2|0);i<n;i++){const a=new THREE.Mesh(B(2+R()*2,1+R(),2+R()*2),dk);a.position.set((R()-.5)*(w-4),h/2+.5,(R()-.5)*(d-4));a.castShadow=true;m.add(a)}
+ if(R()<.5){const t=new THREE.Mesh(new THREE.CylinderGeometry(1.2,1.2,2.2,8),dk);t.position.set((R()-.5)*(w-4),h/2+1.1,(R()-.5)*(d-4));m.add(t)}
+ if(R()<.4){const an=new THREE.Mesh(new THREE.CylinderGeometry(.06,.06,6,4),dk),l=new THREE.Mesh(new THREE.SphereGeometry(.2,6,4),new THREE.MeshBasicMaterial({color:0xff2020}));an.position.set(w/2-1,h/2+3,d/2-1);l.position.set(w/2-1,h/2+6,d/2-1);m.add(an,l)}}
+const _bv=build;build=function(){_bv();
+ world.forEach(m=>{if(!m.geometry||m.geometry.type!=='BoxGeometry')return;roofProps(m);const mt=m.material;
+  if(NIGHT&&mt.map){const e=WE.clone();e.needsUpdate=true;e.repeat.copy(mt.map.repeat);mt.emissiveMap=e;mt.emissive.set(0xffffff);mt.needsUpdate=true}});
+ const gd=new THREE.MeshLambertMaterial({color:0xd4a017}),cp=new THREE.MeshLambertMaterial({color:0x7a1010}),pt=new THREE.MeshLambertMaterial({color:0x22272b});
+ const ad=(e,geo,mat,x,y,z)=>{const o=new THREE.Mesh(geo,mat);o.position.set(x,y,z);o.userData.part='body';o.castShadow=true;e.add(o)};
+ if(hvt){ad(hvt,B(.5,.9,.04),cp,0,1.3,-.35);[-.3,.3].forEach(x=>ad(hvt,B(.2,.06,.2),gd,x,1.7,0));ad(hvt,B(.3,.05,.05),gd,0,1.55,.2)}
+ if(HPM>1)enemies.forEach(e=>{if(e===hvt)return;ad(e,B(.62,.5,.1),pt,0,1.42,.22);ad(e,B(.5,.4,.1),pt,0,1.42,-.22);ad(e,B(.12,.1,.12),pt,-.33,1.72,0);ad(e,B(.12,.1,.12),pt,.33,1.72,0)})};
+
+// muzzle flash light (fires whenever a round is spent)
+const mf=new THREE.PointLight(0xffd9a0,0,25);mf.position.set(.2,-.18,-.9);cam.add(mf);let lastAm=0;
+const _mt3=missionTick;missionTick=function(dt,t){_mt3(dt,t);if(ammo<lastAm)mf.intensity=4;lastAm=ammo;mf.intensity*=.7};
+
+// mil-dot scope
+const ss=document.createElement('style');ss.textContent='#scope::before{left:calc(50% - 32vmin);top:calc(50% - 32vmin);width:64vmin;height:64vmin;background:linear-gradient(#000b,#000b) center/1px 100% no-repeat,linear-gradient(#000b,#000b) center/100% 1px no-repeat,radial-gradient(circle,#000d 1.6px,transparent 2.4px) center/6.4vmin 6.4vmin repeat-y,radial-gradient(circle,#000d 1.6px,transparent 2.4px) center/6.4vmin 6.4vmin repeat-x}#scope::after{left:0;top:0;width:auto;height:auto;inset:0;background:radial-gradient(circle at 42% 38%,#fff2 0,transparent 9vmin)}';document.head.append(ss);
+</script>
+<script>
+/* ===== MARKET: 18 items, player HP + armor, quick-slot consumables ===== */
+save.mk=save.mk||{};
+// [id,icon,name,description,price,max,type] type: s=price scales with level, f=flat, c=consumable
+const MK=[['armor','🦺','Body Armor','absorbs enemy fire (+40 armor)',300,1,'f'],
+['armup','⬆️','Armor Upgrade','+20 armor per level',250,5,'s'],
+['ammoUp','🔫','Extra Ammo','+1 magazine size',150,3,'f'],
+['timeUp','⏱️','Extra Time','+10s every mission',120,5,'f'],
+['breath','🫁','Breath Trainer','less scope sway',400,3,'s'],
+['windc','💨','Wind Compensator','wind pushes bullets half as much',900,1,'f'],
+['hollow','💥','Hollow Points','+10% damage per level',500,3,'s'],
+['quick','⚡','Quick Loader','-15% reload time per level',350,3,'s'],
+['silencer','🔇','Silencer','enemies shoot you less often',700,1,'f'],
+['freeze','🧊','Time Freeze','stops the timer for 12s',150,9,'c'],
+['slow','🐢','Slow-Mo Focus','slow motion for 8s',100,9,'c'],
+['med','💊','Medkit','heal 50 HP',80,9,'c'],
+['thermal','👁️','Thermal Vision','see targets through walls 15s',120,9,'c'],
+['air','✈️','Airstrike','hits the 3 nearest targets',400,9,'c'],
+['smoke','🌫️','Smoke Screen','enemies stop shooting 12s',100,9,'c'],
+['plate','🧩','Armor Plate','restore armor mid-mission',90,9,'c'],
+['tonic','🧪','Focus Tonic','no sway or wind for 12s',110,9,'c'],
+['revive','❤️‍🩹','Revive Kit','auto-revive once when shot down',300,9,'c']];
+function market(msg){const m=save.mk,lv=i=>i[0]=='ammoUp'||i[0]=='timeUp'?save[i[0]]:(m[i[0]]||0),pr=i=>i[6]=='s'?i[4]*(lv(i)+1):i[4];
+ popup(`<h2>🛒 Market</h2><p>🪙 ${save.coins}</p>${msg?'<p style="color:#ffb21e">'+msg+'</p>':''}`+MK.map(i=>{const l=lv(i),c=i[6]=='c',mx=!c&&l>=i[5];
+  return `<button data-m="${i[0]}"><b>${i[1]} ${i[2]}</b><br><small>${i[3]} · ${c?'owned ×'+l:mx?'MAXED':i[5]>1?'Lv '+l+'/'+i[5]:'not owned'}${mx?'':' · 🪙'+pr(i)}</small></button>`}).join('')+'<button id="toarm">🔫 Armory</button>');
+ $('popv').querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{const i=MK.find(x=>x[0]==b.dataset.m),l=lv(i),c=pr(i);
+  if(i[6]!='c'&&l>=i[5])return market('Already maxed');if(i[0]=='armup'&&!m.armor)return market('Buy Body Armor first');
+  if(i[0]=='ammoUp'&&ws().mag>=6)return market('Magazine already at 6');if(i[6]=='c'&&l>=9)return market('You can carry 9 max');
+  if(save.coins<c)return market('Not enough coins');save.coins-=c;if(i[0]=='ammoUp'||i[0]=='timeUp')save[i[0]]++;else m[i[0]]=l+1;persist();upd();market()});
+ $('toarm').onclick=()=>{wv=save.sel;armory()}}
+$('shopb').onclick=()=>market();
+{const b=document.createElement('button');b.className='sb';b.id='hmk';b.innerHTML='🛒<br>Market';b.onclick=()=>market();document.querySelector('#home .row').append(b)}
+
+// passive upgrades feed the weapon stats
+const _ws=ws;let foc=0;ws=function(){const o=_ws(),m=save.mk;o.dmg*=1+.1*(m.hollow||0);o.rel=Math.max(.4,o.rel*(1-.15*(m.quick||0)));o.stab*=(1-.12*(m.breath||0))*(foc>0?0:1);return o};
+
+// player HP + armor, enemy return fire
+document.head.insertAdjacentHTML('beforeend','<style>.qb{position:static!important;width:50px;height:50px;font-size:20px;flex-direction:column;line-height:1}</style>');
+document.body.insertAdjacentHTML('beforeend','<div id="php" style="display:none;position:fixed;top:calc(44px + env(safe-area-inset-top,0px));left:16px;font-weight:800;font-size:15px;text-shadow:0 1px 3px #000;pointer-events:none"></div><div id="qs" style="display:none;position:fixed;left:calc(16px + env(safe-area-inset-left,0px));bottom:calc(30px + env(safe-area-inset-bottom,0px));flex-wrap:wrap;gap:8px;max-width:130px;pointer-events:none"></div><div id="hurt" style="position:fixed;inset:0;pointer-events:none;opacity:0;transition:opacity .15s;box-shadow:inset 0 0 14vmin #f00"></div>');
+let hp=100,armor=0,armorMax=0,efT=4,noF=0,frz=0,slowT=0,thT=0,pt2=0;
+function hitP(d){const a=Math.min(armor,d*.7);armor-=a;hp-=d-a;say(armor>0?'Armor hit!':'Under fire!',700);beep(200,.15,'sawtooth',.3);$('hurt').style.opacity=1;setTimeout(()=>$('hurt').style.opacity=0,180);
+ if(hp<=0){if((save.mk.revive||0)>0){save.mk.revive--;persist();hp=50;say('REVIVED!',1200);qsRender()}else end(false,'You were shot down')}}
+function clearTh(){enemies.concat(trucks).forEach(e=>{if(e.userData.th){e.remove(e.userData.th);e.userData.th=null}})}
+const _ke=killE;killE=function(o,h){if(o.userData.th){o.remove(o.userData.th);o.userData.th=null}_ke(o,h)};
+const _bv2=boomV;boomV=function(o){if(o.userData.th){o.remove(o.userData.th);o.userData.th=null}_bv2(o)};
+const _mt5=missionTick;missionTick=function(dt,t){_mt5(dt,t);const rd=Math.min((t-pt2)/1000,.05);pt2=t;
+ if(frz>0){frz-=rd;time+=dt}
+ if(slowT>0){slowT-=rd;if(window.ts>.3)window.ts=.3;if(slowT<=0)window.ts=1}
+ if(foc>0)foc-=rd;noF-=rd;efT-=rd;
+ window.WX=foc>0?0:(window.WX||0)*(save.mk.windc?.5:1);
+ if(thT>0){thT-=rd;enemies.concat(trucks).forEach(e=>{if(!e.userData.th){const m=new THREE.Mesh(new THREE.OctahedronGeometry(.4),new THREE.MeshBasicMaterial({color:0xff3030,depthTest:false,transparent:true}));m.position.y=3;m.renderOrder=999;m.raycast=()=>{};e.add(m);e.userData.th=m}});if(thT<=0)clearTh()}
+ if(M!='escort'&&M!='convoy'&&!window.winning&&noF<=0&&efT<=0&&enemies.length){efT=Math.max(2.5,6-level/150)*(save.mk.silencer?1.5:1)*(.8+Math.random()*.5);hitP(10+level/70)}
+ $('php').textContent='❤ '+Math.max(0,Math.round(hp))+(armorMax||armor>0?'   🛡 '+Math.round(armor):'')};
+
+// quick-slot consumables
+const Q=['freeze','slow','med','thermal','air','smoke','plate','tonic'],QI={freeze:'🧊',slow:'🐢',med:'💊',thermal:'👁️',air:'✈️',smoke:'🌫️',plate:'🧩',tonic:'🧪'};
+function qsRender(){$('qs').innerHTML=Q.filter(k=>(save.mk[k]||0)>0).map(k=>`<div class="btn qb" data-q="${k}">${QI[k]}<small style="font-size:11px">×${save.mk[k]}</small></div>`).join('')}
+function useQ(k){if(!playing||window.winning||!(save.mk[k]>0))return;save.mk[k]--;persist();
+ if(k=='freeze'){frz=12;say('Time frozen!',1500)}else if(k=='slow'){slowT=8;window.ts=.3;say('Slow-mo',1500)}else if(k=='med'){hp=Math.min(100,hp+50);say('+50 HP')}
+ else if(k=='thermal'){thT=15;say('Thermal vision',1500)}else if(k=='smoke'){noF=12;say('Smoke screen',1500)}else if(k=='plate'){armor=Math.max(armorMax,40);say('Armor restored')}else if(k=='tonic'){foc=12;say('Steady aim',1500)}
+ else if(k=='air'){enemies.concat(trucks).sort((a,b)=>Math.hypot(a.position.x,a.position.z)-Math.hypot(b.position.x,b.position.z)).slice(0,3).forEach(e=>{const p=e.position.clone().setY(2);puff(p,0xff8a20,2,.8,5);if(e.userData.truck)hitVeh(e,5,p);else{e.userData.hp-=5;if(e.userData.hp<=0)killE(e,false)}});beep(60,.8,'sawtooth',.4);say('Airstrike!',1200)}
+ qsRender()}
+$('qs').addEventListener('pointerdown',e=>{const b=e.target.closest('[data-q]');if(b){e.stopPropagation();e.preventDefault();useQ(b.dataset.q)}});
+
+// hook into mission start / end
+const _st6=start;start=function(){const m=save.mk;armorMax=(m.armor?40:0)+20*(m.armup||0);armor=armorMax;hp=100;efT=5;noF=frz=slowT=thT=foc=0;_st6();$('php').style.display='block';$('qs').style.display='flex';qsRender()};
+const _e3=end;end=function(w,y){_e3(w,y);$('php').style.display=$('qs').style.display='none';$('hurt').style.opacity=0;clearTh()};
 </script>
 </body>
 </html>
