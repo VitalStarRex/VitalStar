@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Advertisement</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#080820;color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden}
+#wrap{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:20px;text-align:center;background:radial-gradient(circle at 50% 0,#3a1c8a,#12123a 60%,#080820)}
+#tag{position:absolute;top:calc(12px + env(safe-area-inset-top));left:14px;font-size:12px;font-weight:800;background:rgba(255,255,255,.18);padding:4px 10px;border-radius:10px;letter-spacing:1px}
+#bar{position:absolute;top:0;left:0;height:4px;background:#3ddc84;width:0}
+#card{width:100%;max-width:340px;padding:26px 20px;border-radius:24px;background:rgba(255,255,255,.08);border:2px solid rgba(255,255,255,.18);transition:opacity .35s}
+#em{font-size:76px;line-height:1.1}
+h1{margin:8px 0 6px;font-size:28px;background:linear-gradient(90deg,#ffd23d,#ff4d9e);-webkit-background-clip:text;background-clip:text;color:transparent}
+p{margin:0 0 16px;font-size:15px;opacity:.9}
+#go{display:inline-block;padding:12px 28px;border-radius:16px;font-weight:800;font-size:17px;color:#fff;text-decoration:none;background:linear-gradient(#ff7a59,#ff3d6e)}
+#dots{display:flex;gap:6px}
+#dots i{width:8px;height:8px;border-radius:50%;background:rgba(255,255,255,.3)}
+#dots i.on{background:#fff}
+#slot{min-height:0;width:100%;max-width:340px}
+#x{border:0;border-radius:16px;padding:14px 28px;min-width:230px;font-size:18px;font-weight:800;color:#fff;background:#3a3a55}
+#x.ok{background:linear-gradient(#3ddc84,#1a9e5c)}
+</style>
+</head>
+<body>
+<div id="wrap">
+  <div id="bar"></div>
+  <div id="tag">AD</div>
+  <div id="card"><div id="em"></div><h1 id="t"></h1><p id="d"></p><a id="go" target="_blank" rel="noopener">Play now</a></div>
+  <div id="dots"></div>
+  <!-- Real ad network: paste its banner/native code inside this div (e.g. an AdSense or AdMob web slot). -->
+  <div id="slot"></div>
+  <button id="x" disabled>Wait...</button>
+</div>
+<script>
+/* ======== EDIT YOUR HOUSE ADS HERE (leave url empty to hide the Play button) ======== */
+const ADS = [
+  {e:'🪖', t:'Nexora War', d:'Desert tank battle. Watch the anime short and play now!', url:'https://rexweb.web.app/games/tank-battle.html'},
+  {e:'🤖', t:'VitalStar Mech Warrior', d:'3D mech campaign and online arena.', url:''},
+  {e:'🥷', t:'Ninja Showdown', d:'Fast ninja fights in your browser.', url:''}
+];
+const SECONDS = {rewarded:7, inter:7}, ROTATE = 3;   // seconds
+/* ==================================================================================== */
+const $ = id => document.getElementById(id);
+const kind = new URLSearchParams(location.search).get('kind') === 'inter' ? 'inter' : 'rewarded';
+const total = SECONDS[kind];
+let cur = -1;
+$('dots').innerHTML = ADS.map(() => '<i></i>').join('');
+function show(i){
+  cur = i % ADS.length; const a = ADS[cur], c = $('card');
+  c.style.opacity = 0;
+  setTimeout(() => {
+    $('em').textContent = a.e; $('t').textContent = a.t; $('d').textContent = a.d;
+    $('go').style.display = a.url ? '' : 'none'; if(a.url) $('go').href = a.url;
+    [...$('dots').children].forEach((d, k) => d.classList.toggle('on', k === cur));
+    c.style.opacity = 1;
+  }, 200);
+}
+show(Math.floor(Math.random() * ADS.length));
+const t0 = Date.now(); let lastRot = 0;
+const iv = setInterval(() => {
+  const el = (Date.now() - t0) / 1000, left = Math.max(0, Math.ceil(total - el));
+  $('bar').style.width = Math.min(100, el / total * 100) + '%';
+  if(el - lastRot >= ROTATE && el < total){ lastRot = el; show(cur + 1); }
+  if(left > 0){ $('x').textContent = 'Wait ' + left + '...'; return; }
+  clearInterval(iv); $('x').disabled = false; $('x').className = 'ok'; $('x').textContent = kind === 'rewarded' ? 'Claim reward' : 'Close';
+}, 200);
+// Talk to the game page. The reward is only given when the countdown is finished.
+const send = m => { try{ if(window.parent !== window) window.parent.postMessage(Object.assign({pr:'ad', kind}, m), '*'); }catch(e){} };
+$('x').onclick = () => {
+  if($('x').disabled) return;
+  send({done:true});
+  if(window.parent === window){ $('x').textContent = 'Ad finished'; $('x').disabled = true; }
+};
+send({ready:true});
+</script>
+</body>
+</html>
