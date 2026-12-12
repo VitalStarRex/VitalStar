@@ -226,7 +226,7 @@ addEventListener('keydown',e=>{if(e.repeat)return;if(e.code==='Space'){e.prevent
 
 let prev=performance.now();
 function loop(t){
- const dt=Math.min((t-prev)/1000,.05)*(window.ts||1);prev=t;
+ const dt=Math.min((t-prev)/1000,.05)*(window.paused?0:(window.ts||1));prev=t;
  if(playing){
   if(!window.winning){time-=dt;if(time<=0){time=0;end(false)}}
   enemies.forEach(e=>{const u=e.userData;e.position.x+=u.dir*u.spd*dt;if(Math.abs(e.position.x-u.ox)>8)u.dir*=-1;e.rotation.y=u.dir>0?Math.PI/2:-Math.PI/2;const sw=Math.sin(t*.006*u.spd)*.6;u.legs[0].rotation.x=sw;u.legs[1].rotation.x=-sw});
@@ -366,7 +366,7 @@ const _b=build;build=function(){_b();const R=Math.random;for(let i=0;i<14;i++){c
   k.position.y=.9;t.position.set(-.2,1.8,0);k.castShadow=t.castShadow=true;g.add(k,t);g.position.set(x,0,z);g.rotation.y=R()<.5?0:Math.PI/2;scene.add(g);world.push(g)}};
 const dg=new THREE.BufferGeometry(),dpp=new Float32Array(900);for(let i=0;i<900;i+=3){dpp[i]=(Math.random()-.5)*120;dpp[i+1]=Math.random()*40;dpp[i+2]=-Math.random()*120}dg.setAttribute('position',new THREE.BufferAttribute(dpp,3));
 const dust=new THREE.Points(dg,new THREE.PointsMaterial({color:0xfff0d0,size:.25,transparent:true,opacity:.35,fog:false}));scene.add(dust);
-const _m=missionTick;missionTick=function(dt,t){_m(dt,t);dust.position.x=Math.sin(t*.0002)*5;dust.position.y=Math.sin(t*.0003)*2};
+const _m=missionTick;missionTick=function(dt,t){_m(dt,t);topUp();dust.position.x=Math.sin(t*.0002)*5;dust.position.y=Math.sin(t*.0003)*2};
 
 let amb=0,mute=false,mi=0;const NT=[110,130.8,164.8,196,164.8,130.8,98,123.5];
 function ambStart(){if(amb||!ac)return;amb=1;const g=ac.createGain();g.gain.value=0;g.connect(out);
@@ -380,6 +380,12 @@ setInterval(()=>{if(!ac||mute||playing||ac.state!=='running')return;const t=ac.c
 addEventListener('pointerdown',()=>{try{initAudio();ambStart()}catch(e){}},{once:true});
 $('snd').onclick=e=>{e.stopPropagation();mute=!mute;if(out)out.gain.value=mute?0:.85;$('snd').textContent=mute?'🔇':'🔊'};
 addEventListener('resize',()=>{if(getComputedStyle($('mapv')).display!=='none')drawMap()});
+function clearLOS(list){scene.updateMatrixWorld(true);const o=cam.position,rc=new THREE.Raycaster();
+ list.forEach(e=>{const u=e.userData,z=e.position.z,y=u.truck?2.2:2.4,xs=u.truck?[-60,0,60]:[u.ox-8,u.ox,u.ox+8];
+  xs.forEach(x=>{const p=new THREE.Vector3(x,y,z),d=p.clone().sub(o),L=d.length();rc.set(o,d.normalize());rc.far=L-1;
+   rc.intersectObjects(world,true).forEach(hh=>{let m=hh.object;while(m.parent&&m.parent!==scene)m=m.parent;const i=world.indexOf(m);if(i>=0){scene.remove(m);disp(m);world.splice(i,1)}})})})}
+const _b3=build;build=function(){_b3();clearLOS([...enemies,...trucks])};
+function topUp(){if(!playing||window.winning||M!=='kill')return;let m=need-kills-enemies.length;while(m-->0){const a=(Math.random()-.5)*2.4,d=45+Math.random()*(100+level/5),e=soldier(Math.sin(a)*d,-Math.cos(a)*d);enemies.push(e);clearLOS([e])}}
 applyW();showHome();
 </script>
 <script>
@@ -396,11 +402,18 @@ function ambStart(){if(amb||!ac)return;amb=1;const g=ac.createGain();g.gain.valu
 function distant(){if(!ac||mute||ac.state!=='running')return;const t=ac.currentTime,n=1+Math.random()*3|0;for(let i=0;i<n;i++)N(t+i*.12,.12,'lowpass',900+Math.random()*600,.06,.9);if(Math.random()<.2)T(t+.3,80,30,1,.15,.9)}
 function unlock(){try{initAudio();ambStart();if(ac.state!=='running')ac.resume()}catch(e){}}
 ['pointerup','touchend','click','keydown'].forEach(ev=>addEventListener(ev,unlock,true));
-let stayP=false;
-function landPopup(cb){if(innerHeight<=innerWidth||stayP||!matchMedia('(pointer:coarse)').matches){cb&&cb();return}
+let landCb=null,wasPortrait=null;
+const coarse=()=>matchMedia('(pointer:coarse)').matches,isPortrait=()=>innerHeight>innerWidth;
+function closeLand(run){const d=$('land');if(d)d.remove();window.paused=false;const cb=landCb;landCb=null;if(run&&cb)cb()}
+function landPopup(cb){
+ if(!isPortrait()||!coarse()){cb&&cb();return}
+ if(cb)landCb=cb;
+ if($('land'))return;
+ window.paused=true;
  const d=document.createElement('div');d.id='land';d.innerHTML='<div class="card"><h2>📱 Landscape mode</h2><p>Aiming is easier and the view is wider when your phone is sideways.</p><button id="lsw">Switch to Landscape</button></div>';document.body.append(d);
- const go=()=>{d.remove();if(innerHeight>innerWidth&&!stayP)say('Rotate your phone sideways',2500);cb&&cb()};
- $('lsw').onclick=async()=>{try{await document.documentElement.requestFullscreen()}catch(e){}try{await screen.orientation.lock('landscape')}catch(e){}go()};}
+ $('lsw').onclick=async()=>{try{await document.documentElement.requestFullscreen()}catch(e){}try{await screen.orientation.lock('landscape')}catch(e){}if(isPortrait())say('Rotate your phone sideways',2500);closeLand(true)}}
+function orient(){const p=isPortrait();if(!p&&$('land'))closeLand(true);else if(p&&wasPortrait===false&&coarse())landPopup();wasPortrait=p}
+addEventListener('resize',orient);addEventListener('orientationchange',orient);wasPortrait=isPortrait();
 $('hplay').onclick=()=>landPopup(()=>start());$('playb').onclick=()=>landPopup(()=>start());
 setTimeout(()=>landPopup(),500);
 </script>
