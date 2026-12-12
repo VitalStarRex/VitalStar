@@ -92,6 +92,9 @@ h2{margin:0}
 .inv span.zero{opacity:.45}
 .own{font-size:12px;opacity:.85;margin-top:4px}
 </style>
+<script>(function(){var seed={"maxiTankDiff":"normal","rexweb-theme":"dark","nexoraShop":"{\"coins\":0,\"armBy\":{\"auto\":0,\"fire\":0},\"col\":\"olive\",\"own\":{\"olive\":1},\"gren\":0}","theme":"dark","zipcreator:pref":"{\"name\":\"\",\"compress\":true}","vitalstar_pong_pid":"p1h3x5w5x0t151a3i","nx_tank_pid":"p1f1g0x0x0m69343k","firebase:previous_websocket_failure":"true","nxTankShop":"{\"coins\":0,\"arm\":0,\"col\":\"olive\",\"own\":{\"olive\":1},\"gren\":0}","nxTankStats":"{\"played\":0,\"wins\":0,\"losses\":0,\"draws\":0,\"kills\":0,\"ow\":0}","vs_mech_pid":"p033t27545h161g5c","vsMechStats":"{\"played\":0,\"wins\":0,\"losses\":0,\"draws\":0,\"kills\":0,\"best\":0,\"ow\":0}","gd_pid":"p0w1l370h0z3q642u","gdStats":"{\"played\":0,\"wins\":0,\"losses\":0,\"draws\":0,\"kills\":0,\"ow\":0}","nsShop":"{\"coins\":0,\"arm\":0,\"col\":\"crimson\",\"own\":{\"crimson\":1}}","nsStats":"{\"played\":0,\"wins\":0,\"losses\":0,\"kills\":0,\"best\":0}","nx_ninja_pid":"p68406w2b6n6b6r0z","nxNinjaStats":"{\"played\":0,\"wins\":0,\"losses\":0,\"draws\":0,\"kills\":0,\"ow\":0}","nx_treasure_pid":"p2q4648545406121n","nxTreasureStats":"{\"played\":0,\"wins\":0,\"losses\":0,\"draws\":0,\"kills\":0,\"ow\":0}","vsMechDaily":"{\"day\":\"Tue Dec 08 2026\",\"m\":[{\"t\":\"k\",\"n\":10,\"g\":0,\"r\":5,\"done\":0},{\"t\":\"p\",\"n\":1,\"g\":0,\"r\":3,\"done\":0},{\"t\":\"w\",\"n\":1,\"g\":0,\"r\":7,\"done\":0}]}","vsDragDaily":"{\"day\":\"Wed Dec 09 2026\",\"m\":[{\"t\":\"k\",\"n\":10,\"g\":0,\"r\":5,\"done\":0},{\"t\":\"p\",\"n\":1,\"g\":0,\"r\":3,\"done\":0},{\"t\":\"w\",\"n\":1,\"g\":0,\"r\":7,\"done\":0}]}","nxTH2Stats":"{\"played\":0,\"wins\":0,\"losses\":0,\"draws\":0,\"found\":0,\"ow\":0}"};function mk(init,cb){var d={};for(var k in init)d[k]=String(init[k]);return{getItem:function(k){return Object.prototype.hasOwnProperty.call(d,k)?d[k]:null},setItem:function(k,v){d[k]=String(v);cb&&cb("set",k,d[k])},removeItem:function(k){delete d[k];cb&&cb("del",k)},clear:function(){d={};cb&&cb("clear")},key:function(i){return Object.keys(d)[i]||null},get length(){return Object.keys(d).length}}}function ok(n){try{window[n].getItem("x");return true}catch(e){return false}}if(!ok("localStorage")){try{Object.defineProperty(window,"localStorage",{value:mk(seed,function(o,k,v){try{parent.postMessage({rexs:1,o:o,k:k,v:v},"*")}catch(e){}}),configurable:true})}catch(e){}}if(!ok("sessionStorage")){try{Object.defineProperty(window,"sessionStorage",{value:mk({}),configurable:true})}catch(e){}}})();</script><script>(function(){function s(a){return Array.prototype.map.call(a,function(x){try{return typeof x==="object"?JSON.stringify(x):String(x)}catch(e){return String(x)}}).join(" ")}function p(t,m){parent.postMessage({rexc:1,t:t,m:m},"*")}["log","info","warn","error"].forEach(function(k){var o=console[k];console[k]=function(){p(k,s(arguments));o.apply(console,arguments)}});window.addEventListener("error",function(e){p("error",e.message+(e.lineno?" (line "+e.lineno+")":""))});window.addEventListener("unhandledrejection",function(e){p("error","Promise: "+(e.reason&&e.reason.message||e.reason))})})();</script><style>
+
+</style>
 </head>
 <body>
 <div id="app">
@@ -386,17 +389,20 @@ const Music = (() => {
 ['pointerdown', 'touchend', 'click'].forEach(ev => window.addEventListener(ev, () => Music.sync(), {passive:true}));
 
 /* ============ LEVEL GENERATION ============ */
+const bossLevel = l => l % 50 === 0;
 function rng(seed){ return function(){ seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 function genLevel(l){
   const r = rng(l * 7919 + 13);
   const boss = l % 50 === 0;
-  let rows = Math.min(4 + Math.floor(l / 12), 10);
-  if(boss) rows = Math.min(rows + 1, 11);
-  let k = Math.min(3 + Math.floor(l / 15), 6);
+  const progress = (l - 1) / 999;
+  // More rows and colours are introduced gradually, not all at once.
+  let rows = Math.min(4 + Math.floor(l / 10), 11);
+  if(boss) rows = Math.min(rows + 1, 12);
+  let k = Math.min(3 + Math.floor(l / 10), 6);
   if(boss) k = Math.min(k + 1, 6);
-  const pat = l % 4;
-  const holes = l > 30 ? Math.min(.22, (l - 30) / 700) : 0;
-  const stone = l > 60 ? Math.min(.12, .03 + (l - 60) / 1500) : 0;
+  const pat = Math.floor(l / 3) % 5;
+  const holes = l > 25 ? Math.min(.25, (l - 25) / 650) : 0;
+  const stone = l > 75 ? Math.min(.15, .015 + (l - 75) / 850) : 0;
   const off = Math.floor(r() * k);
   const g = [];
   for(let i = 0; i < rows; i++){
@@ -404,10 +410,11 @@ function genLevel(l){
     const n = COLS - (i % 2 ? 1 : 0);
     for(let c = 0; c < n; c++){
       let v;
-      if(pat === 0) v = (c > 0 && r() < .55 && row[c-1] != null && row[c-1] !== STONE) ? row[c-1] : Math.floor(r() * k);
+      if(pat === 0) v = (c > 0 && r() < .48 && row[c-1] != null && row[c-1] !== STONE) ? row[c-1] : Math.floor(r() * k);
       else if(pat === 1) v = (i + off) % k;
       else if(pat === 2) v = (Math.floor(c / 2) + i + off) % k;
-      else { v = Math.floor(r() * k); if(c >= n / 2 && row[n-1-c] != null) v = row[n-1-c]; }
+      else if(pat === 3) { v = Math.floor(r() * k); if(c >= n / 2 && row[n-1-c] != null) v = row[n-1-c]; }
+      else v = ((c + i * 2 + off) % k);
       if(i > 0 && r() < holes) v = null;
       else if(i > 0 && r() < stone) v = STONE;
       row[c] = v;
@@ -453,16 +460,20 @@ function startLevel(l){
   // remove any floating bubbles from generation
   for(const [r, c] of floating()) G.grid[r][c] = null;
   G.initial = G.grid.flat().filter(v => v != null && v !== STONE).length;
+  const difficulty = (l - 1) / 999;
+  G.limit = Math.ceil(G.initial / (3.5 - difficulty * 1.05) + (bossLevel(l) ? 4 : 7 - difficulty * 3));
+  G.misses = 0;
   G.cur = newBubble(); G.next = newBubble();
   G.reason = null;
   view = 'play';
   document.querySelectorAll('.screen').forEach(s => s.classList.remove('on'));
-  $('lvl').innerHTML = 'Level ' + l + (l % 50 === 0 ? ' 👑' : '') + '<small>' + G.th.e + ' ' + G.th.n + '</small>';
+  $('lvl').innerHTML = 'Level ' + l + (l % 50 === 0 ? ' 👑' : '') + '<small>' + G.th.e + ' ' + G.th.n + ' · ' + G.limit + ' shots</small>';
   resize(); updateHud();
   // whole field slowly slides down: if you do nothing it reaches the danger line in T seconds
   let last = G.grid.length - 1; while(last > 0 && !G.grid[last].some(v => v != null)) last--;
-  const T = Math.max(45, 120 - l * .08);
-  G.rate = Math.max(2, maxR + 1 - last) / T;  // rows per second
+  const T = Math.max(38, 118 - l * .08);
+  const speed = 1 + difficulty * 1.15;
+  G.rate = Math.max(2, maxR + 1 - last) / T * speed;  // pressure rises with level
 }
 
 function floating(){
@@ -581,7 +592,13 @@ function land(){
     const g2 = gain * (S.x2 > 0 ? 2 : 1); S.coins += g2; G.earned += g2;
     Snd.pop(popped.length); if(fallen.length) Snd.drop(fallen.length);
     save();
-  } else Snd.thud();
+  } else {
+    Snd.thud();
+    G.misses++;
+    // Repeated misses push the field down: accuracy matters more in later worlds.
+    const missEvery = Math.max(3, 6 - Math.floor((G.level - 1) / 250));
+    if(G.misses % missEvery === 0) G.drop += .45;
+  }
   // keep queue colors valid
   const cs = colorsOn();
   for(const b of [G.cur, G.next]) if(b.type === 'color' && cs.length && !cs.includes(b.color)) b.color = cs[Math.floor(Math.random() * cs.length)];
@@ -592,7 +609,8 @@ function checkEnd(){
   const colored = G.grid.flat().filter(v => v != null && v !== STONE).length;
   if(colored === 0){ G.over = true; G.endT = .7; G.result = 'win'; return; }
   let last = G.grid.length - 1; while(last >= 0 && !G.grid[last].some(v => v != null)) last--;
-  if(last >= 0 && last + G.drop >= maxR + 1){ G.over = true; G.proj = null; G.endT = .6; G.result = 'lose'; G.reason = 'space'; }
+  if(last >= 0 && last + G.drop >= maxR + 1){ G.over = true; G.proj = null; G.endT = .6; G.result = 'lose'; G.reason = 'space'; return; }
+  if(G.shots >= G.limit && colored > 0){ G.over = true; G.proj = null; G.endT = .6; G.result = 'lose'; G.reason = 'shots'; }
 }
 function finishWin(){
   const par = Math.ceil(G.initial / 2.2);
@@ -609,8 +627,8 @@ function finishWin(){
   show('sWin'); Snd.win();
 }
 function finishLose(){
-  $('loseT').textContent = 'Out of space!';
-  $('loseD').textContent = 'The bubbles reached the bottom.';
+  $('loseT').textContent = G.reason === 'shots' ? 'Out of shots!' : 'Out of space!';
+  $('loseD').textContent = G.reason === 'shots' ? 'You used all ' + G.limit + ' shots. Plan your matches and use the walls to reach difficult groups.' : 'The bubbles reached the danger line. Aim carefully and clear hanging groups.';
   $('lCont').textContent = '🎬 Continue (watch ad)';
   $('lCont').style.display = G.cont ? 'none' : '';
   const n = S.inv.revive || 0;
@@ -646,6 +664,7 @@ $('bRb').onclick = () => arm('rainbow');
 function show(id){ document.querySelectorAll('.screen').forEach(s => s.classList.remove('on')); $(id).classList.add('on'); }
 function toast(t){ const e = $('toast'); e.textContent = t; e.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(() => e.style.display = 'none', 1800); }
 function updateHud(){
+  if(G && $('lvl')) $('lvl').innerHTML = 'Level ' + G.level + (bossLevel(G.level) ? ' 👑' : '') + '<small>' + G.th.e + ' ' + G.th.n + ' · ' + Math.max(0, G.limit - G.shots) + ' shots left</small>';
   $('coins').textContent = S.coins; $('coins2').textContent = S.coins; $('coins3').textContent = S.coins;
   $('bBomb').querySelector('small').textContent = 'x' + S.inv.bomb; $('bBomb').style.opacity = S.inv.bomb > 0 ? 1 : .45;
   $('bRb').querySelector('small').textContent = 'x' + S.inv.rainbow; $('bRb').style.opacity = S.inv.rainbow > 0 ? 1 : .45;
