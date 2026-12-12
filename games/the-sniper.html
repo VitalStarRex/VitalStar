@@ -132,7 +132,7 @@ button.pill{color:#fff;font-size:18px}
 <canvas id="c"></canvas>
 <div id="scope"></div><div id="dot"></div>
 <div id="hud">
- <div id="top"><span id="lv">Level 1</span><span id="tg">Targets 0/5</span><span id="tm">60s</span><div id="gameControls"><button id="pauseGame" type="button">Ⅱ PAUSE</button><button id="liveGame" type="button">▶ LIVE</button></div></div>
+ <div id="top"><span id="lv">Level 1</span><span id="tg">Targets 0/5</span><span id="tm">60s</span><div id="gameControls"><button id="pauseGame" type="button">Ⅱ PAUSE</button><button id="leaveGame" type="button">LEAVE</button></div></div>
  <div id="msg"></div>
 </div>
 <div class="btn" id="zoom">ZOOM</div>
@@ -1057,19 +1057,18 @@ const _startR=start;start=function(){revBtn.remove();_startR()};
 /* ===== FIXED LIVE / PAUSE CONTROLS ===== */
 (()=>{
  let manualPaused=false;
- const pauseBtn=document.getElementById('pauseGame'),liveBtn=document.getElementById('liveGame'),controls=document.getElementById('gameControls');
+ const pauseBtn=document.getElementById('pauseGame'),leaveBtn=document.getElementById('leaveGame'),controls=document.getElementById('gameControls');
  function render(){
   const active=!!playing;
   controls.style.display=active?'flex':'none';
   pauseBtn.disabled=!active||manualPaused;
-  liveBtn.disabled=!active||!manualPaused;
+  leaveBtn.disabled=!active;
   pauseBtn.textContent=manualPaused?'Ⅱ PAUSED':'Ⅱ PAUSE';
-  liveBtn.textContent=manualPaused?'▶ LIVE':'▶ LIVE';
+  leaveBtn.textContent='LEAVE';
   pauseBtn.setAttribute('aria-pressed',String(manualPaused));
-  liveBtn.setAttribute('aria-pressed',String(active&&!manualPaused));
  }
  pauseBtn.addEventListener('click',()=>{if(!playing)return;manualPaused=true;window.paused=true;render();say('GAME PAUSED',900)});
- liveBtn.addEventListener('click',()=>{if(!playing)return;manualPaused=false;window.paused=!!document.hidden;render();say(document.hidden?'Return to the game to continue':'BACK LIVE!',900)});
+ leaveBtn.addEventListener('click',()=>{if(!playing)return;manualPaused=false;window.paused=false;playing=false;setZoom(false);$('menu').style.display='none';showMap();render()});
  document.addEventListener('visibilitychange',()=>{window.paused=!!document.hidden||manualPaused;render()});
  const oldStart=start;start=function(){manualPaused=false;window.paused=!!document.hidden;oldStart();render()};
  const oldEnd=end;end=function(...args){oldEnd(...args);if(!playing){manualPaused=false;window.paused=false}render()};
