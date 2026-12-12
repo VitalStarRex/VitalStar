@@ -77,7 +77,7 @@ button{transition:transform .08s,filter .15s;box-shadow:0 3px 0 rgba(0,0,0,.35)}
 .box,.hm{box-sizing:border-box;background:linear-gradient(160deg,rgba(32,40,78,.72),rgba(14,18,40,.78));-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.14);border-radius:22px;padding:18px 16px;box-shadow:0 18px 50px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.18),0 0 0 1px rgba(255,59,92,.08);position:relative}
 .box.wide{padding:18px}
 #ui button{background:linear-gradient(180deg,#ff6a4a 0%,#e8452c 52%,#c92a3e 100%);border:1px solid rgba(255,255,255,.28);border-radius:14px;letter-spacing:.4px;text-shadow:0 1px 2px rgba(0,0,0,.45);box-shadow:0 4px 0 #7d1426,0 8px 18px rgba(232,69,44,.35),inset 0 1px 0 rgba(255,255,255,.45);position:relative;overflow:hidden}
-#ui button::after{content:"";position:absolute;top:0;left:-70%;width:45%;height:100%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.35),transparent);transform:skewX(-20deg);animation:shine 3.6s ease-in-out infinite}
+#ui button::after{content:"";position:absolute;top:0;left:-70%;width:45%;height:100%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.35),transparent);transform:skewX(-20deg);animation:none;opacity:0}
 @keyframes shine{0%,60%{left:-70%}100%{left:130%}}
 #ui button:active{transform:translateY(3px) scale(.97);box-shadow:0 1px 0 #7d1426,0 3px 8px rgba(232,69,44,.3),inset 0 1px 0 rgba(255,255,255,.3)}
 #ui button.dg{background:linear-gradient(180deg,#d94a4a,#a31a2a);box-shadow:0 4px 0 #5a0b16,0 8px 18px rgba(170,26,42,.35),inset 0 1px 0 rgba(255,255,255,.35)}
