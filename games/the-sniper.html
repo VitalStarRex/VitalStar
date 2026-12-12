@@ -10,7 +10,13 @@
 html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font-family:system-ui,sans-serif;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
 canvas{display:block;width:100%;height:100%}
 #hud{position:fixed;inset:0;pointer-events:none;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
-#top{display:flex;justify-content:space-between;padding:12px 16px;font-weight:700;text-shadow:0 1px 3px #000;font-size:15px}
+#top{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:calc(10px + env(safe-area-inset-top,0px)) 12px 10px;font-weight:700;text-shadow:0 1px 3px #000;font-size:14px;position:relative;z-index:7}
+#gameControls{display:flex;gap:7px;align-items:center;pointer-events:auto;flex:none}
+#gameControls button{min-width:66px;height:36px;padding:0 12px;border:1px solid #ffffff88;border-radius:20px;color:#fff;font-size:12px;font-weight:900;letter-spacing:.5px;box-shadow:0 2px 8px #0008}
+#pauseGame{background:linear-gradient(#ffb13b,#d97706)}
+#liveGame{background:linear-gradient(#35d878,#128443)}
+#gameControls button:disabled{opacity:.4;filter:grayscale(1)}
+@media(max-width:390px){#top{font-size:12px;padding-left:8px;padding-right:8px;gap:5px}#gameControls{gap:4px}#gameControls button{min-width:55px;height:33px;padding:0 8px;font-size:11px}}
 #scope{position:fixed;inset:0;display:none;pointer-events:none;background:radial-gradient(circle at center,transparent 0,transparent 31vmin,#222 31.4vmin,#000 32.2vmin)}
 #scope::before,#scope::after{content:"";position:absolute;background:#000b}
 #scope::before{left:50%;top:calc(50% - 32vmin);width:1px;height:64vmin}
@@ -126,7 +132,7 @@ button.pill{color:#fff;font-size:18px}
 <canvas id="c"></canvas>
 <div id="scope"></div><div id="dot"></div>
 <div id="hud">
- <div id="top"><span id="lv">Level 1</span><span id="tg">Targets 0/5</span><span id="tm">60s</span></div>
+ <div id="top"><span id="lv">Level 1</span><span id="tg">Targets 0/5</span><span id="tm">60s</span><div id="gameControls"><button id="pauseGame" type="button">Ⅱ PAUSE</button><button id="liveGame" type="button">▶ LIVE</button></div></div>
  <div id="msg"></div>
 </div>
 <div class="btn" id="zoom">ZOOM</div>
@@ -1046,5 +1052,31 @@ const _endR=end;end=function(win,why){
  else{revLabel();$('go').before(revBtn)}};
 const _startR=start;start=function(){revBtn.remove();_startR()};
 </script>
+
+<script>
+/* ===== FIXED LIVE / PAUSE CONTROLS ===== */
+(()=>{
+ let manualPaused=false;
+ const pauseBtn=document.getElementById('pauseGame'),liveBtn=document.getElementById('liveGame'),controls=document.getElementById('gameControls');
+ function render(){
+  const active=!!playing;
+  controls.style.display=active?'flex':'none';
+  pauseBtn.disabled=!active||manualPaused;
+  liveBtn.disabled=!active||!manualPaused;
+  pauseBtn.textContent=manualPaused?'Ⅱ PAUSED':'Ⅱ PAUSE';
+  liveBtn.textContent=manualPaused?'▶ LIVE':'▶ LIVE';
+  pauseBtn.setAttribute('aria-pressed',String(manualPaused));
+  liveBtn.setAttribute('aria-pressed',String(active&&!manualPaused));
+ }
+ pauseBtn.addEventListener('click',()=>{if(!playing)return;manualPaused=true;window.paused=true;render();say('GAME PAUSED',900)});
+ liveBtn.addEventListener('click',()=>{if(!playing)return;manualPaused=false;window.paused=!!document.hidden;render();say(document.hidden?'Return to the game to continue':'BACK LIVE!',900)});
+ document.addEventListener('visibilitychange',()=>{window.paused=!!document.hidden||manualPaused;render()});
+ const oldStart=start;start=function(){manualPaused=false;window.paused=!!document.hidden;oldStart();render()};
+ const oldEnd=end;end=function(...args){oldEnd(...args);if(!playing){manualPaused=false;window.paused=false}render()};
+ const oldHud=hud;hud=function(){oldHud();render()};
+ render();
+})();
+</script>
+
 </body>
 </html>
