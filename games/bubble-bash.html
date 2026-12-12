@@ -197,7 +197,7 @@ const DEF = () => ({coins:40, max:1, stars:{}, inv:{bomb:0, rainbow:0, revive:0,
 let S = load();
 function load(){
   try{ const s = JSON.parse(localStorage.getItem('pr_save')); if(s && typeof s === 'object') return fix(s); }catch(e){}
-  return DEF();
+  return fix({});
 }
 function fix(s){
   const d = DEF(); const o = Object.assign(d, s);
