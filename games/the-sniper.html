@@ -113,6 +113,13 @@ button.pill{color:#fff;font-size:18px}
 #adbox iframe{width:100%;height:100%;border:0}
 #adbox .card button{background:#1f9d55}
 #menu .adbtn,#popv .adbtn{background:#ffb21e;color:#231400}
+/* ===== RELOAD CIRCLE ===== */
+#rld{position:fixed;left:50%;top:50%;width:130px;height:130px;margin:-65px 0 0 -65px;display:none;pointer-events:none;z-index:4}
+#rld svg{width:100%;height:100%;transform:rotate(-90deg)}
+#rld circle{fill:none;stroke-width:10}
+#rarc{stroke:#ffb21e;stroke-linecap:round;stroke-dasharray:100}
+#rld div{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:900;font-size:34px;text-shadow:0 2px 4px #000}
+#rld small{font-size:11px;letter-spacing:2px}
 </style>
 </head>
 <body>
@@ -362,7 +369,7 @@ function fire(){
   const D=ws().dmg;if(u.vip)end(false,'You shot the VIP!');
   else if(u.truck){if((u.hp-=D)<=0)boom(o);else{say('Truck damaged',600);beep(700,.1,'square',.2)}}
   else if(u.enemy){const hs=hit.object.userData.part==='head';u.hp-=hs?D*2:D;if(u.hp>0){say(hs?'Head hit - armored!':'Armor hit',700);beep(900,.12,'square',.2)}else killE(o,hs)}}
- if(ammo<=0){reloading=true;reloadSnd();say('Reloading...',1200);window.reloadT=setTimeout(()=>{ammo=ws().mag;reloading=false;hud()},ws().rel*1000)}
+ if(ammo<=0){startReload()}
  hud()}
 function end(win,why){
  if(!playing)return;playing=false;setZoom(false);let t,p;
@@ -395,7 +402,7 @@ function armory(msg){const w=WP[wv],own=save.own.includes(wv),u=save.up[wv]||(sa
  const up=k=>{const mx=u[k]>=5;return `<div class="mi"><span class="ic">${NM[k][0]}</span><span class="tx"><b>${NM[k][1]}</b><span class="ds">${NM[k][2]}</span><span class="lv">Level ${u[k]}/5</span></span><button data-u="${k}" class="${mx?'max':save.coins<cost(u[k])?'poor':''}">${mx?'✔ MAX':'🪙 '+cost(u[k])}</button></div>`};
  repop(`<div class="ph"><h2>🔫 Armory</h2><span class="coin">🪙 ${save.coins}</span></div>${msg?'<div class="note">'+msg+'</div>':''}
   <div class="gun"><button id="pv">◀</button><div><b>${w.n}</b><small>Rifle ${wv+1} of ${WP.length} · ${save.sel==wv?'✅ EQUIPPED':own?'Owned':'🔒 Locked'}</small></div><button id="nx">▶</button></div>
-  <div class="stats">${bar('Damage',dmg,7.5,dmg)}${bar('Zoom',60/w.zoom,12,(60/w.zoom).toFixed(1)+'×')}${bar('Stability',stab,5.6,stab.toFixed(1))}${bar('Magazine',mag,6,mag)}${bar('Reload',.5/rel,1,rel.toFixed(1)+'s')}</div>
+  <div class="stats">${bar('Damage',dmg,7.5,dmg)}${bar('Zoom',60/w.zoom,12,(60/w.zoom).toFixed(1)+'×')}${bar('Stability',stab,5.6,stab.toFixed(1))}${bar('Magazine',mag,6,mag)}${bar('Reload',.5/rel,1,reloadSecs(rel).toFixed(1)+'s')}</div>
   ${own?(save.sel==wv?'':'<button id="eq" class="act">Equip this rifle</button>')+'<div class="sec">UPGRADES</div><div class="grid">'+['d','s','m','r'].map(up).join('')+'</div>':`<button id="eq" class="act ${save.coins<w.c?'poor':''}">Buy this rifle · 🪙 ${w.c}</button>`}`);
  const done=()=>{applyW();persist();upd();armory()};
  $('popv').querySelectorAll('[data-u]').forEach(x=>x.onclick=()=>{const k=x.dataset.u,c=cost(u[k]);if(u[k]>=5)return armory('Already maxed');if(k=='m'&&w.mag+u.m+(save.ammoUp||0)>=6)return armory('Magazine is maxed at 6');if(save.coins<c)return armory('Not enough coins');save.coins-=c;u[k]++;done()});
@@ -505,7 +512,7 @@ function fire(){
   else if(u.truck||u.vehicle)hitVeh(o,D*(part==='engine'?1.5:part==='tank'?2.5:1),hit.point);
   else if(u.enemy){const hs=part==='head';u.hp-=hs?D*3:D;puff(hit.point,0x8a0f0f,.12,.5,4);if(u.hp>0){say(hs?'Head hit!':'Hit',600);beep(900,.12,'square',.2);o.rotation.z=(Math.random()<.5?-1:1)*.2;setTimeout(()=>o.rotation.z=0,120)}else killE(o,hs)}
   else puff(hit.point,0xddccaa,.4,.5,4)}
- if(ammo<=0){reloading=true;reloadSnd();say('Reloading...',1200);window.reloadT=setTimeout(()=>{ammo=ws().mag;reloading=false;hud()},ws().rel*1000)}
+ if(ammo<=0){startReload()}
  hud()}
 {const nf2=$('fire').cloneNode(true);$('fire').replaceWith(nf2);tap(nf2,fire)}
 let smT=0;const _mt=missionTick;missionTick=function(dt,t){_mt(dt,t);smT-=dt;if(smT>0)return;smT=.14;
@@ -651,7 +658,7 @@ save.mk=save.mk||{};
 const MK=[['armor','🦺','Body Armor','absorbs enemy fire (+40 armor)',300,1,'f'],
 ['armup','⬆️','Armor Upgrade','+20 armor per level',250,5,'s'],
 ['ammoUp','🔫','Extra Ammo','+1 magazine size',150,3,'f'],
-['timeUp','⏱️','Extra Time','+10s every mission',120,5,'f'],
+['timeUp','⏱️','Extra Time','+10s main mission, +2s others',120,5,'f'],
 ['breath','🫁','Breath Trainer','less scope sway',400,3,'s'],
 ['windc','💨','Wind Compensator','wind pushes bullets half as much',900,1,'f'],
 ['hollow','💥','Hollow Points','+10% damage per level',500,3,'s'],
@@ -822,6 +829,221 @@ const _eA=end;end=function(w,y){const p=playing;_eA(w,y);if(!p)return;stopAim();
  if(save.played>=GAMES_PER_AD&&level>=unlocked)$('go').textContent=w?'📺 Watch ad → Next Level':'📺 Watch ad → Retry'};
 {const b=document.createElement('button');b.className='sb';b.id='had';b.innerHTML='📺<br>Free coins';b.onclick=()=>coinAd();document.querySelector('#home .row').append(b)}
 const _mk=market;market=function(msg){_mk(msg);const b=document.createElement('button');b.className='adbtn';b.textContent='📺 Watch ad: +'+AD_REWARD+' coins';b.onclick=()=>coinAd(()=>market('+'+AD_REWARD+' coins added'));$('popv').querySelector('.ph').after(b)};
+</script>
+<div id="rld"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="42" stroke="#0009"/><circle id="rarc" cx="50" cy="50" r="42" pathLength="100"/></svg><div><span id="rsec"></span><small>RELOADING</small></div></div>
+<script>
+/* ===== 5 SECOND RELOAD: the circle makes one full turn ===== */
+// the first rifle takes 5s; faster rifles and upgrades take less
+function reloadSecs(rel){return Math.min(5,rel*5/1.2)}
+let reloadId=0;
+function startReload(){
+ const id=++reloadId,total=reloadSecs(ws().rel);let left=total,prev=performance.now(),clicked=false;
+ reloading=true;reloadSnd();$('rld').style.display='block';
+ (function turn(now){
+  if(id!==reloadId||!reloading||!playing){if(id===reloadId)$('rld').style.display='none';return}
+  if(!window.paused&&!document.hidden)left-=Math.max(0,now-prev)/1000;prev=now;
+  $('rarc').style.strokeDashoffset=100*Math.max(0,left)/total;
+  $('rsec').textContent=Math.ceil(Math.max(0,left));
+  if(!clicked&&left<1.1){clicked=true;reloadSnd()}
+  if(left<=0){ammo=magSize();reloading=false;$('rld').style.display='none';say('Ready!',600);hud();return}
+  requestAnimationFrame(turn)})(prev)}
+</script>
+<script>
+/* ===== MORE MISSIONS IN EVERY LEVEL ===== */
+// ---------- the extra missions ----------
+// t = seconds allowed. It gets shorter on higher levels.
+const STAGES={
+ runner:{t:10,name:'Stop the Runner',brief:'Kill the man BEFORE he gets inside the building!',fail:'The man got inside the building.'},
+ bomber:{t:12,name:'Suicide Bomber',brief:'Stop the bomber before he reaches the crowd. Do not hit civilians!',fail:'The bomber reached the crowd.'},
+ heli:{t:16,name:'Helicopter',brief:'Destroy the helicopter before it flies away!',fail:'The helicopter flew away.'},
+ missile:{t:14,name:'Incoming Missiles',brief:'Shoot down every missile before it hits you!',fail:'A missile hit you.'},
+ hostage:{t:11,name:'Hostage Rescue',brief:'Shoot the kidnapper. Do NOT hit the hostage!',fail:'You were too slow to save the hostage.'},
+ car:{t:13,name:'Getaway Car',brief:'Destroy the car before it escapes!',fail:'The getaway car escaped.'},
+ drones:{t:20,name:'Drone Attack',brief:'Destroy all the drones before they drop their bombs!',fail:'The drones dropped their bombs.'},
+ sniper:{t:9,name:'Enemy Sniper',brief:'Find the enemy sniper before he shoots you!',fail:'The enemy sniper shot you first.'}};
+const ORDER=['runner','heli','missile','bomber','hostage','car','drones','sniper'];
+const extraCount=l=>l<5?3:l<25?4:5;
+const planFor=l=>Array.from({length:extraCount(l)},(_,i)=>ORDER[((l-1)*3+i)%ORDER.length]);
+
+let plan=[],step=0,M0='kill',S=null,targets=[],extras=[],token=0,grace=0;
+const magSize=()=>M=='stage'?Math.max(5,ws().mag):ws().mag; // extra missions give at least 5 bullets
+const lam=c=>new THREE.MeshLambertMaterial({color:c});
+function part(g,geo,color,x,y,z,name){const m=new THREE.Mesh(geo,lam(color));m.position.set(x,y,z);m.castShadow=true;if(name)m.userData.part=name;g.add(m);return m}
+function person(shirt,x,z){const g=new THREE.Group();part(g,B(.55,.8,.34),shirt,0,1.3,0);part(g,new THREE.SphereGeometry(.2,10,8),0xe0b48c,0,1.9,0,'head');part(g,B(.2,.9,.24),0x30343c,-.14,.45,0);part(g,B(.2,.9,.24),0x30343c,.14,.45,0);g.scale.setScalar(1.5);g.position.set(x,0,z);scene.add(g);return g}
+// put an object in the game as a target (bad = you must destroy it)
+function target(o,hp,bad,hitSize,markY){const tg={o,hp,bad};o.userData.tgt=tg;
+ if(hitSize){const h=new THREE.Mesh(new THREE.SphereGeometry(hitSize,8,6),new THREE.MeshBasicMaterial({visible:false}));o.add(h)}
+ const mk=new THREE.Mesh(new THREE.OctahedronGeometry(.3),new THREE.MeshBasicMaterial({color:bad?0xff2020:0x20ff60,fog:false}));mk.position.y=markY;mk.raycast=()=>{};o.add(mk);
+ if(!o.parent)scene.add(o);targets.push(tg);extras.push(o);return tg}
+// remove buildings that hide a spot from you
+function clearView(x,y,z){scene.updateMatrixWorld(true);const to=new THREE.Vector3(x,y,z),d=to.clone().sub(cam.position),len=d.length(),r=new THREE.Raycaster(cam.position,d.normalize(),0,len);
+ world.slice().forEach(w=>{const near=Math.hypot(w.position.x-x,w.position.z-z)<9;if(near||r.intersectObject(w,true).length){scene.remove(w);disp(w);world.splice(world.indexOf(w),1)}})}
+const viewPath=(a,b,y)=>{for(let k=0;k<=1;k+=.2)clearView(a[0]+(b[0]-a[0])*k,y,a[1]+(b[1]-a[1])*k)};
+function lookAt(x,y,z){yaw=Math.atan2(-x,-z);pitch=Math.max(-.5,Math.min(.5,Math.atan2(y-14,Math.hypot(x,z))))}
+
+function makeScene(id){const R=Math.random,side=R()<.5?-1:1,d=60+R()*30,hard=Math.floor(level/100);S={id,d,side};
+ if(id=='runner'){S.a=[-30*side,-d];S.b=[22*side,-d];viewPath(S.a,S.b,2.5);
+  const h=new THREE.Group();part(h,B(8,9,8),0x8a6a50,0,4.5,0);part(h,B(.2,4,2.4),0x140c08,-4.05*side,2,0);h.position.set(26*side,0,-d);scene.add(h);extras.push(h);world.push(h);
+  S.man=soldier(...S.a);S.man.rotation.y=side*Math.PI/2;target(S.man,1,true,0,2.4)}
+ else if(id=='bomber'){S.a=[-32*side,-d];S.b=[14*side,-d];viewPath(S.a,[S.b[0]+8*side,-d],2.5);
+  for(let i=0;i<6;i++)target(person([0x2e86de,0xf1c40f,0x27ae60,0xe67e22,0x9b59b6,0xecf0f1][i],14*side+(i%3)*2.4*side,-d-3+Math.floor(i/3)*4),1,false,0,2.4);
+  S.man=soldier(...S.a);S.man.rotation.y=side*Math.PI/2;part(S.man,B(.62,.5,.5),0xd62f20,0,1.35,0);target(S.man,2+hard,true,0,2.4)}
+ else if(id=='heli'){S.x=0;viewPath([-5,-d],[5,-d],3);const h=new THREE.Group();part(h,B(5,2.4,2.6),0x3f4a3a,0,2,0);part(h,B(1.6,1.6,2.2),0x182838,3,1.8,0);part(h,B(5,.6,.5),0x3f4a3a,-4.8,2.5,0);part(h,B(.6,1.8,.2),0xd62f20,-7,3,0);
+  S.rotor=part(h,B(11,.12,.5),0x111111,0,3.7,0);[-1.2,1.2].forEach(z=>part(h,B(4.6,.18,.18),0x111111,0,.4,z));h.position.set(0,0,-d);S.h=h;target(h,4+hard,true,0,5.2)}
+ else if(id=='missile'){S.list=[];const n=Math.min(7,3+Math.floor(level/60));
+  for(let i=0;i<n;i++){const g=new THREE.Group();part(g,new THREE.CylinderGeometry(.45,.45,3,10),0xc9ced4,0,0,0).rotation.x=Math.PI/2;part(g,new THREE.ConeGeometry(.45,1.1,10),0xd62f20,0,0,2).rotation.x=Math.PI/2;
+   const fl=new THREE.Mesh(new THREE.SphereGeometry(.6,8,6),new THREE.MeshBasicMaterial({color:0xffa020}));fl.position.z=-2;g.add(fl);
+   const from=new THREE.Vector3((i/(n-1)-.5)*90,28+R()*18,-140);g.position.copy(from);const tg=target(g,1,true,2.2,1.8);tg.from=from;tg.arrive=.55+.45*i/(n-1);g.lookAt(cam.position);S.list.push(tg)}
+  lookAt(0,30,-140);return}
+ else if(id=='hostage'){viewPath([-4,-d],[4,-d],3);
+  target(person(0xf1c40f,0,-d+.6),1,false,0,2.4);S.man=soldier(.9*side,-d);S.man.rotation.y=0;target(S.man,2+hard,true,0,2.6);S.x=0}
+ else if(id=='car'){S.a=[-55*side,-d];S.b=[55*side,-d];viewPath(S.a,S.b,2);const c=carModel();c.position.set(S.a[0],0,-d);c.rotation.y=side>0?0:Math.PI;S.car=c;target(c,3+hard,true,0,3.6)}
+ else if(id=='drones'){S.list=[];const n=Math.min(8,4+Math.floor(level/60));
+  for(let i=0;i<n;i++){const g=new THREE.Group();part(g,B(1.2,.4,1.2),0x22272b,0,0,0);[[-1,-1],[1,-1],[-1,1],[1,1]].forEach(([a,b])=>part(g,new THREE.CylinderGeometry(.55,.55,.08,10),0x555d66,a*.9,.25,b*.9));part(g,new THREE.SphereGeometry(.3,8,6),0xd62f20,0,-.35,0);
+   const tg=target(g,1,true,1.4,1.2);tg.bx=(i/(n-1)-.5)*60;tg.by=18+R()*14;tg.bz=-d-R()*30;tg.ph=R()*6;g.position.set(tg.bx,tg.by,tg.bz);S.list.push(tg)}
+  lookAt(0,24,-d);return}
+ else if(id=='sniper'){const x=(R()-.5)*90,z=-(70+R()*40),ph=10+R()*8;const tw=new THREE.Group();part(tw,B(7,ph,7),0x555a66,0,ph/2,0);tw.position.set(x,0,z);scene.add(tw);extras.push(tw);
+  viewPath([x,z+4],[x,z+4],ph+2);world.push(tw);S.man=soldier(x,z+2.5);S.man.position.y=ph;target(S.man,1,true,0,2.4);
+  S.glint=new THREE.Mesh(new THREE.SphereGeometry(.22,8,6),new THREE.MeshBasicMaterial({color:0xffffff}));S.glint.position.set(.12,1.45,1.3);S.glint.raycast=()=>{};S.man.add(S.glint);lookAt(x+(R()-.5)*50,ph,z);return}
+ lookAt(0,3,-d)}
+
+function clearStage(){token++;extras.forEach(o=>{const i=world.indexOf(o);if(i>=0)world.splice(i,1);corpses=corpses.filter(c=>c!==o);scene.remove(o);disp(o)});extras=[];targets=[];S=null}
+function nextStage(){clearStage();stopAim();
+ [...enemies,...trucks,...(vip?[vip]:[])].forEach(e=>{scene.remove(e);disp(e)});enemies=[];trucks=[];markers=[];vip=hvt=null;
+ const id=plan[step-1],c=STAGES[id];M='stage';window.winning=false;window.ts=1;setZoom(false);
+ time=c.t/(1+Math.min(level,700)/700*.6)+save.timeUp*2;maxTime=time;grace=2.5;
+ makeScene(id);reloadId++;reloading=false;$('rld').style.display='none';ammo=magSize();say('Mission '+(step+1)+': '+c.brief,3000);hud()}
+function stageWon(){window.winning=true;say('✔ MISSION COMPLETE',1200);const k=token;setTimeout(()=>{if(k===token&&playing)end(true)},1300)}
+function stageLost(why){window.winning=true;say('MISSION FAILED',900);const k=token;setTimeout(()=>{if(k===token&&playing)end(false,why)},900)}
+
+function hitTarget(tg,head,pt){
+ if(!tg.bad){puff(pt,0x8a0f0f,.2,.6,4);return stageLost(S.id=='hostage'?'You shot the hostage!':'You shot a civilian!')}
+ const person=['runner','bomber','hostage','sniper','paratroopers','spy','robbers'].includes(S.id);
+ tg.hp-=ws().dmg*(head?3:1);puff(pt,person?0x8a0f0f:0xffaa33,.2,.5,4);
+ if(tg.hp>0){beep(900,.12,'square',.2);return say('Hit! Shoot again',600)}
+ targets=targets.filter(x=>x!==tg);score+=head?250:150;
+ if(person){tg.o.userData.dead=.001;corpses.push(tg.o)}else{const p=tg.o.position.clone();puff(p,0xff8a20,1.8,.8,4);puff(p,0x222222,1.4,1.4,3);beep(60,.7,'sawtooth',.4);scene.remove(tg.o)}
+ if(!targets.some(x=>x.bad))stageWon()}
+
+const _fireS=fire;fire=function(){
+ if(M!='stage')return _fireS();
+ if(!playing||reloading||ammo<=0||window.winning||window.paused)return;
+ ammo--;kick=.025;shotSound();cv.animate([{filter:'brightness(1.7)'},{filter:'none'}],{duration:130});
+ scene.updateMatrixWorld(true);ray.setFromCamera(new THREE.Vector2(window.WX||0,0),cam);
+ const hit=ray.intersectObjects([ground,...world,...targets.map(t=>t.o)],true)[0];
+ const pt=hit?hit.point:ray.ray.at(300,new THREE.Vector3()),mz=new THREE.Vector3(.2,-.18,-.9).applyMatrix4(cam.matrixWorld);
+ addFx(new THREE.Line(new THREE.BufferGeometry().setFromPoints([mz,pt]),new THREE.LineBasicMaterial({color:0xfff0b0,transparent:true})),.12,0);
+ if(hit){let o=hit.object;while(o&&!o.userData.tgt)o=o.parent;if(o)hitTarget(o.userData.tgt,hit.object.userData.part==='head',hit.point);else puff(hit.point,0xddccaa,.4,.5,4)}
+ if(ammo<=0&&!window.winning)startReload();hud()};
+{const b=$('fire').cloneNode(true);$('fire').replaceWith(b);tap(b,fire)}
+
+// move the targets. "p" goes from 0 (mission start) to 1 (too late)
+const _mtS=missionTick;missionTick=function(dt,t){_mtS(dt,t);
+ if(M!='stage'||!S||!playing)return;
+ if(grace>0){grace-=dt;time+=dt}
+ const p=Math.max(0,Math.min(1,1-time/maxTime)),id=S.id,walk=()=>{const m=S.man;if(!m||m.userData.dead)return;m.position.x=S.a[0]+(S.b[0]-S.a[0])*p;const sw=grace>0?0:Math.sin(t*.014)*.7;m.userData.legs[0].rotation.x=sw;m.userData.legs[1].rotation.x=-sw};
+ if(id=='runner'||id=='bomber')walk();
+ else if(id=='heli'){S.rotor.rotation.y+=dt*25;const f=Math.max(0,p-.35)/.65;S.h.position.set(S.side*f*f*60,f*30,-S.d-f*40)}
+ else if(id=='car')S.car.position.x=S.a[0]+(S.b[0]-S.a[0])*p;
+ else if(id=='missile'){for(const tg of targets){const k=Math.min(1,p/tg.arrive);tg.o.position.copy(tg.from).lerp(cam.position,k);if(k>=1&&!window.winning){$('hurt').style.opacity=1;stageLost(STAGES.missile.fail)}}}
+ else if(id=='drones')for(const tg of targets)tg.o.position.set(tg.bx+Math.sin(t*.0016+tg.ph)*7,tg.by+Math.sin(t*.0029+tg.ph)*2.5,tg.bz+p*25);
+ else if(id=='sniper')S.glint.visible=Math.sin(t*.012)>0};
+
+const _hudS=hud;hud=function(){if(M!='stage')return _hudS();$('lv').textContent='Lv '+level;
+ $('tg').textContent='Mission '+(step+1)+'/'+(plan.length+1)+': '+STAGES[plan[step-1]].name;$('tm').textContent=Math.ceil(time)+'s';$('am').textContent=reloading?'...':ammo+'/'+magSize()};
+
+const _uqS=useQ;useQ=function(k){if(M=='stage'&&['air','thermal','smoke'].includes(k))return say('Not usable in this mission',1200);_uqS(k)};
+
+// set the plan first, so it is also right when an ad plays before the level
+const _startS=start;start=function(){clearStage();plan=planFor(level);step=0;_startS();if(playing)say(BR[M]+' · then '+plan.length+' more missions',4000)};
+
+const _endS=end;end=function(win,why){
+ if(!playing)return;
+ if(step==0)M0=M;
+ if(win&&step<plan.length){step++;score+=100;nextStage();return}
+ if(M=='stage'&&!win&&!why)why=STAGES[plan[step-1]].fail;
+ const total=plan.length+1,at=step+1,names=plan.map(k=>STAGES[k].name).join(', ');
+ if(win){M=M0;save.coins+=15*plan.length}
+ reloadId++;reloading=false;$('rld').style.display='none';
+ _endS(win,why);
+ const w=document.querySelector('#mp .why');if(!w)return;
+ if(win){w.innerHTML='<small>WHY YOU WON</small>You completed all '+total+' missions: the main job, '+names+'.';
+  const c=[...document.querySelectorAll('#mp .sum div')].find(d=>d.textContent.includes('Coins'));if(c)c.querySelector('b').textContent='+'+(parseInt(c.querySelector('b').textContent)+15*plan.length)}
+ else w.insertAdjacentHTML('beforeend','<div class="tip">You failed on mission '+at+' of '+total+'.</div>')};
+</script>
+<script>
+/* ===== 8 MORE MISSIONS ===== */
+Object.assign(STAGES,{
+ tank:{t:18,name:'Enemy Tank',brief:'Destroy the tank before it fires on you!',fail:'The tank fired on your position.'},
+ jet:{t:13,name:'Fighter Jet',brief:'Shoot down the jet before it gets away!',fail:'The jet got away.'},
+ paratroopers:{t:15,name:'Paratroopers',brief:'Shoot every paratrooper before they land!',fail:'The paratroopers landed.'},
+ spy:{t:14,name:'Find the Spy',brief:'Shoot ONLY the man with the RED briefcase!',fail:'The spy got away.'},
+ robbers:{t:15,name:'Bank Robbers',brief:'Stop all the robbers before they reach their van!',fail:'The robbers escaped.'},
+ bomb:{t:9,name:'Time Bomb',brief:'Shoot the blinking bomb before it explodes!',fail:'The bomb exploded.'},
+ biker:{t:8,name:'Courier on a Bike',brief:'Stop the biker before he escapes!',fail:'The biker escaped.'},
+ barrels:{t:12,name:'Fuel Depot',brief:'Blow up all the fuel barrels before the enemy arrives!',fail:'The enemy arrived before you blew up the fuel.'}});
+ORDER.push('tank','jet','paratroopers','spy','robbers','bomb','biker','barrels');
+
+const legsMove=(m,t,on)=>{const s=on?Math.sin(t*.014)*.7:0;m.userData.legs[0].rotation.x=s;m.userData.legs[1].rotation.x=-s};
+const cyl=(r,h)=>new THREE.CylinderGeometry(r,r,h,12);
+
+const _msS=makeScene;makeScene=function(id){
+ if(!['tank','jet','paratroopers','spy','robbers','bomb','biker','barrels'].includes(id))return _msS(id);
+ const R=Math.random,side=R()<.5?-1:1,d=60+R()*30,hard=Math.floor(level/100);S={id,d,side};
+ const group=(x,y,z)=>{const g=new THREE.Group();g.position.set(x,y,z);return g};
+ if(id=='tank'){viewPath([0,-110],[0,-45],2);const g=group(0,0,-110);part(g,B(5,1.6,7),0x4a5236,0,1.4,0);part(g,B(1,1.2,7.6),0x15181b,-2.8,.7,0);part(g,B(1,1.2,7.6),0x15181b,2.8,.7,0);part(g,B(3,1.3,3.4),0x3f4a3a,0,2.8,0);part(g,cyl(.25,4.5),0x22272b,0,2.9,3.6).rotation.x=Math.PI/2;
+  target(g,6+hard,true,0,5);S.move=p=>g.position.set(Math.sin(p*6)*8,0,-110+65*p)}
+ else if(id=='jet'){const g=group(-90*side,32,-95);part(g,B(8,1.1,1.1),0x8a929b,0,0,0);part(g,B(2,.2,8),0x6b737c,-.5,0,0);part(g,B(1,2,.2),0xd62f20,-3.6,1.2,0);part(g,new THREE.ConeGeometry(.6,2,8),0x22272b,5*side,0,0).rotation.z=-side*Math.PI/2;
+  if(side<0)g.rotation.y=Math.PI;target(g,2+hard,true,3,3);S.move=p=>g.position.x=side*(-90+180*p);lookAt(-50*side,30,-95);return}
+ else if(id=='paratroopers'){const list=[];for(let i=0;i<4;i++){const x=(i-1.5)*14+R()*6,z=-d-R()*15;viewPath([x,z],[x,z],3);const m=soldier(x,z);
+   part(m,new THREE.SphereGeometry(1.5,12,6,0,6.283,0,1.3),[0xd62f20,0x2e86de,0xf1c40f,0x27ae60][i],0,2.8,0);const tg=target(m,1,true,0,4.8);tg.y=30+R()*12;m.position.y=tg.y;list.push(tg)}
+  S.move=p=>list.forEach(tg=>{if(targets.includes(tg))tg.o.position.y=tg.y*(1-p)});lookAt(0,20,-d);return}
+ else if(id=='spy'){viewPath([-20,-d],[20,-d],2.5);const n=6,who=R()*n|0,list=[];
+  for(let i=0;i<n;i++){const x=(i-(n-1)/2)*5.5,g=person(0x5b6470,x,-d+(i%2)*3);part(g,B(.45,.35,.14),i==who?0xff1010:0x222222,.42,.85,0);const tg=target(g,1,i==who,0,2.4);g.remove(g.children[g.children.length-1]);tg.x=x;tg.ph=R()*6;list.push(tg)}
+  S.move=(p,t)=>list.forEach(tg=>tg.o.position.x=tg.x+Math.sin(t*.0012+tg.ph)*2.5)}
+ else if(id=='robbers'){const vx=26*side;viewPath([-28*side,-d],[vx,-d],2.5);const van=group(vx+5*side,0,-d);part(van,B(6,3,3),0x22272b,0,2,0);[-2,2].forEach(x=>part(van,cyl(.7,3.3),0x111111,x,.7,0).rotation.x=Math.PI/2);scene.add(van);extras.push(van);world.push(van);
+  const list=[0,1,2].map(i=>{const x=(-28+i*7)*side,m=soldier(x,-d+i*2-2);m.rotation.y=side*Math.PI/2;const tg=target(m,1,true,0,2.4);tg.x=x;return tg});
+  S.move=(p,t)=>list.forEach(tg=>{if(!targets.includes(tg))return;tg.o.position.x=tg.x+(vx-tg.x)*p;legsMove(tg.o,t,grace<=0)})}
+ else if(id=='bomb'){const x=(R()-.5)*50,h=6+R()*8;viewPath([x,-d],[x,-d],h+1);const post=group(x,0,-d);part(post,B(3,h,3),0x6b6f78,0,h/2,0);scene.add(post);extras.push(post);world.push(post);
+  const g=group(x,h+.6,-d);part(g,B(1.4,1,.8),0x8b1a1a,0,0,0);const light=new THREE.Mesh(new THREE.SphereGeometry(.3,8,6),new THREE.MeshBasicMaterial({color:0xff3030}));light.position.set(0,.8,0);g.add(light);
+  target(g,1,true,.9,2);S.move=(p,t)=>light.visible=Math.sin(t*(.008+p*.03))>0;lookAt(x+(R()-.5)*40,h,-d);return}
+ else if(id=='biker'){viewPath([-60*side,-d],[60*side,-d],2);const g=group(-60*side,0,-d);[-1,1].forEach(x=>part(g,cyl(.6,.3),0x111111,x,.6,0).rotation.x=Math.PI/2);part(g,B(2,.5,.4),0xd62f20,0,1.1,0);part(g,B(.6,1,.5),0x1d2227,-.2,1.9,0);part(g,new THREE.SphereGeometry(.35,10,8),0x22272b,0,2.7,0,'head');
+  target(g,1,true,1,3.8);S.move=p=>g.position.x=side*(-60+120*p);lookAt(-35*side,2,-d);return}
+ else{const n=Math.min(6,3+Math.floor(level/80));for(let i=0;i<n;i++){const x=(i-(n-1)/2)*11+R()*4,z=-d-R()*20;viewPath([x,z],[x,z],1.5);const g=group(x,0,z);part(g,cyl(.8,2),0xc0392b,0,1,0);part(g,cyl(.82,.2),0xf1c40f,0,1.4,0);target(g,1,true,0,3)}}
+ lookAt(0,3,-d)};
+
+const _mtM=missionTick;missionTick=function(dt,t){_mtM(dt,t);
+ if(M=='stage'&&S&&S.move&&playing&&!window.winning)S.move(Math.max(0,Math.min(1,1-time/maxTime)),t)};
+</script>
+<script>
+/* ===== BUY A REVIVE + SMALLER WIN COINS ===== */
+// change these numbers to make the game easier or harder to earn in
+const REVIVE_PRICE=150;
+const winCoins=(lvl,stars,boss)=>Math.min(120,20+Math.floor(lvl/4)+stars*2+(boss?10:0));
+
+{const i=MK.findIndex(x=>x[0]=='revive'),it=MK.splice(i,1)[0];it[3]='continue after you fail a mission';it[4]=REVIVE_PRICE;MK.splice(MK.findIndex(x=>x[6]=='c'),0,it)}
+
+const revBtn=document.createElement('button');revBtn.style.background='#e0336b';
+function revLabel(){const n=save.mk.revive||0;revBtn.textContent=n?'❤️ Revive and continue (you have '+n+')':'❤️ Buy Revive 🪙'+REVIVE_PRICE+' and continue'}
+// carry on from the mission you failed
+function revive(){
+ if(save.mk.revive>0)save.mk.revive--;else if(save.coins>=REVIVE_PRICE)save.coins-=REVIVE_PRICE;else{revBtn.textContent='Not enough coins (you have '+save.coins+')';return setTimeout(revLabel,1500)}
+ save.played=Math.max(0,(save.played||0)-1);persist();upd();revBtn.remove();
+ $('menu').style.display='none';playing=true;hp=100;armor=armorMax;efT=5;window.winning=false;window.ts=1;stopAim();$('hurt').style.opacity=0;
+ if(M=='stage')nextStage();else{time=Math.max(time,30);vipHp=Math.max(vipHp,0)||100;shots=Math.max(shots,need+3);reloadId++;reloading=false;ammo=ws().mag;
+  if(hvt&&hvt.userData.dead)winSoon()}
+ $('php').style.display='block';$('qs').style.display='flex';qsRender();say('REVIVED!',1200);hud()}
+revBtn.onclick=revive;
+
+const _endR=end;end=function(win,why){
+ if(!playing)return;
+ const before=save.coins,lvl=level,boss=(M=='stage'?M0:M)=='boss';
+ _endR(win,why);
+ if(playing)return; // the next mission of this level has started
+ if(win){revBtn.remove();const got=winCoins(lvl,save.stars[lvl]||1,boss);save.coins=before+got;persist();upd();
+  const c=[...document.querySelectorAll('#mp .sum div')].find(d=>d.textContent.includes('Coins'));if(c)c.querySelector('b').textContent='+'+got}
+ else{revLabel();$('go').before(revBtn)}};
+const _startR=start;start=function(){revBtn.remove();_startR()};
 </script>
 </body>
 </html>
