@@ -809,11 +809,12 @@ function enemyFire(dt){
 
 /* ===== ADS: coins for watching, and one ad after every 3 games ===== */
 const AD_REWARD=30,GAMES_PER_AD=3;
-function showAd(onDone,onFail){if($('adbox'))return;
- const box=document.createElement('div');box.id='adbox';const f=document.createElement('iframe');f.src='ads.html';box.append(f);document.body.append(box);
+// kind: 'rewarded' (for coins) or 'inter' (between levels), matching ads.html
+function showAd(onDone,onFail,kind='rewarded'){if($('adbox'))return;
+ const box=document.createElement('div');box.id='adbox';const f=document.createElement('iframe');f.src='ads.html?kind='+kind;box.append(f);document.body.append(box);
  const close=()=>{clearTimeout(wait);removeEventListener('message',hear);box.remove()};
- const hear=ev=>{if(ev.source!==f.contentWindow)return;const m=ev.data&&ev.data.sniperAd;
-  if(m==='ready')clearTimeout(wait);else if(m==='done'){close();onDone()}else if(m==='closed')close()};
+ const hear=ev=>{if(ev.source!==f.contentWindow)return;const m=ev.data;if(!m||m.pr!=='ad')return;
+  if(m.ready)clearTimeout(wait);else if(m.done){close();onDone()}};
  addEventListener('message',hear);
  // if ads.html is missing, never leave the player stuck
  const wait=setTimeout(()=>{box.innerHTML='<div class="card"><h2>Ad not available</h2><p>Check that ads.html is in the same folder as the game.</p><button id="adx">Continue</button></div>';$('adx').onclick=()=>{close();onFail&&onFail()}},4000)}
@@ -821,7 +822,7 @@ function coinAd(after){showAd(()=>{save.coins+=AD_REWARD;persist();upd();after&&
 
 // entering a new level needs an ad once 3 games have been played
 const _stA=start;start=function(){stopAim();const go=()=>_stA();
- if((save.played||0)>=GAMES_PER_AD&&level>=unlocked){const open=()=>{save.played=0;persist();go()};return showAd(open,open)}go()};
+ if((save.played||0)>=GAMES_PER_AD&&level>=unlocked){const open=()=>{save.played=0;persist();go()};return showAd(open,open,'inter')}go()};
 const adBtn=document.createElement('button');adBtn.className='adbtn';adBtn.textContent='📺 Watch ad: +'+AD_REWARD+' coins';
 adBtn.onclick=()=>coinAd(()=>{adBtn.style.display='none';say('+'+AD_REWARD+' coins');$('mp').insertAdjacentHTML('beforeend','<div class="tip">🪙 +'+AD_REWARD+' coins added</div>')});
 const _eA=end;end=function(w,y){const p=playing;_eA(w,y);if(!p)return;stopAim();
