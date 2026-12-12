@@ -134,12 +134,12 @@ input[type=range]{accent-color:#ff3b5c}
 <body>
 <div id="wrap"><canvas id="c" width="640" height="360"></canvas>
 <div id="ctl"><div id="lft"><div id="pad"><i id="kn"></i></div></div><button id="B">BRAKE</button></div>
-<button id="pb">⏸ Pause</button><button id="ff" style="display:none;position:absolute;right:12px;bottom:12px;z-index:3">⏩ Speed up</button><div id="toast"></div>
+<button id="pb">⏸ Pause</button><div id="toast"></div>
 <div id="ui"></div></div>
 
 <script>
 const $=id=>document.getElementById(id),ui=$('ui'),x=$('c').getContext('2d');
-const W=640,H=360,HZ=152,VZ=H-HZ,SEG=200,N=5000,T=N*SEG,RW=3000,CH=1000,MAXS=12000,PI=Math.PI;let DRAW=90;const NL=500,GL_=25,PG=5,NG=20,CK=2000/RW,FV=3500;let cam=0,endT=0,roar=0,magT=0,ff=1,newCar='';
+const W=640,H=360,HZ=152,VZ=H-HZ,SEG=200,N=5000,T=N*SEG,RW=3000,CH=1000,MAXS=12000,PI=Math.PI;let DRAW=90;const NL=500,GL_=25,PG=5,NG=20,CK=2000/RW,FV=3500;let cam=0,endT=0,roar=0,magT=0,newCar='';
 const hx=(h,s,l)=>{s/=100;l/=100;const a=s*Math.min(l,1-l),f=n=>{const k=(n+h/30)%12;return Math.round(255*(l-a*Math.max(-1,Math.min(k-3,9-k,1))))};return'#'+[f(0),f(8),f(4)].map(v=>v.toString(16).padStart(2,'0')).join('')};
 const TY=[0];for(let i=0;i<100;i++)TY.push((i*3+Math.floor(i/10))%10);
 const NM=['Starter'].concat('Firefly|Pebble Dart|Marigold|Tin Comet|Juniper|Harbor Wisp|Copper Finch|Lagoon|Saffron|Night Heron|Quickstep|Barracuda Bay|Tumbleweed|Velvet Fox|Ironwood|Monsoon|Glass Arrow|Kite Runner|Obsidian|Paprika|Riverstone|Sunspear|Grizzly|Moonlit|Hornet|Cascade|Red Harmattan|Sandpiper|Thunderhead|Peacock|Boulder|Lightning Reed|Coral Reef|Warthog|Skylark|Magma|Frostbite|Gazelle|Midnight Ferry|Citrine|Jackal|Tidal Wave|Ember Crown|Mongoose|Blue Savanna|Cyclone|Ivory Spear|Scarab|Northern Flare|Pangolin|Meteor|Jade Serpent|Rhino Charge|Aurora|Sirocco|Kingfisher|Basalt|Solar Lance|Night Owl|Vermilion|Avalanche|Silver Cheetah|Dragonfly|Hammerhead|Nebula|Wildfire|Cobalt Stag|Sandstorm|Phoenix Tail|Glacier|Panther Moon|Quasar|Iron Eagle|Crimson Tide|Starling|Tempest|Golden Lion|Black Marlin|Supernova|Whirlwind|Leopard Sun|Ion Storm|Royal Falcon|Volcano|Spectre|Pulsar|Emerald King|Storm Nine|Zenith|Comet Queen|Eclipse|Titan Ridge|Lumen|Apex Sovereign|Horizon|Celestial|Infinity Mane|Oracle|Grand Harmattan|Crown Jewel'.split('|'));
@@ -182,7 +182,7 @@ function crashSnd(){if(!ac||!S.vol)return;if(!nb){nb=ac.createBuffer(1,ac.sample
 const t=ac.currentTime,v=S.vol/100,o=ac.createOscillator(),g=ac.createGain();o.frequency.setValueAtTime(150,t);o.frequency.exponentialRampToValueAtTime(35,t+.4);g.gain.setValueAtTime(.9*v,t);g.gain.exponentialRampToValueAtTime(.001,t+.45);o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+.5);
 nz(t,.55,900,.7,1);nz(t,.25,3000,1.5,.5,'highpass');nz(t+.08,.14,2200,8,.55);nz(t+.18,.12,1500,10,.45);nz(t+.3,.16,3500,6,.35);
 for(let i=0;i<6;i++)nz(t+.15+i*.07,.07,5000+Math.random()*3000,10,.22,'highpass');nz(t+.1,1.3,500,.5,.3,'lowpass')}
-function snd(port){if(!ac)return;const rc2=state==='race'||state==='count'||state==='fin',on=rc2&&state!=='fin'&&S.eng&&!port,sp=speed/MAXS,v=S.vol/100,t=ac.currentTime;eg.gain.setTargetAtTime(on?.1*v:0,t,.05);eo.frequency.setTargetAtTime(55+sp*170+(!key.B&&speed<PM*.9?14:0),t,.05);
+function snd(port){if(!ac)return;crowd(port);const rc2=state==='race'||state==='count'||state==='fin',on=rc2&&state!=='fin'&&S.eng&&!port,sp=speed/MAXS,v=S.vol/100,t=ac.currentTime;eg.gain.setTargetAtTime(on?.1*v:0,t,.05);eo.frequency.setTargetAtTime(55+sp*170+(!key.B&&speed<PM*.9?14:0),t,.05);
 ag.gain.setTargetAtTime(rc2&&!port?(.02+.07*Math.min(1,sp)+(state==='fin'?.07:T-pos<60000&&state==='race'?.1*(1-(T-pos)/60000):0))*v*(E.fx==='rain'?1.6:1):0,t,.1);af.frequency.setTargetAtTime(300+sp*700+(E.fx==='rain'?900:0),t,.1);
 if(state==='race'&&key.B&&speed>MAXS*.3&&clock>brkT){brkT=clock+.35;nz(t,.3,2400,6,.12)}}
 /* car sprites */
@@ -333,7 +333,7 @@ reset:()=>conf('Restore default settings?','Coins, cars and progress are kept.',
 reset2(){Object.assign(S,SD);applyCam();applyGfx();initFx();save();toast('Settings restored');settings()}};
 (A[a]||(()=>{}))();ui.scrollTop=t};
 $('pb').onclick=()=>{audioInit();pauseGame()};
-$('ff').onclick=()=>{audioInit();ff=ff>1?1:4};
+
 /* race */
 const curve=n=>{const k=n/N;return Math.sin(k*PI*20)*1.7+Math.sin(k*PI*46)*.9+Math.sin(k*PI*8)*1.1};
 const tpf=i=>i<30?.7+i*.026:1.454+(i-29)*.0015;
@@ -349,16 +349,21 @@ for(let q=0;q<18;q++){const n=60+Math.floor((q+R()*.5)*(N-220)/18),xx=R()*1.4-.7
 for(const[t,cnt]of[['nitro',9],['shield',5],['magnet',4]])for(let q=0;q<cnt;q++)for(let tr=0;tr<12;tr++){const n=140+Math.floor((q+R()*.8)*(N-400)/cnt),xx=R()*1.6-.8;if(ok(n,xx)){put(n,xx,t);break}}
 objs.sort((a,b)=>a.z-b.z)}
 /* crowd */
-function cheer(v){cheerT=Math.max(cheerT,2.2+v*2);if(!ac||!S.vol||!nb)return;const t=ac.currentTime,vol=S.vol/100;
-const n=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();n.buffer=nb;n.loop=true;f.type='bandpass';f.frequency.value=1100;f.Q.value=.6;g.gain.setValueAtTime(.001,t);g.gain.exponentialRampToValueAtTime(.45*v*vol+.001,t+.25);g.gain.exponentialRampToValueAtTime(.001,t+2.6);n.connect(f);f.connect(g);g.connect(ac.destination);n.start(t);n.stop(t+2.7);
-for(let i=0;i<Math.round(14*v);i++){const o=ac.createOscillator(),q=ac.createBiquadFilter(),e=ac.createGain(),s0=t+Math.random()*.6,p=220+Math.random()*420;o.type='sawtooth';o.frequency.setValueAtTime(p,s0);o.frequency.linearRampToValueAtTime(p*(1.25+Math.random()*.4),s0+.3);o.frequency.linearRampToValueAtTime(p*.9,s0+1.1);q.type='bandpass';q.frequency.value=900+Math.random()*700;q.Q.value=4;e.gain.setValueAtTime(.001,s0);e.gain.exponentialRampToValueAtTime(.09*vol,s0+.12);e.gain.exponentialRampToValueAtTime(.001,s0+1.2);o.connect(q);q.connect(e);e.connect(ac.destination);o.start(s0);o.stop(s0+1.25)}
-for(let i=0;i<3;i++){const o=ac.createOscillator(),e=ac.createGain(),s0=t+Math.random()*1.2;o.frequency.setValueAtTime(1600,s0);o.frequency.exponentialRampToValueAtTime(2900,s0+.18);o.frequency.exponentialRampToValueAtTime(2000,s0+.4);e.gain.setValueAtTime(.06*v*vol+.001,s0);e.gain.exponentialRampToValueAtTime(.001,s0+.45);o.connect(e);e.connect(ac.destination);o.start(s0);o.stop(s0+.5)}
-for(let i=0;i<30*v;i++)nz(t+.3+Math.random()*1.9,.04,1500+Math.random()*2500,1.5,.25*v)}
+let rg=null,rNext=0,rEnd=0;
+function crowd(port){if(!ac||!nb)return;const t=ac.currentTime,vol=S.vol/100;
+if(state==='race'||state==='fin'){if(fin.length)rEnd=t+5}else if(state!=='done')rEnd=0;
+const on=t<rEnd&&!port;
+if(!rg){if(!on)return;const n=ac.createBufferSource(),f=ac.createBiquadFilter();rg=ac.createGain();n.buffer=nb;n.loop=true;f.type='bandpass';f.frequency.value=1100;f.Q.value=.6;rg.gain.value=0;n.connect(f);f.connect(rg);rg.connect(ac.destination);n.start()}
+rg.gain.setTargetAtTime(on?.45*vol:0,t,on?.12:.3);
+if(!on||!vol||t<rNext)return;rNext=t+.45;
+for(let i=0;i<5;i++){const o=ac.createOscillator(),q=ac.createBiquadFilter(),e=ac.createGain(),s0=t+Math.random()*.45,p=220+Math.random()*420;o.type='sawtooth';o.frequency.setValueAtTime(p,s0);o.frequency.linearRampToValueAtTime(p*(1.25+Math.random()*.4),s0+.3);o.frequency.linearRampToValueAtTime(p*.9,s0+1.1);q.type='bandpass';q.frequency.value=900+Math.random()*700;q.Q.value=4;e.gain.setValueAtTime(.001,s0);e.gain.exponentialRampToValueAtTime(.09*vol+.001,s0+.12);e.gain.exponentialRampToValueAtTime(.001,s0+1.2);o.connect(q);q.connect(e);e.connect(ac.destination);o.start(s0);o.stop(s0+1.25)}
+if(Math.random()<.45){const o=ac.createOscillator(),e=ac.createGain();o.frequency.setValueAtTime(1600,t);o.frequency.exponentialRampToValueAtTime(2900,t+.18);o.frequency.exponentialRampToValueAtTime(2000,t+.4);e.gain.setValueAtTime(.06*vol+.001,t);e.gain.exponentialRampToValueAtTime(.001,t+.45);o.connect(e);e.connect(ac.destination);o.start(t);o.stop(t+.5)}
+for(let i=0;i<9;i++)nz(t+Math.random()*.45,.04,1500+Math.random()*2500,1.5,.25)}
 function startRace(l){l=Math.max(1,Math.min(G.lvl,l|0));L=l;E=ENV[(l-1)%10];pc=CARS[G.car];PM=MAXS*pc.top;ACC=pc.acc;HD=pc.hd*HM[TY[G.car]];applyCam();applyGfx();initFx();ui.style.display='none';
 pos=0;speed=0;px=0;cd=3.4;goT=0;state='count';lastN=0;crashT=0;crashCD=0;shk=0;burst=0;parts.length=0;sm=0;raceTop=0;skT=0;newA=[];boostT=0;oilT=0;popT=0;shield=0;pkCoins=0;fin=[];finT=0;ubk='';cheerT=0;genObjs(l);
 const xs=[-.6,.6,-.3,.3,-.8,.8],f=rivalF(l),g=Math.min(NG-2,Math.floor((l-1)/GL_)),pool=[];for(let i=defOf(g);i<defOf(g)+PG*2;i++)if(i!==G.car)pool.push(i);
 rivals=xs.map((rx,i)=>{const w=pool[(i+l)%pool.length];return{p:500+i*330,x:rx,b:MAXS*f*(.9+i*.025)*[1.03,.98,1][(i+l)%3],v:0,ph:i*2,slow:0,ty:(i+l)%3,c:CARS[w].col,w,sz:1,fin:0,slot:0}});rivals.forEach(r=>r.v=r.b);
-cam=0;endT=0;magT=0;ff=1;stuck=null;rivals.forEach((r,i)=>{r.id=i;r.go=1;r.stk=null});newCar='';cheerT=0;clock=0;brkT=0}
+cam=0;endT=0;magT=0;stuck=null;rivals.forEach((r,i)=>{r.id=i;r.go=1;r.stk=null});newCar='';cheerT=0;clock=0;brkT=0}
 function hitObj(o){const t=o.t;
 if(t==='coin'){pkCoins+=o.v;beep(1100,.07,.12,'triangle');popTxt='+'+o.v;popT=.6;popCol='#ffd23f';return}
 if(t==='nitro'){boostT=3.2;beep(520,.3,.2,'sawtooth');popTxt='NITRO!';popT=1;popCol='#5ab4ff';return}
@@ -371,22 +376,23 @@ else if(t==='oil'){px+=(Math.random()<.5?-1:1)*.3;sm=0;speed*=.82;oilT=1.3;popTx
 
 const SLOT=[-.6,-.3,0,.3,.6,-.45,.45],spot=k=>T+350+(k%2?0:850)+k*40;
 let pslot=0;
-function arrive(who){roar++;cheer(who?.6:1)}
-function playerFin(){pslot=fin.length;fin.push({n:'You',c:'#e8452c',y:1,t:clock});place=fin.length;state='fin';key.L=key.R=key.B=0;boostT=magT=oilT=crashT=0;popT=0;parts.length=0;cam=T-FV;pos=Math.max(T,pos);applyCam();CAMH=1500;CZ=1000;$('B').classList.remove('on');kn.style.transform='';pid=null;arrive(0);fanfare()}
-function finish(){state='done';ff=1;
+function playerFin(){pslot=fin.length;fin.push({n:'You',c:'#e8452c',y:1,t:clock});place=fin.length;state='fin';key.L=key.R=key.B=0;boostT=magT=oilT=crashT=0;popT=0;parts.length=0;cam=T-FV;pos=Math.max(T,pos);applyCam();CAMH=1500;CZ=1000;$('B').classList.remove('on');kn.style.transform='';pid=null;fanfare();
+/* bring the other cars in quickly, keeping the order and times they were heading for */
+rivals.filter(r=>!r.fin).map(r=>{r.eta=clock+Math.max(0,T-r.p)/r.b;return r}).sort((a,b)=>a.eta-b.eta).forEach((r,k)=>{r.p=Math.max(Math.min(r.p,T-FV-900),T-FV-900-k*9000);r.v=11000;r.go=1;r.slow=0;r.stk=null})}
+function finish(){state='done';
 stand=fin.slice();place=1+stand.findIndex(q=>q.y);
 const r=Math.round([0,60,30,15,5,0,0,0][place]*(1+.2*(L-1)))+pkCoins;let bonus=0,ul=0;G.coins+=r;G.st.races++;dtAdd('races',1);if(place<=3)dtAdd('pod',1);if(place===1)dtAdd('win',1);dtMax('spd',raceTop);G.st.earned+=r;if(place===1)G.st.wins++;
 newCar='';
 if(place<=3){if(L===G.lvl&&L<NL){G.lvl++;ul=1}if(L===NL){if(!G.champ){bonus=3000;G.coins+=bonus;G.st.earned+=bonus}G.champ=1}
 const g=Math.floor((L-1)/GL_);if(L===unlockLv(g)&&!hasGroup(g)){G.own.push(defOf(g));newCar='🚗 New free car: '+CARS[defOf(g)].n+'! The other 4 cars in group '+(g+1)+' are now for sale.'}}
-if(raceTop>G.st.top)G.st.top=raceTop;newA=checkAch();save();key.L=key.R=key.B=0;if(place===1)fanfare();else beep(660,.5,.3);cheer(1);result(r,bonus,ul)}
+if(raceTop>G.st.top)G.st.top=raceTop;newA=checkAch();save();key.L=key.R=key.B=0;if(place===1)fanfare();else beep(660,.5,.3);result(r,bonus,ul)}
 function smoke(cx,cy,s,c){const R=Math.random;parts.push({x:cx+(R()-.5)*20*s,y:cy,vx:(R()-.5)*30*s,vy:-(10+R()*25)*s,l:0,m:.5+R()*.5,t:1,r:(5+R()*5)*s,s,c})}
 function fxCar(dt){skT-=dt;if(skT>0||parts.length>(S.gfx?400:120))return;skT=S.gfx?.05:.12;const sp=speed/MAXS,pw=150+10,ex=W/2+(S.cam===0?sm*6*sp:0),ey=S.cam===1?H-95:S.cam===2?H*.72:H-4-pw*.3,es=S.cam===1?.4:S.cam===2?1.3:pw/150;
 if((key.B&&sp>.35)||(Math.abs(sm)>.8&&sp>.6))for(const o of[-.3,.3])smoke(ex+o*pw,ey+pw*.12,es,'210,210,215');
 else if(Math.abs(px)>1.05&&sp>.2)for(const o of[-.3,.3])smoke(ex+o*pw,ey+pw*.1,es,'150,120,80');
 else if(speed<PM*.85&&sp>.02&&Math.random()<.5)smoke(ex+(Math.random()>.5?.25:-.25)*pw,ey+pw*.12,es*.45,'170,170,175')}
 function update(dt){
-clock+=dt;cheerT=Math.max(0,cheerT-dt);
+clock+=dt;cheerT=fin.length?3:0;
 if(state==='count'){clock=0;cd-=dt;const n=Math.ceil(cd-.4);if(n!==lastN){if(n>0)beep(440,.15,.3);else beep(880,.4,.3)}lastN=n;if(cd<=0){state='race';goT=1}return}
 const base=Math.floor(pos/SEG)%N,sp=speed/MAXS;
 if(state==='race'){
@@ -402,6 +408,7 @@ if(!(ins||cr))continue;if(Math.abs(px-o.x)>(OB[o.t]*.5+200)/RW)continue;o.hit=1;
 }else if(state==='fin'){const k=Math.min(1,dt*1.8);pos+=(spot(pslot)-pos)*k;px+=(SLOT[pslot]-px)*k;speed=0;sm=0}else{speed=Math.max(0,speed-MAXS*.4*dt);pos+=speed*dt}
 for(const r of rivals){
 if(r.fin){const k=Math.min(1,dt*1.8);r.p+=(spot(r.slot)-r.p)*k;r.x+=(SLOT[r.slot]-r.x)*k;r.slow=0;continue}
+if(state==='fin'){r.p+=r.v*dt;continue}
 r.slow=Math.max(0,r.slow-dt);let gp=r.p-pos;const rb=state!=='race'?1:r.ty===2?(gp<-3000?1.06:gp>3000?.95:1):r.ty===0&&gp<0&&gp>-900?1.04:1;r.v=(r.b+Math.sin(clock*.7+r.ph)*500)*rb*(r.slow>0?.3:1);const lr=(.5+.05*Math.min(L,10))*dt;
 if(state==='race'){const dp=pos-r.p;if(dp>0&&dp<1300&&Math.abs(px-r.x)<.32*CK){r.x+=(r.x>=px?1:-1)*(r.ty===0?1.1:.7)*dt;if(dp<450&&speed<r.v)r.v=Math.max(speed,r.b*.4)}
 else if(r.ty===1&&gp>0&&gp<800&&Math.abs(px-r.x)>.1&&Math.abs(px-r.x)<.9)r.x+=(px>r.x?1:-1)*lr}
@@ -413,7 +420,7 @@ let side=off>=0?1:-1;if(Math.abs(o.x+side*(w+.04))>.85)side=-side;
 if(r.stk!==o&&(o.n*7+r.id*13+L)%10>=3){r.x+=side*.9*dt;if(d>STOP+400)continue}
 if(np>=o.z-STOP){np=Math.max(r.p,o.z-STOP);if(r.stk!==o){r.stk=o;r.wait=.5}r.go=0;r.v=0;r.wait-=dt;if(r.wait<=0)r.x+=side*.6*dt;break}}
 r.p=np}
-if(state==='race'||state==='fin'){const cr=[];for(const r of rivals)if(!r.fin&&r.p>=T)cr.push({r,p:r.p});if(state==='race'&&pos>=T)cr.push({p:pos});cr.sort((a,b)=>b.p-a.p);for(const q of cr){if(q.r){q.r.fin=1;q.r.slot=fin.length;fin.push({n:CARS[q.r.w].n,c:q.r.c,y:0,t:clock});arrive(state==='fin'?0:1)}else playerFin()}
+if(state==='race'||state==='fin'){const cr=[];for(const r of rivals)if(!r.fin&&r.p>=T)cr.push({r,p:r.p});if(state==='race'&&pos>=T)cr.push({p:pos});cr.sort((a,b)=>b.p-a.p);for(const q of cr){if(q.r){q.r.fin=1;q.r.slot=fin.length;fin.push({n:CARS[q.r.w].n,c:q.r.c,y:0,t:state==='fin'?q.r.eta:clock})}else playerFin()}
 if(fin.length>=7){endT+=dt;if(endT>3.5)finish()}}
 if(state==='race')for(const r of rivals){if(r.fin)continue;const d=r.p-pos;
 if(d>0&&d<380&&crashCD<=0&&speed>r.v&&Math.abs(r.x-px)<.22*CK){const side=px>=r.x?1:-1;speed=Math.max(MAXS*.2,r.v*(.85-.02*Math.min(L,10)));crashCD=2.5;shk=.5;px+=side*.18;r.x-=side*.12;r.p+=350;crashSnd()}}
@@ -533,7 +540,6 @@ const xr=P[i].x+(P[i+1].x-P[i].x)*(d<0?0:t),s=1/(d+CZ);f(W/2+s*(xr+xx*RW-camX)*W
 if(fv)frontCrowd();else if(S.cam===0)car(W/2+sm*6*sp,H-4+Math.sin(clock*40)*sp*1.2,160,pc.col,pc.w,key.B&&state==='race');}
 const pw=160,ex=W/2+(S.cam===0?sm*6*sp:0),ey=S.cam===1?H-95:S.cam===2?H*.72:H-4-pw*.3,es=S.cam===1?.4:S.cam===2?1.3:pw/150;if(burst){burst=0;for(let q=0;q<38;q++)emit(ex,ey,es,1,1)}if(crashT>0)emit(ex,ey,es,crashT>1.8);drawParts();x.restore();overlay(sp);
 if(state==='idle')return;
-const fb=$('ff');fb.style.display=state==='fin'&&fin.length<7?'block':'none';fb.textContent=ff>1?'▶ Normal speed':'⏩ Speed up';
 $('ctl').style.display=state==='fin'?'none':'flex';
 if(state==='fin'||(state==='pause'&&pst==='fin')){x.fillStyle='rgba(8,10,24,.72)';rr(x,W/2-135,42,270,46,10);x.fill();rr(x,4,60,150,14*fin.length+8,8);x.fill();text('YOU FINISHED '+place+' of 7',W/2,62,18,'center','#ffd23f');text(fin.length<7?'Waiting for '+(7-fin.length)+' more car'+(7-fin.length>1?'s':''):'All cars are home!',W/2,80,13,'center');fin.forEach((q,i)=>text((i+1)+'. '+q.n+'  '+fmtT(q.t),10,72+i*14,10,'left',q.y?'#ffd23f':'#fff'));return}
 text('POS '+(1+rivals.filter(r=>r.p>pos).length)+'/7',14,30,20);
@@ -548,7 +554,7 @@ progress();gauge();drawMap();
 }
 let last=performance.now();
 function loop(n){const dt=Math.min(.05,(n-last)/1000);last=n;FD=state==='pause'?0:dt;const port=!!$('land');
-if(!port&&state!=='idle'&&state!=='pause')for(let k=state==='fin'?ff:1;k>0&&state!=='done';k--)update(dt);else if(state==='idle'){clock+=dt;pos+=4500*dt;speed=MAXS*.35}draw();snd(port);requestAnimationFrame(loop)}
+if(!port&&state!=='idle'&&state!=='pause')update(dt);else if(state==='idle'){clock+=dt;pos+=4500*dt;speed=MAXS*.35}draw();snd(port);requestAnimationFrame(loop)}
 for(const k of['B']){const e=$(k);e.onpointerdown=()=>{key[k]=1;e.classList.add('on')};
 for(const ev of['pointerup','pointerleave','pointercancel'])e.addEventListener(ev,()=>{key[k]=0;e.classList.remove('on')})}
 const pad=$('pad'),kn=$('kn');let pid=null;
