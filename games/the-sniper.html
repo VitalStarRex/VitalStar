@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Sniper Agent Prototype</title>
+<title>The Sniper</title>
 <meta name="claude:search" content="A playable 3D sniper shooter game for phones and desktop. Drag to aim, tap Fire and Zoom, hunt moving targets in a city before time runs out. Similar to offline sniper hitman FPS mobile games.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>
@@ -65,6 +65,48 @@ button.pill{color:#fff;font-size:18px}
 .st{display:flex;align-items:center;gap:8px;font-size:12px;text-align:left}.st span{width:70px}.st div{flex:1;height:8px;background:#0006;border-radius:4px;overflow:hidden}.st i{display:block;height:100%;background:linear-gradient(90deg,#ffb21e,#ff5a1e)}
 #land{position:fixed;inset:0;background:#000e;display:flex;align-items:center;justify-content:center;z-index:30}
 @media (orientation:landscape){#logo{font-size:34px;margin-top:4px}#logo small{display:none}#rf svg{max-width:230px}#hb{flex-direction:row;align-items:center}#hplay{flex:1;font-size:22px;padding:10px}.row{flex:1}.row .sb{height:54px}#ttl{font-size:22px}}
+/* ===== MARKET and ARMORY ===== */
+#popv .card{width:min(94vw,620px);padding:14px 14px 0;gap:10px}
+#popv .card>#xb{position:sticky;bottom:0;flex:none;margin:0 -14px;border-radius:0;background:#3d2c7a;padding:14px}
+.ph{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.ph h2{font-size:20px;text-align:left}
+.coin{background:#0007;border:1px solid #ffd25a;color:#ffd25a;border-radius:20px;padding:5px 12px;font-weight:800;white-space:nowrap}
+.note{background:#ffb21e;color:#231400;border-radius:10px;padding:8px;font-weight:800}
+.sec{text-align:left;font-size:12px;font-weight:800;letter-spacing:2px;color:#b9a8ff;margin-top:4px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px}
+.mi{display:flex;align-items:center;gap:10px;background:#170f38;border:1px solid #ffffff22;border-radius:14px;padding:10px;text-align:left}
+.mi .ic{font-size:26px;width:34px;text-align:center}
+.mi .tx{flex:1;min-width:0}
+.mi b{display:block;font-size:15px}
+.mi .ds{display:block;font-size:13px;color:#cfc8ef;line-height:1.3}
+.mi .lv{display:block;font-size:12px;font-weight:800;color:#7dffa8;margin-top:3px}
+#popv .mi button,#popv .act{background:#1f9d55;border:0;border-radius:10px;color:#fff;font-weight:800;min-width:78px;padding:10px 8px;font-size:14px}
+#popv .mi button.poor,#popv .act.poor{background:#57516f;color:#ddd}
+#popv button.max{background:transparent;color:#7dffa8;border:1px solid #7dffa855}
+.gun{display:flex;align-items:center;gap:8px}
+.gun div{flex:1}.gun b{display:block;font-size:20px}.gun small{color:#cfc8ef}
+#popv .gun button{width:46px;padding:12px 0}
+.stats{background:#170f38;border-radius:14px;padding:10px;display:flex;flex-direction:column;gap:8px}
+.stats .st{font-size:14px}.stats .st span{width:80px}.stats .st div{height:10px}.stats .st em{width:44px;text-align:right;font-style:normal;font-weight:800}
+/* ===== WIN / LOSS SCREEN ===== */
+#menu.result{justify-content:flex-start;overflow-y:auto;gap:10px;padding:16px}
+#menu.result,#menu.result *{touch-action:pan-y}
+#menu.result>:first-child{margin-top:auto}
+#menu.result>:last-child{margin-bottom:auto}
+#menu.result>*{flex:none}
+#menu.win{background:radial-gradient(circle,#0f6b34f2,#03200ff7)}
+#menu.lose{background:radial-gradient(circle,#8b1414f2,#250303f7)}
+#menu.result h1{margin:0;font-size:34px;letter-spacing:2px}
+#menu.win h1{color:#6dff9e}#menu.lose h1{color:#ff7b70}
+#menu.result #mp{opacity:1;max-width:420px;width:100%}
+.why{background:#0007;border-radius:14px;border-left:6px solid;padding:12px;text-align:left;font-size:17px;line-height:1.35}
+.win .why{border-color:#3ddc74}.lose .why{border-color:#ff5548}
+.why small{display:block;font-size:11px;font-weight:800;letter-spacing:2px;opacity:.75;margin-bottom:3px}
+.tip{margin-top:8px;font-size:14px;opacity:.9}
+.sum{display:flex;gap:8px;margin-top:8px}
+.sum div{flex:1;background:#0006;border-radius:10px;padding:8px 4px;font-size:12px}
+.sum b{display:block;font-size:18px}
+#menu.win #go{background:#1faa55}#menu.lose #go{background:#d93125}
 </style>
 </head>
 <body>
@@ -79,17 +121,17 @@ button.pill{color:#fff;font-size:18px}
 <div id="vig"></div>
 <div id="home"><svg id="bg" viewBox="0 0 400 800" preserveAspectRatio="xMidYMax slice"></svg><div class="hv"></div>
 <div class="tp"><span class="pill" id="rk">Rookie</span><span style="flex:1"></span><span class="pill">🪙 <b id="hc">0</b></span><button class="pill" id="snd">🔊</button></div>
-<div id="logo">SNIPER<br>AGENT<small>OFFLINE SHOOTER</small></div>
-<div id="rf"><svg viewBox="0 0 420 130"><defs><linearGradient id="mt" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5a626b"/><stop offset="1" stop-color="#1b1f24"/></linearGradient><linearGradient id="gl" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7ff"/><stop offset="1" stop-color="#058"/></linearGradient></defs>
-<path d="M8 66 L96 54 L150 54 L150 82 L100 88 L40 104 L14 96Z" style="fill:var(--wc)" stroke="#000" stroke-width="2"/><rect x="146" y="50" width="120" height="30" rx="5" fill="url(#mt)" stroke="#000" stroke-width="2"/><rect x="266" y="58" width="130" height="9" fill="url(#mt)"/><rect x="392" y="54" width="14" height="17" rx="2" fill="#0d0f12"/><rect x="268" y="66" width="70" height="12" rx="3" style="fill:var(--wc)"/>
-<rect x="168" y="22" width="110" height="20" rx="10" fill="url(#mt)" stroke="#000" stroke-width="2"/><circle cx="280" cy="32" r="15" fill="#0d0f12" stroke="#555" stroke-width="3"/><circle cx="280" cy="32" r="10" fill="url(#gl)"/><circle cx="162" cy="32" r="11" fill="#0d0f12" stroke="#555" stroke-width="3"/><rect x="190" y="40" width="8" height="12" fill="#222"/><rect x="250" y="40" width="8" height="12" fill="#222"/><rect x="188" y="78" width="26" height="40" rx="3" fill="#15181c"/><path d="M330 78 L318 124 M346 78 L362 124" stroke="#333" stroke-width="4"/></svg><div id="rn"></div></div>
+<div id="logo">THE<br>SNIPER<small>OFFLINE SHOOTER</small></div>
+<div id="rf"><svg viewBox="0 0 420 130"><defs><linearGradient id="metal" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5a626b"/><stop offset="1" stop-color="#1b1f24"/></linearGradient><linearGradient id="gl" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7ff"/><stop offset="1" stop-color="#058"/></linearGradient></defs>
+<path d="M8 66 L96 54 L150 54 L150 82 L100 88 L40 104 L14 96Z" style="fill:var(--wc)" stroke="#000" stroke-width="2"/><rect x="146" y="50" width="120" height="30" rx="5" fill="url(#metal)" stroke="#000" stroke-width="2"/><rect x="266" y="58" width="130" height="9" fill="url(#metal)"/><rect x="392" y="54" width="14" height="17" rx="2" fill="#0d0f12"/><rect x="268" y="66" width="70" height="12" rx="3" style="fill:var(--wc)"/>
+<rect x="168" y="22" width="110" height="20" rx="10" fill="url(#metal)" stroke="#000" stroke-width="2"/><circle cx="280" cy="32" r="15" fill="#0d0f12" stroke="#555" stroke-width="3"/><circle cx="280" cy="32" r="10" fill="url(#gl)"/><circle cx="162" cy="32" r="11" fill="#0d0f12" stroke="#555" stroke-width="3"/><rect x="190" y="40" width="8" height="12" fill="#222"/><rect x="250" y="40" width="8" height="12" fill="#222"/><rect x="188" y="78" width="26" height="40" rx="3" fill="#15181c"/><path d="M330 78 L318 124 M346 78 L362 124" stroke="#333" stroke-width="4"/></svg><div id="rn"></div></div>
 <div id="hb"><button id="hplay">▶ PLAY<small id="hpl"></small></button><div class="row"><button class="sb" id="hmap">🗺️<br>Levels</button><button class="sb" id="harm">🔫<br>Armory</button><button class="sb" id="hday">🎁<br>Daily</button></div></div></div>
 <div id="mapv"><div class="tp"><span class="pill">⭐ <b id="stc">0</b></span><span style="flex:1"></span><span class="pill">🪙 <b id="coc">0</b></span></div>
-<div id="ttl">SNIPER AGENT<small>700 LEVELS · 35 WORLDS</small><small id="wnm"></small></div>
+<div id="ttl">THE SNIPER<small>700 LEVELS · 35 WORLDS</small><small id="wnm"></small></div>
 <div id="mscroll"><div id="path"></div></div>
 <div id="mbar"><button class="sb" id="shopb">🛍️<br>Shop</button><button class="sb" id="dailyb">🎁<br>Daily</button><button id="playb">▶ PLAY<small id="plb"></small></button></div></div>
 <div id="popv"></div>
-<div id="menu"><h1 id="mt">Sniper Agent</h1><p id="mp">Drag to aim. Tap ZOOM for the scope, FIRE to shoot. Eliminate all targets before time runs out. Head shots are bonus points.</p><div id="lvl">Level 1</div><input type="range" id="lvs" min="1" max="1" value="1" style="width:260px"><button id="go">Start Mission</button></div>
+<div id="menu"><h1 id="mt">The Sniper</h1><p id="mp">Drag to aim. Tap ZOOM for the scope, FIRE to shoot. Eliminate all targets before time runs out. Head shots are bonus points.</p><div id="lvl">Level 1</div><input type="range" id="lvs" min="1" max="1" value="1" style="width:260px"><button id="go">Start Mission</button></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
 const $=id=>document.getElementById(id);
@@ -340,12 +382,17 @@ save.own=save.own||[0];save.sel=save.sel||0;save.up=save.up||{};window.ts=1;
 const WP=[{n:'HAWK M1',c:0,dmg:1,zoom:14,stab:1,mag:1,rel:1.2,col:0x3f4a3a,len:1},{n:'RAPTOR AX',c:600,dmg:1.5,zoom:11,stab:.8,mag:2,rel:1,col:0x6a4f2a,len:1.1},{n:'VIPER .50',c:1800,dmg:2,zoom:9,stab:.9,mag:4,rel:1.4,col:0x2a3f5a,len:1.25},{n:'GHOST X',c:4500,dmg:3,zoom:7,stab:.6,mag:6,rel:.8,col:0x1b1b1f,len:1.3}];
 function ws(){const w=WP[save.sel],u=save.up[save.sel]||{d:0,s:0,m:0,r:0};return{dmg:w.dmg+u.d*.5,zoom:w.zoom,stab:w.stab*(1-u.s*.12),mag:Math.min(6,w.mag+u.m+(save.ammoUp||0)),rel:Math.max(.5,w.rel-u.r*.12)}}
 function applyW(){const w=WP[save.sel];gr.color.setHex(w.col);bar.scale.y=w.len;bar.position.z=-.05-.45*w.len;$('rf').style.setProperty('--wc','#'+w.col.toString(16).padStart(6,'0'));$('rn').textContent=w.n}
-function armory(msg){const w=WP[wv],own=save.own.includes(wv),u=save.up[wv]||(save.up[wv]={d:0,s:0,m:0,r:0}),cost=l=>(l+1)*100*(1+wv*.6)|0,NM={d:'Damage',s:'Stability',m:'Magazine',r:'Reload'};
- const b=(l,v,m)=>`<div class="st"><span>${l}</span><div><i style="width:${Math.min(100,v/m*100)}%"></i></div></div>`;
- popup(`<h2>🔫 ${w.n}</h2><p>🪙 ${save.coins}${save.sel==wv?' · EQUIPPED':''}</p>${msg?'<p style="color:#ffb21e">'+msg+'</p>':''}`+b('Damage',w.dmg+u.d*.5,5)+b('Zoom',60/w.zoom,9)+b('Stability',1/(w.stab*(1-u.s*.12)),2.2)+b('Magazine',Math.min(6,w.mag+u.m+(save.ammoUp||0)),6)+b('Reload',2/Math.max(.5,w.rel-u.r*.12),4)+
-  (own?['d','s','m','r'].map(k=>`<button data-u="${k}">⬆ ${NM[k]} L${u[k]}/5 · ${u[k]>=5?'MAX':cost(u[k])}</button>`).join('')+(save.sel==wv?'':'<button id="eq">Equip</button>'):`<button id="eq">Buy · ${w.c}</button>`)+'<div style="display:flex;gap:8px"><button id="pv" style="flex:1">◀</button><button id="nx" style="flex:1">▶</button></div>');
- const P=$('popv'),done=()=>{applyW();persist();upd();armory()};
- P.querySelectorAll('[data-u]').forEach(x=>x.onclick=()=>{const k=x.dataset.u,c=cost(u[k]);if(u[k]>=5)return;if(k=='m'&&w.mag+u.m+(save.ammoUp||0)>=6)return armory('Magazine is maxed at 6');if(save.coins<c)return armory('Not enough coins');save.coins-=c;u[k]++;done()});
+function armory(msg){const w=WP[wv],own=save.own.includes(wv),u=save.up[wv]||(save.up[wv]={d:0,s:0,m:0,r:0}),cost=l=>(l+1)*100*(1+wv*.6)|0,
+  NM={d:['💥','Damage','Each shot hits harder'],s:['🫁','Stability','Less scope shake'],m:['🔫','Magazine','One more bullet'],r:['⚡','Reload','Faster reload']};
+ const dmg=w.dmg+u.d*.5,stab=1/(w.stab*(1-u.s*.12)),mag=Math.min(6,w.mag+u.m+(save.ammoUp||0)),rel=Math.max(.5,w.rel-u.r*.12);
+ const bar=(l,v,max,txt)=>`<div class="st"><span>${l}</span><div><i style="width:${Math.min(100,v/max*100)}%"></i></div><em>${txt}</em></div>`;
+ const up=k=>{const mx=u[k]>=5;return `<div class="mi"><span class="ic">${NM[k][0]}</span><span class="tx"><b>${NM[k][1]}</b><span class="ds">${NM[k][2]}</span><span class="lv">Level ${u[k]}/5</span></span><button data-u="${k}" class="${mx?'max':save.coins<cost(u[k])?'poor':''}">${mx?'✔ MAX':'🪙 '+cost(u[k])}</button></div>`};
+ repop(`<div class="ph"><h2>🔫 Armory</h2><span class="coin">🪙 ${save.coins}</span></div>${msg?'<div class="note">'+msg+'</div>':''}
+  <div class="gun"><button id="pv">◀</button><div><b>${w.n}</b><small>Rifle ${wv+1} of ${WP.length} · ${save.sel==wv?'✅ EQUIPPED':own?'Owned':'🔒 Locked'}</small></div><button id="nx">▶</button></div>
+  <div class="stats">${bar('Damage',dmg,7.5,dmg)}${bar('Zoom',60/w.zoom,12,(60/w.zoom).toFixed(1)+'×')}${bar('Stability',stab,5.6,stab.toFixed(1))}${bar('Magazine',mag,6,mag)}${bar('Reload',.5/rel,1,rel.toFixed(1)+'s')}</div>
+  ${own?(save.sel==wv?'':'<button id="eq" class="act">Equip this rifle</button>')+'<div class="sec">UPGRADES</div><div class="grid">'+['d','s','m','r'].map(up).join('')+'</div>':`<button id="eq" class="act ${save.coins<w.c?'poor':''}">Buy this rifle · 🪙 ${w.c}</button>`}`);
+ const done=()=>{applyW();persist();upd();armory()};
+ $('popv').querySelectorAll('[data-u]').forEach(x=>x.onclick=()=>{const k=x.dataset.u,c=cost(u[k]);if(u[k]>=5)return armory('Already maxed');if(k=='m'&&w.mag+u.m+(save.ammoUp||0)>=6)return armory('Magazine is maxed at 6');if(save.coins<c)return armory('Not enough coins');save.coins-=c;u[k]++;done()});
  const eq=$('eq');if(eq)eq.onclick=()=>{if(own)save.sel=wv;else if(save.coins>=w.c){save.coins-=w.c;save.own.push(wv);save.sel=wv}else return armory('Not enough coins');done()};
  $('pv').onclick=()=>{wv=(wv+WP.length-1)%WP.length;armory()};$('nx').onclick=()=>{wv=(wv+1)%WP.length;armory()}}
 let wv=0;
@@ -613,9 +660,12 @@ const MK=[['armor','🦺','Body Armor','absorbs enemy fire (+40 armor)',300,1,'f
 ['plate','🧩','Armor Plate','restore armor mid-mission',90,9,'c'],
 ['tonic','🧪','Focus Tonic','no sway or wind for 12s',110,9,'c'],
 ['revive','❤️‍🩹','Revive Kit','auto-revive once when shot down',300,9,'c']];
+// show a popup again without jumping back to the top
+function repop(h){const old=$('popv').querySelector('.card'),y=old&&$('popv').style.display==='flex'?old.scrollTop:0;popup(h);$('popv').querySelector('.card').scrollTop=y}
 function market(msg){const m=save.mk,lv=i=>i[0]=='ammoUp'||i[0]=='timeUp'?save[i[0]]:(m[i[0]]||0),pr=i=>i[6]=='s'?i[4]*(lv(i)+1):i[4];
- popup(`<h2>🛒 Market</h2><p>🪙 ${save.coins}</p>${msg?'<p style="color:#ffb21e">'+msg+'</p>':''}`+MK.map(i=>{const l=lv(i),c=i[6]=='c',mx=!c&&l>=i[5];
-  return `<button data-m="${i[0]}"><b>${i[1]} ${i[2]}</b><br><small>${i[3]} · ${c?'owned ×'+l:mx?'MAXED':i[5]>1?'Lv '+l+'/'+i[5]:'not owned'}${mx?'':' · 🪙'+pr(i)}</small></button>`}).join('')+'<button id="toarm">🔫 Armory</button>');
+ const row=i=>{const l=lv(i),c=i[6]=='c',mx=!c&&l>=i[5],st=c?'You have: '+l:mx?(i[5]>1?'Level '+l+'/'+i[5]:'Owned'):i[5]>1?'Level '+l+'/'+i[5]:'Not owned';
+  return `<div class="mi"><span class="ic">${i[1]}</span><span class="tx"><b>${i[2]}</b><span class="ds">${i[3]}</span><span class="lv">${st}</span></span><button data-m="${i[0]}" class="${mx?'max':save.coins<pr(i)?'poor':''}">${mx?'✔ MAX':'🪙 '+pr(i)}</button></div>`};
+ repop(`<div class="ph"><h2>🛒 Market</h2><span class="coin">🪙 ${save.coins}</span></div>${msg?'<div class="note">'+msg+'</div>':''}<div class="sec">UPGRADES (KEPT FOREVER)</div><div class="grid">${MK.filter(i=>i[6]!='c').map(row).join('')}</div><div class="sec">ITEMS (USED IN A MISSION)</div><div class="grid">${MK.filter(i=>i[6]=='c').map(row).join('')}</div><button id="toarm">🔫 Armory</button>`);
  $('popv').querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{const i=MK.find(x=>x[0]==b.dataset.m),l=lv(i),c=pr(i);
   if(i[6]!='c'&&l>=i[5])return market('Already maxed');if(i[0]=='armup'&&!m.armor)return market('Buy Body Armor first');
   if(i[0]=='ammoUp'&&ws().mag>=6)return market('Magazine already at 6');if(i[6]=='c'&&l>=9)return market('You can carry 9 max');
@@ -658,6 +708,42 @@ $('qs').addEventListener('pointerdown',e=>{const b=e.target.closest('[data-q]');
 // hook into mission start / end
 const _st6=start;start=function(){const m=save.mk;armorMax=(m.armor?40:0)+20*(m.armup||0);armor=armorMax;hp=100;efT=5;noF=frz=slowT=thT=foc=0;_st6();$('php').style.display='block';$('qs').style.display='flex';qsRender()};
 const _e3=end;end=function(w,y){_e3(w,y);$('php').style.display=$('qs').style.display='none';$('hurt').style.opacity=0;clearTh()};
+</script>
+<script>
+/* ===== WRONG TARGET RULE + CLEAR WIN / LOSS SCREEN ===== */
+const oneTarget=()=>M=='assassin'||M=='boss';
+for(const k of ['assassin','elite','boss'])VT[k].br+='. Kill ONLY him, or you lose!';
+
+// killing anyone except the marked target loses the mission
+const _ke9=killE;killE=function(o,hs){const wrong=oneTarget()&&playing&&!window.winning&&!o.userData.hvt;_ke9(o,hs);
+ if(wrong){window.winning=true;say('WRONG TARGET!',1500);setTimeout(()=>end(false,'Wrong target'),900)}};
+
+// an airstrike would kill guards too, so keep it (not used up) on one-target missions
+const _uq=useQ;useQ=function(k){if(k=='air'&&playing&&oneTarget())return say('No airstrike: one target only!',1500);_uq(k)};
+
+// bigger red marker so the target is easy to find
+const _b9=build;build=function(){_b9();if(hvt)markers.forEach(m=>{if(m.parent===hvt){m.scale.setScalar(1.8);m.position.y=2.9;m.material.fog=false}})};
+const _h9=hud;hud=function(){_h9();if(oneTarget())$('tg').textContent='🔻 Red marker: '+(hvt&&hvt.userData.dead?'DOWN':'ALIVE')};
+
+const _e9=end;end=function(win,why){
+ if(!playing)return;
+ const lvl=level,coins=save.coins,escortClear=!enemies.length;
+ _e9(win,why);
+ const stars=save.stars[lvl]||0,got=save.coins-coins,boss=M=='boss';
+ const progress=M=='kill'?'You eliminated '+kills+' of '+need+' troops.':M=='convoy'?'You destroyed '+kills+' of '+need+' trucks.':M=='escort'?'The VIP had only covered '+Math.round(vipT*100)+'% of the road.':'Your target was still alive.';
+ let reason,tip='';
+ if(win){reason=M=='kill'?'You eliminated all '+need+' hostile troops in time.':M=='convoy'?'You destroyed all '+need+' trucks in the convoy.':M=='escort'?(escortClear?'You eliminated every ambusher and kept the VIP alive.':'The VIP reached safety alive.'):'Correct target! You killed '+(boss?'the Warlord':'the marked officer')+' and nobody else.'}
+ else{const L={
+  'Wrong target':['You killed the WRONG person. Your order was to kill only the '+(boss?'Warlord':'officer')+' with the red marker.','Tap ZOOM and check for the red marker before you fire.'],
+  'You shot the VIP!':['You shot the VIP, the person you had to protect.','The VIP has the blue marker.'],
+  'The VIP was killed':['The ambushers killed the VIP.','Shoot the ambushers faster.'],
+  'You were shot down':['Enemy fire took all your health. '+progress,'Buy Body Armor or Medkits in the Market.'],
+  'Out of bullets':['You used all your bullets. '+progress,'Aim for the head so each bullet counts.'],
+  'Time ran out':['Time ran out. '+progress,'Buy Extra Time in the Market.']};
+  [reason,tip]=L[why||'Time ran out']||[why,'']}
+ $('menu').classList.remove('win','lose');$('menu').classList.add('result',win?'win':'lose');$('menu').scrollTop=0;
+ $('mt').textContent=win?'🏆 YOU WON':'❌ YOU LOST';
+ $('mp').innerHTML=`<div class="why"><small>${win?'WHY YOU WON':'WHY YOU LOST'}</small>${reason}${tip?'<div class="tip">💡 '+tip+'</div>':''}</div><div class="sum"><div><b>${lvl}</b>Level</div><div><b>${score}</b>Score</div>${win?`<div><b>${'★'.repeat(stars)}</b>Best stars</div><div><b>+${got}</b>Coins</div>`:''}</div>`};
 </script>
 </body>
 </html>
