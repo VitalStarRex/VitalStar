@@ -221,6 +221,7 @@ body:before{display:none!important}
 .game:after{background:radial-gradient(circle at var(--gx,22%) var(--gy,10%),#ffffff59 0,#fff0 55%),linear-gradient(180deg,#0000 48%,#020817e6 100%)!important}
 @media(prefers-reduced-motion:reduce){.game{transform:none!important}}
 </style>
+<style id="sceneCards">.game.has-scene .emoji{display:none!important}.game.has-scene h3{margin-top:auto!important}.game.has-scene .play{margin-top:4px!important}</style>
 <style id="threeD5">
 /* smaller cards */
 .game{flex:0 0 clamp(170px,15vw,230px)!important;min-height:clamp(215px,19vw,285px)!important;padding:16px 14px 14px!important;border-radius:20px!important}
@@ -446,7 +447,160 @@ body.light .panel{background:#fff!important}
   }
   return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 520" preserveAspectRatio="xMidYMid slice">'+d+'</svg>';
  }
- const svgUrl=(g,kind)=>'data:image/svg+xml,'+encodeURIComponent(scene(g,kind).replace(/<animate(?:Transform)?\b[^>]*\/>/g,''));
+  /* ===== Game-matched animated card scenes (each premium card shows its own game) ===== */
+ const A=(a,v,d,x)=>'<animate attributeName="'+a+'" values="'+v+'" dur="'+d+'s" repeatCount="indefinite" '+(x||'')+'/>';
+ const AT=(t,v,d,x)=>'<animateTransform attributeName="transform" type="'+t+'" values="'+v+'" dur="'+d+'s" repeatCount="indefinite" '+(x||'')+'/>';
+ const LG=(id,stops,x2,y2)=>'<linearGradient id="'+id+'" x1="0" y1="0" x2="'+(x2||0)+'" y2="'+(y2==null?1:y2)+'">'+stops.map((s,i)=>'<stop offset="'+(i/(stops.length-1))+'" stop-color="'+s+'"/>').join('')+'</linearGradient>';
+ const RG=(id,a,b)=>'<radialGradient id="'+id+'"><stop offset="0" stop-color="'+a+'"/><stop offset="1" stop-color="'+b+'" stop-opacity="0"/></radialGradient>';
+ const starsL=(n,seed,col)=>{const r=rng(seed);let s='';for(let i=0;i<n;i++)s+='<circle cx="'+((r()*400)|0)+'" cy="'+((r()*520)|0)+'" r="'+(.6+r()*1.4).toFixed(1)+'" fill="'+(col||'#fff')+'" opacity="'+(.4+r()*.6).toFixed(2)+'"/>';return s};
+ const scroll=(inner,d)=>'<g>'+AT('translate','0 0;0 520',d)+inner+'<g transform="translate(0 -520)">'+inner+'</g></g>';
+ const hscroll=(inner,w,d)=>'<g>'+AT('translate','0 0;'+(-w)+' 0',d)+inner+'</g>';
+ const wave=(y,amp,fill)=>'<path d="M0 '+y+' Q100 '+(y-amp)+' 200 '+y+' T400 '+y+' T600 '+y+' T800 '+y+' V520H0Z" fill="'+fill+'"/>';
+ const svgWrap=d=>'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 135 400 450" preserveAspectRatio="xMidYMid slice">'+d+'</svg>';
+ const GS={};
+
+ /* NEXORA TANK: supreme tank rolling through the desert, firing at an enemy that blows up */
+ GS.tank=()=>{
+  const star='<polygon points="0,-9 2.6,-3 9,-3 4,1.5 5.8,8 0,4 -5.8,8 -4,1.5 -9,-3 -2.6,-3" fill="#ffd34a" transform="translate(-4 -19) scale(.85)"/>';
+  const wheels=[-52,-26,0,26,52].map(x=>'<g transform="translate('+x+' 26)"><circle r="10" fill="#2a2a2a" stroke="#888" stroke-width="2"/><g>'+AT('rotate','0;360',.7)+'<rect x="-1.5" y="-8" width="3" height="16" fill="#bbb"/><rect x="-8" y="-1.5" width="16" height="3" fill="#bbb"/></g></g>').join('');
+  const tank='<g transform="translate(120 382) scale(1.15)"><g>'+AT('translate','0 0;0 -1.6;0 0',.45)+
+   '<rect x="-72" y="12" width="144" height="28" rx="14" fill="#141414"/><line x1="-58" y1="26" x2="58" y2="26" stroke="#3b3b3b" stroke-width="20" stroke-dasharray="7 7">'+A('stroke-dashoffset','0;-14',.4)+'</line>'+wheels+
+   '<path d="M-66 12 L-54 -8 H60 L72 12Z" fill="#6f7f35"/><path d="M-54 -8 H60 L56 -2 H-50Z" fill="#3f4a1c"/>'+
+   '<g>'+AT('translate','0 0;-9 0;0 0;0 0',3,'keyTimes="0;.04;.18;1"')+'<rect x="34" y="-23" width="74" height="8" rx="2" fill="#3f4a1c"/><rect x="104" y="-25" width="10" height="12" fill="#1d1d1d"/></g>'+
+   '<path d="M-34 -8 L-24 -30 H26 L38 -8Z" fill="#7d8f3d" stroke="#3f4a1c" stroke-width="2"/>'+star+'<rect x="-8" y="-38" width="3" height="10" fill="#222"/></g></g>';
+  let d='<defs>'+LG('s',['#2a1038','#c4452a','#ffb25a'])+RG('sun','#fff0b0','#ffb25a')+'</defs><rect width="400" height="520" fill="url(#s)"/>';d+='<rect y="500" width="400" height="140" fill="#3a1d1a"/>';
+  d+='<circle cx="300" cy="190" r="110" fill="url(#sun)">'+A('r','100;118;100',4)+'</circle><circle cx="300" cy="190" r="48" fill="#ffe29a"/>';
+  d+=hscroll(wave(330,40,'#8a3a2a'),400,28)+hscroll(wave(372,34,'#5e2a22'),400,14);
+  d+='<rect y="402" width="400" height="118" fill="#3a1d1a"/>'+hscroll('<g stroke="#6a3a2c" stroke-width="3">'+[0,1,2,3,4,5,6,7].map(i=>'<line x1="'+(i*100+10)+'" y1="'+(420+(i%3)*28)+'" x2="'+(i*100+60)+'" y2="'+(420+(i%3)*28)+'"/>').join('')+'</g>',400,2);
+  for(let i=0;i<5;i++)d+='<circle cy="414" fill="#e6c590" opacity=".6"><animate attributeName="cx" values="60;-40" dur="1.3s" begin="-'+(i*.26).toFixed(2)+'s" repeatCount="indefinite"/><animate attributeName="r" values="5;22" dur="1.3s" begin="-'+(i*.26).toFixed(2)+'s" repeatCount="indefinite"/><animate attributeName="opacity" values=".7;0" dur="1.3s" begin="-'+(i*.26).toFixed(2)+'s" repeatCount="indefinite"/></circle>';
+  d+='<g>'+A('opacity','1;1;0;0;1',3,'keyTimes="0;.3;.31;.92;1"')+'<g transform="translate(340 392)"><rect x="-26" y="-6" width="52" height="16" rx="6" fill="#2a1414"/><rect x="-12" y="-18" width="26" height="13" rx="3" fill="#331a1a"/><rect x="-44" y="-14" width="30" height="5" fill="#2a1414"/></g></g>';
+  d+=tank;
+  d+='<circle cx="252" cy="359" r="20" fill="#ff9a2a" opacity="0">'+A('opacity','0;.9;0;0',3,'keyTimes="0;.03;.14;1"')+'</circle><circle cx="250" cy="359" r="10" fill="#fff6c0" opacity="0">'+A('opacity','0;1;0;0',3,'keyTimes="0;.03;.1;1"')+'</circle>';
+  d+='<rect y="357" width="24" height="4" rx="2" fill="#ffe08a" opacity="0"><animate attributeName="x" values="250;440;440" dur="3s" keyTimes="0;.3;1" repeatCount="indefinite"/>'+A('opacity','0;1;1;0;0',3,'keyTimes="0;.03;.28;.3;1"')+'</rect>';
+  d+='<circle cx="340" cy="388" r="0" fill="#ff7a1a"><animate attributeName="r" values="0;0;54;70;0" dur="3s" keyTimes="0;.29;.36;.5;.62" repeatCount="indefinite"/>'+A('opacity','1;1;.95;.4;0',3,'keyTimes="0;.29;.36;.5;.62"')+'</circle><circle cx="340" cy="388" r="0" fill="#fff0a0"><animate attributeName="r" values="0;0;28;36;0" dur="3s" keyTimes="0;.29;.34;.42;.5" repeatCount="indefinite"/></circle>';
+  d+='<circle cx="340" cy="350" r="0" fill="#2a1a18" opacity=".7"><animate attributeName="r" values="0;0;24;40;0" dur="3s" keyTimes="0;.3;.5;.9;1" repeatCount="indefinite"/><animate attributeName="cy" values="380;380;330;250;250" dur="3s" keyTimes="0;.3;.5;.9;1" repeatCount="indefinite"/></circle>';
+  return d;
+ };
+
+ /* MECH WARRIORS: giant mech striding through a neon city, cannon firing */
+ GS.mech=()=>{
+  const leg=(x,v)=>'<g transform="translate('+x+' -110)"><g>'+AT('rotate',v,1.2)+'<rect x="-10" y="0" width="20" height="70" rx="4" fill="#2a3a6a" stroke="#19d3ff" stroke-width="1.5"/><rect x="-15" y="66" width="34" height="13" rx="3" fill="#1c2848"/></g></g>';
+  let d='<defs>'+LG('s',['#050914','#14123a','#3a1a5a'])+RG('gl','#19d3ff','#19d3ff')+'</defs><rect width="400" height="520" fill="url(#s)"/>'+'<rect y="500" width="400" height="140" fill="#0a0f26"/>'+starsL(30,5);
+  d+='<g transform="translate(60 520)"><g>'+AT('rotate','-22;22;-22',7)+'<polygon points="0,0 -34,-540 34,-540" fill="#19d3ff" opacity=".1"/></g></g>';
+  const r=rng(77);let city='';for(let i=0;i<10;i++){const w=38,h=110+((r()*150)|0),x=i*40;city+='<rect x="'+x+'" y="'+(420-h)+'" width="'+w+'" height="'+h+'" fill="#0b1230"/>';for(let k=0;k<5;k++)city+='<rect x="'+(x+6+(k%2)*16)+'" y="'+(420-h+14+((k*22)|0))+'" width="7" height="9" fill="'+(k%2?'#19d3ff':'#ff9a2f')+'">'+A('opacity','.2;1;.2',2+r()*3,'begin="-'+(r()*3).toFixed(1)+'s"')+'</rect>'}
+  d+=city+'<rect y="420" width="400" height="100" fill="#0a0f26"/><g stroke="#a855f7" stroke-opacity=".5" stroke-width="2">'+[-3,-2,-1,0,1,2,3].map(i=>'<line x1="'+(200+i*20)+'" y1="420" x2="'+(200+i*110)+'" y2="520"/>').join('')+'</g>';
+  d+='<g stroke="#19d3ff" stroke-opacity=".6" stroke-width="2"><line x1="0" x2="400" y1="440" y2="440">'+A('y1','430;520',1.2)+A('y2','430;520',1.2)+'</line><line x1="0" x2="400" y1="480" y2="480">'+A('y1','430;520',1.2,'begin="-.6s"')+A('y2','430;520',1.2,'begin="-.6s"')+'</line></g>';
+  d+='<g transform="translate(180 420)"><g>'+AT('translate','0 0;0 -5;0 0',.6)+leg(-22,'14;-14;14')+leg(22,'-14;14;-14')+
+   '<rect x="-72" y="-192" width="32" height="38" rx="5" fill="#3a2a6a" stroke="#a855f7" stroke-width="2"/><circle cx="-56" cy="-205" r="4" fill="#ff3d9a">'+A('opacity','1;.2;1',.5)+'</circle>'+
+   '<polygon points="-50,-110 50,-110 40,-194 -40,-194" fill="#36508a" stroke="#19d3ff" stroke-width="2"/><circle cx="0" cy="-150" r="11" fill="#ff9a2f">'+A('r','9;14;9',1)+'</circle><rect x="-26" y="-186" width="52" height="8" fill="#1c2848"/>'+
+   '<rect x="-17" y="-226" width="34" height="32" rx="7" fill="#2a3a6a" stroke="#19d3ff" stroke-width="2"/><rect x="-12" y="-214" width="24" height="8" rx="3" fill="#19d3ff">'+A('opacity','1;.45;1',1.3)+'</rect>'+
+   '<rect x="44" y="-172" width="82" height="18" rx="4" fill="#55648f" stroke="#19d3ff" stroke-width="1.5"/><rect x="122" y="-176" width="12" height="26" rx="3" fill="#1c2848"/></g></g>';
+  d+='<circle cx="318" cy="251" r="18" fill="#ff9a2f" opacity="0">'+A('opacity','0;1;0;0',1.5,'keyTimes="0;.05;.2;1"')+'</circle>';
+  d+='<rect y="248" width="44" height="6" rx="3" fill="#ffe04a" opacity="0"><animate attributeName="x" values="322;440" dur="1.5s" repeatCount="indefinite"/>'+A('opacity','0;1;1;0',1.5,'keyTimes="0;.05;.8;1"')+'</rect>';
+  d+='<circle cx="-30" cy="0" r="5" fill="#ffb25a"><animateMotion path="M262 214 Q300 60 440 120" dur="2.4s" repeatCount="indefinite"/></circle><circle r="3" fill="#ff3d9a"><animateMotion path="M120 230 Q60 90 -20 150" dur="2.4s" begin="-1.2s" repeatCount="indefinite"/></circle>';
+  d+='<circle cx="400" cy="300" r="0" fill="#ff9a2f"><animate attributeName="r" values="0;0;44;0" dur="1.5s" keyTimes="0;.78;.9;1" repeatCount="indefinite"/></circle>';
+  return d;
+ };
+
+ /* DRAGON FURY: dragon flapping over a volcano and breathing fire */
+ GS.dragon=()=>{
+  const wing=(rot,col,dim)=>'<g transform="translate(-6 -12)"><g>'+AT('rotate',rot,.9)+'<polygon points="0,0 -80,-96 -48,-64 -44,-112 -20,-60 -4,-84 10,-46" fill="'+col+'" stroke="#ff5a2a" stroke-width="2" opacity="'+dim+'"/></g></g>';
+  let d='<defs>'+LG('s',['#1a0508','#7a1a10','#ff7a2a'])+RG('lv','#ffd34a','#ff4a2a')+'</defs><rect width="400" height="520" fill="url(#s)"/>'+'<rect y="500" width="400" height="140" fill="#120404"/>'+starsL(14,9,'#ffd9a0');
+  d+='<polygon points="0,520 70,380 130,330 170,330 240,390 330,520" fill="#1d0808"/><polygon points="130,330 150,300 172,330" fill="#2b0c0c"/><ellipse cx="150" cy="324" rx="24" ry="8" fill="#ff7a2a">'+A('opacity','.7;1;.7',1.2)+'</ellipse><circle cx="150" cy="300" r="60" fill="url(#lv)" opacity=".5">'+A('r','50;72;50',2)+'</circle>';
+  d+='<path d="M150 326 L136 380 M150 326 L168 390" stroke="#ff7a2a" stroke-width="3" fill="none" stroke-linecap="round">'+A('opacity','.4;1;.4',1.6)+'</path>';
+  for(let i=0;i<3;i++)d+='<circle cx="'+(140+i*12)+'" cy="290" r="14" fill="#2a1313" opacity=".6"><animate attributeName="cy" values="290;120" dur="5s" begin="-'+(i*1.7).toFixed(1)+'s" repeatCount="indefinite"/><animate attributeName="r" values="12;44" dur="5s" begin="-'+(i*1.7).toFixed(1)+'s" repeatCount="indefinite"/><animate attributeName="opacity" values=".7;0" dur="5s" begin="-'+(i*1.7).toFixed(1)+'s" repeatCount="indefinite"/></circle>';
+  d+='<rect y="470" width="400" height="50" fill="#120404"/><path d="M0 478 Q60 462 120 480 T240 478 T400 474 V520H0Z" fill="#ff4a2a" opacity=".8">'+A('opacity','.55;.9;.55',1.5)+'</path>';
+  d+='<g transform="translate(190 230)"><g>'+AT('translate','0 0;0 -14;0 0',.9)+wing('-26;22;-26','#3a0d0d','.75')+
+   '<path d="M-50 4 Q-96 30 -128 -6 Q-96 6 -52 -14Z" fill="#4a1212">'+AT('rotate','-6;8;-6',1.2,'additive="sum"')+'</path>'+
+   '<ellipse cx="0" cy="0" rx="54" ry="25" fill="#5a1515" stroke="#ff5a2a" stroke-width="2"/><path d="M-30 -22 L-20 -34 L-10 -22 L0 -35 L10 -22 L20 -34 L30 -22Z" fill="#ff5a2a"/>'+
+   '<path d="M40 -8 Q74 -24 76 -52 L92 -50 Q90 -18 56 12Z" fill="#5a1515" stroke="#ff5a2a" stroke-width="2"/><polygon points="72,-58 110,-48 112,-36 92,-30 70,-38" fill="#6a1818" stroke="#ff5a2a" stroke-width="2"/><polygon points="76,-60 70,-76 84,-62" fill="#ffd34a"/><circle cx="88" cy="-48" r="4" fill="#ffd34a"/><circle cx="89" cy="-48" r="1.6" fill="#200"/>'+
+   wing('-6;40;-6','#5a1515','1')+'</g></g>';
+  for(let i=0;i<7;i++){const b=(i*.2).toFixed(2);d+='<circle cy="206" fill="#ffd34a"><animate attributeName="cx" values="308;400" dur="1.4s" begin="-'+b+'s" repeatCount="indefinite"/><animate attributeName="cy" values="206;240" dur="1.4s" begin="-'+b+'s" repeatCount="indefinite"/><animate attributeName="r" values="6;30" dur="1.4s" begin="-'+b+'s" repeatCount="indefinite"/><animate attributeName="fill" values="#fff1a0;#ff9a2a;#ff3b1a" dur="1.4s" begin="-'+b+'s" repeatCount="indefinite"/><animate attributeName="opacity" values="1;.8;0" dur="1.4s" begin="-'+b+'s" repeatCount="indefinite"/></circle>'}
+  const r=rng(21);for(let i=0;i<14;i++){const x=(r()*400)|0,t=(3+r()*4).toFixed(1);d+='<circle cx="'+x+'" r="2" fill="#ffb25a"><animate attributeName="cy" values="500;40" dur="'+t+'s" begin="-'+(r()*5).toFixed(1)+'s" repeatCount="indefinite"/><animate attributeName="opacity" values="0;1;0" dur="'+t+'s" begin="-'+(r()*5).toFixed(1)+'s" repeatCount="indefinite"/></circle>'}
+  return d;
+ };
+
+ /* GALAXY DEFENDER: scrolling starfield, ship firing lasers at an alien fleet */
+ GS.galaxy=()=>{
+  let d='<defs>'+LG('s',['#120a2a','#241058','#3a1a7a'])+RG('pl','#a98bff','#3a1a7a')+'</defs><rect width="400" height="520" fill="url(#s)"/>';d+='<rect y="500" width="400" height="140" fill="#3a1a7a"/>';
+  d+=scroll(starsL(30,3),9)+scroll(starsL(18,4,'#d4ff6a'),4);
+  d+='<g transform="translate(70 400)"><circle r="70" fill="#4a2a9a"/><circle r="70" fill="url(#pl)" opacity=".5"/><ellipse rx="110" ry="18" fill="none" stroke="#a98bff" stroke-width="5" opacity=".7" transform="rotate(-18)"/></g>';
+  const ufo=(x,y,t,c)=>'<g transform="translate('+x+' '+y+')"><g>'+AT('translate','-18 0;18 0;-18 0',t)+'<ellipse rx="28" ry="9" fill="'+c+'"/><path d="M-14 -2 Q0 -26 14 -2Z" fill="#d9ccff"/><circle cx="-16" cy="4" r="2.5" fill="#fff">'+A('opacity','1;.2;1',.7)+'</circle><circle cx="0" cy="6" r="2.5" fill="#fff">'+A('opacity','.2;1;.2',.7)+'</circle><circle cx="16" cy="4" r="2.5" fill="#fff">'+A('opacity','1;.2;1',.7)+'</circle></g></g>';
+  d+=ufo(90,90,3.2,'#a98bff')+ufo(310,110,3.8,'#a98bff')+ufo(200,60,3,'#ff6a9a');
+  d+='<g>'+A('opacity','1;1;0;0;1',1.6,'keyTimes="0;.8;.82;.98;1"')+ufo(200,130,2.6,'#a98bff')+'</g>';
+  d+='<circle cx="200" cy="130" r="0" fill="#ffe04a"><animate attributeName="r" values="0;0;40;0" dur="1.6s" keyTimes="0;.8;.9;1" repeatCount="indefinite"/></circle><circle cx="200" cy="130" r="0" fill="#fff"><animate attributeName="r" values="0;0;20;0" dur="1.6s" keyTimes="0;.8;.88;1" repeatCount="indefinite"/></circle>';
+  for(const x of [190,210])d+='<rect x="'+(x-2)+'" width="4" height="22" rx="2" fill="#b6ff3c"><animate attributeName="y" values="370;120" dur="1.6s" keyTimes="0;.8" calcMode="linear" repeatCount="indefinite"/>'+A('opacity','1;1;0;0',1.6,'keyTimes="0;.78;.8;1"')+'</rect>';
+  d+='<g transform="translate(200 400)"><g>'+AT('translate','0 0;0 -5;0 0',.8)+'<polygon points="0,10 -8,44 8,44" fill="#ff9a2f"><animate attributeName="points" values="0,10 -8,44 8,44;0,10 -6,62 6,62;0,10 -8,44 8,44" dur=".2s" repeatCount="indefinite"/></polygon><polygon points="0,-38 14,16 0,6 -14,16" fill="#3dffb0" stroke="#d4ff6a" stroke-width="2"/><polygon points="-34,24 -12,-6 -12,16" fill="#1fb98a"/><polygon points="34,24 12,-6 12,16" fill="#1fb98a"/><circle cy="-8" r="5" fill="#120a2a"/></g></g>';
+  return d;
+ };
+
+ /* NINJA SHOWDOWN: moonlit rooftops, ninja leaping with shuriken and a blade slash */
+ GS.ninja=()=>{
+  let d='<defs>'+LG('s',['#1a0f2e','#3a1a40','#7a2a4a'])+'</defs><rect width="400" height="520" fill="url(#s)"/>'+starsL(20,12,'#f6efe6');+'<rect y="500" width="400" height="140" fill="#0a0512"/>'
+  d+='<circle cx="280" cy="150" r="82" fill="#f6efe6"/><circle cx="256" cy="130" r="14" fill="#e3d6c6"/><circle cx="302" cy="176" r="10" fill="#e3d6c6"/><circle cx="296" cy="120" r="7" fill="#e3d6c6"/>';
+  d+='<g opacity=".55">'+AT('translate','-120 0;520 0',40)+'<ellipse cx="0" cy="110" rx="70" ry="14" fill="#2a1a38"/></g><g opacity=".45">'+AT('translate','-120 0;520 0',60,'begin="-25s"')+'<ellipse cx="0" cy="200" rx="90" ry="16" fill="#2a1a38"/></g>';
+  [30,90,330,370].forEach((x,i)=>{d+='<g transform="translate('+x+' 460)"><g>'+AT('rotate','-2;2;-2',3+i*.4)+'<rect x="-6" y="-360" width="12" height="360" fill="#14301f"/><g fill="#0b1c12"><rect x="-7" y="-250" width="14" height="4"/><rect x="-7" y="-150" width="14" height="4"/><rect x="-7" y="-60" width="14" height="4"/></g></g></g>'});
+  d+='<polygon points="0,520 0,430 70,430 100,400 130,430 270,430 300,400 330,430 400,430 400,520" fill="#12081c"/><polygon points="90,430 120,380 150,430" fill="#1a0e28"/><rect x="0" y="470" width="400" height="50" fill="#0a0512"/>';
+  d+='<path d="M60 380 Q200 200 340 380" fill="none" stroke="#ff3b2f" stroke-width="10" stroke-linecap="round" stroke-dasharray="420" stroke-dashoffset="420" opacity="0"><animate attributeName="stroke-dashoffset" values="420;0;0" dur="3.6s" keyTimes="0;.5;1" repeatCount="indefinite"/>'+A('opacity','0;1;.9;0;0',3.6,'keyTimes="0;.15;.5;.62;1"')+'</path>';
+  const nin='<circle cy="-22" r="9" fill="#151022"/><rect x="-9" y="-26" width="18" height="6" fill="#f6efe6"/><rect x="-6" y="-25" width="3" height="3" fill="#150a0a"/><rect x="3" y="-25" width="3" height="3" fill="#150a0a"/><path d="M-9 -24 L-34 -30 L-26 -18Z" fill="#ff3b2f">'+AT('skewY','-8;10;-8',.3)+'</path><ellipse rx="11" ry="16" fill="#151022"/><path d="M8 -6 L34 -22" stroke="#151022" stroke-width="7" stroke-linecap="round"/><path d="M30 -20 L62 -52" stroke="#d8e6ff" stroke-width="3" stroke-linecap="round"/><path d="M-8 -6 L-24 8" stroke="#151022" stroke-width="7" stroke-linecap="round"/><path d="M-4 14 L-18 32 M4 14 L20 28" stroke="#151022" stroke-width="8" stroke-linecap="round"/>';
+  d+='<g><animateMotion path="M-50 430 Q200 90 450 430" dur="3.6s" repeatCount="indefinite"/><g>'+AT('rotate','-30;30',3.6)+nin+'</g></g>';
+  d+='<g><animateMotion path="M-20 300 L440 260" dur="1.8s" repeatCount="indefinite"/><g>'+AT('rotate','0;360',.35)+'<polygon points="0,-14 4,-4 14,0 4,4 0,14 -4,4 -14,0 -4,-4" fill="#d8e6ff" stroke="#ff3b2f" stroke-width="1.5"/></g></g>';
+  const r=rng(33);for(let i=0;i<9;i++){const x=(r()*400)|0,t=(5+r()*4).toFixed(1),b=(r()*6).toFixed(1);d+='<ellipse rx="4" ry="2.4" fill="#ff8a7a"><animate attributeName="cx" values="'+x+';'+(x-90)+'" dur="'+t+'s" begin="-'+b+'s" repeatCount="indefinite"/><animate attributeName="cy" values="-10;520" dur="'+t+'s" begin="-'+b+'s" repeatCount="indefinite"/></ellipse>'}
+  return d;
+ };
+
+ /* ARENA BLASTERS: two neon blasters trading bolts in a glowing arena */
+ GS.arena=()=>{
+  const gun=(c)=>'<rect x="-16" y="-24" width="32" height="50" rx="9" fill="'+c+'"/><circle cy="-32" r="13" fill="#10243a" stroke="'+c+'" stroke-width="3"/><rect x="12" y="-8" width="40" height="13" rx="3" fill="#1c3a5a" stroke="'+c+'" stroke-width="2"/><rect x="-10" y="26" width="8" height="26" fill="#10243a"/><rect x="4" y="26" width="8" height="26" fill="#10243a"/>';
+  let d='<defs>'+LG('s',['#05101e','#0a1a3a','#1a0a3a'])+RG('f','#fff','#ff2fd0')+'</defs><rect width="400" height="520" fill="url(#s)"/>';d+='<rect y="500" width="400" height="140" fill="#1a0a3a"/>';
+  d+='<g stroke="#00e5ff" stroke-opacity=".35" stroke-width="2">'+[-4,-3,-2,-1,0,1,2,3,4].map(i=>'<line x1="'+(200+i*22)+'" y1="340" x2="'+(200+i*120)+'" y2="520"/>').join('')+[0,1,2,3].map(i=>'<line x1="0" x2="400" y1="'+(350+i*i*12)+'" y2="'+(350+i*i*12)+'"/>').join('')+'</g>';
+  d+='<ellipse cx="200" cy="330" rx="170" ry="46" fill="none" stroke="#00e5ff" stroke-width="4" stroke-dasharray="26 18">'+A('stroke-dashoffset','0;-88',2)+'</ellipse><ellipse cx="200" cy="330" rx="170" ry="46" fill="none" stroke="#ff2fd0" stroke-width="2" opacity=".6">'+A('opacity','.2;.9;.2',1.4)+'</ellipse>';
+  [[40,200,.9],[350,170,1]].forEach(([x,y,t],i)=>{d+='<g transform="translate('+x+' '+y+')"><g>'+AT('translate','0 0;0 -12;0 0',2+i)+'<rect x="-16" y="-16" width="32" height="32" rx="5" fill="#0a2a3a" stroke="#00e5ff" stroke-width="2"/><rect x="-8" y="-8" width="16" height="16" fill="#00e5ff" opacity=".5"/></g></g>'});
+  d+='<g transform="translate(70 270)"><g>'+AT('translate','0 0;0 -4;0 0',.7)+gun('#00e5ff')+'</g></g><g transform="translate(330 270) scale(-1 1)"><g>'+AT('translate','0 0;0 -4;0 0',.7,'begin="-.3s"')+gun('#ff2fd0')+'</g></g>';
+  d+='<rect y="268" width="48" height="7" rx="3" fill="#00e5ff" opacity="0"><animate attributeName="x" values="122;196" dur="2s" keyTimes="0;.3" repeatCount="indefinite"/>'+A('opacity','0;1;1;0;0',2,'keyTimes="0;.02;.28;.3;1"')+'</rect>';
+  d+='<rect y="268" width="48" height="7" rx="3" fill="#ff2fd0" opacity="0"><animate attributeName="x" values="230;156" dur="2s" begin="-1s" keyTimes="0;.3" repeatCount="indefinite"/>'+A('opacity','0;1;1;0;0',2,'begin="-1s" keyTimes="0;.02;.28;.3;1"')+'</rect>';
+  d+='<circle cx="176" cy="271" r="0" fill="#00e5ff"><animate attributeName="r" values="0;0;34;0" dur="2s" keyTimes="0;.3;.4;.6" repeatCount="indefinite"/></circle><circle cx="206" cy="271" r="0" fill="#ff2fd0"><animate attributeName="r" values="0;0;34;0" dur="2s" begin="-1s" keyTimes="0;.3;.4;.6" repeatCount="indefinite"/></circle>';
+  d+='<circle cx="200" cy="271" r="10" fill="none" stroke="#fff" stroke-width="3" opacity="0"><animate attributeName="r" values="10;70" dur="1s" repeatCount="indefinite"/>'+A('opacity','.9;0',1)+'</circle>';
+  d+='<text x="200" y="110" font-size="46" font-weight="900" font-family="Impact,sans-serif" text-anchor="middle" fill="#ffe34b" stroke="#000" stroke-width="2" opacity="0">+100'+A('opacity','0;1;0;0',2,'keyTimes="0;.35;.7;1"')+A('y','150;100;90;90',2,'keyTimes="0;.35;.7;1"')+'</text>';
+  return d;
+ };
+
+ /* LAST TANK STANDING: top-down tanks in an icy arena with a shrinking storm zone */
+ GS.lasttank=()=>{
+  const tk=(x,y,c,path,dur,begin)=>'<g transform="translate('+x+' '+y+')"><g><animateMotion path="'+path+'" dur="'+dur+'s" begin="'+begin+'s" rotate="auto" repeatCount="indefinite"/><rect x="-26" y="-20" width="52" height="8" fill="#1c1c1c"/><rect x="-26" y="12" width="52" height="8" fill="#1c1c1c"/><rect x="-22" y="-14" width="44" height="28" rx="6" fill="'+c+'" stroke="#0a2a30" stroke-width="2"/><g>'+AT('rotate','-40;40;-40',2.4)+'<circle r="11" fill="'+c+'" stroke="#0a2a30" stroke-width="2"/><rect x="2" y="-3" width="34" height="6" fill="#0a2a30"/></g></g></g>';
+  let d='<defs>'+RG('g','#e8fbff','#8fdcec')+'</defs><rect width="400" height="640" fill="#a8e6f2"/><rect width="400" height="520" fill="url(#g)" opacity=".6"/><g stroke="#5ff6ff" stroke-opacity=".5" stroke-width="2">'+[0,1,2,3,4,5,6,7,8].map(i=>'<line x1="'+(i*50)+'" y1="0" x2="'+(i*50)+'" y2="520"/><line x1="0" y1="'+(i*58)+'" x2="400" y2="'+(i*58)+'"/>').join('')+'</g>';
+  d+='<g fill="#d8f6ff" stroke="#6fbfd0" stroke-width="2"><rect x="60" y="120" width="40" height="40" rx="6"/><rect x="300" y="360" width="46" height="46" rx="6"/><rect x="290" y="110" width="34" height="34" rx="6"/><rect x="70" y="380" width="36" height="36" rx="6"/></g>';
+  d+='<circle cx="200" cy="270" r="330" fill="none" stroke="#c8261c" stroke-width="400" opacity=".38"><animate attributeName="r" values="330;190;190;330" dur="7s" keyTimes="0;.6;.9;1" repeatCount="indefinite"/></circle><circle cx="200" cy="270" r="330" fill="none" stroke="#ff3b2f" stroke-width="4"><animate attributeName="r" values="330;190;190;330" dur="7s" keyTimes="0;.6;.9;1" repeatCount="indefinite"/></circle>';
+  d+=tk(130,250,'#19c7d8','M0 0 a34 34 0 1 1 68 0 a34 34 0 1 1 -68 0',6,0)+tk(250,320,'#7cc45a','M0 0 a30 30 0 1 0 -60 0 a30 30 0 1 0 60 0',7,-2)+tk(200,190,'#e8b23a','M0 0 a28 28 0 1 1 56 0 a28 28 0 1 1 -56 0',5,-1);
+  d+='<circle r="5" fill="#ff3b2f"><animateMotion path="M130 250 L250 320" dur="1.4s" repeatCount="indefinite"/></circle><circle r="5" fill="#e8b23a"><animateMotion path="M230 200 L150 330" dur="1.8s" begin="-.5s" repeatCount="indefinite"/></circle>';
+  d+='<circle cx="250" cy="320" r="0" fill="#ff9a2a"><animate attributeName="r" values="0;0;40;0" dur="1.4s" keyTimes="0;.9;.95;1" repeatCount="indefinite"/></circle>';
+  const r=rng(8);for(let i=0;i<22;i++){const x=(r()*400)|0,t=(4+r()*4).toFixed(1);d+='<circle cx="'+x+'" r="'+(1.5+r()*2).toFixed(1)+'" fill="#fff"><animate attributeName="cy" values="-10;530" dur="'+t+'s" begin="-'+(r()*6).toFixed(1)+'s" repeatCount="indefinite"/></circle>'}
+  return d;
+ };
+
+ /* TREASURE HUNTERS: jungle ruin, a chest popping open with coins and sparkles */
+ GS.treasure=()=>{
+  let d='<defs>'+LG('s',['#0f3a22','#2f7d46','#7ab05a'])+RG('gw','#fff4b0','#ffd34a')+'</defs><rect width="400" height="520" fill="url(#s)"/>';d+='<rect y="500" width="400" height="140" fill="#2a1a0e"/>';
+  d+='<g fill="#fff4d6" opacity=".18">'+[60,150,250,330].map((x,i)=>'<polygon points="'+x+',0 '+(x+40)+',0 '+(x+120)+',460 '+(x+60)+',460">'+A('opacity','.4;1;.4',3+i)+'</polygon>').join('')+'</g>';
+  d+='<g fill="#0e2e1c"><rect x="14" y="0" width="14" height="300"/><rect x="360" y="0" width="14" height="260"/></g><g fill="none" stroke="#1d5a30" stroke-width="5" stroke-linecap="round"><path d="M21 120 Q-10 180 30 240">'+AT('rotate','-2;2;-2',4)+'</path><path d="M367 90 Q400 150 356 220">'+AT('rotate','2;-2;2',5)+'</path></g>';
+  d+='<polygon points="60,420 60,250 90,250 90,220 150,220 150,250 250,250 250,200 310,200 310,250 340,250 340,420" fill="#1a3a28" opacity=".75"/>';
+  d+='<ellipse cx="200" cy="448" rx="150" ry="26" fill="#3a2614"/><rect y="450" width="400" height="70" fill="#2a1a0e"/>';
+  d+='<g stroke="#ffd34a" stroke-width="5" fill="none" stroke-linecap="round" stroke-dasharray="10 10" opacity=".8"><path d="M20 505 Q120 470 200 495 T380 480">'+A('stroke-dashoffset','0;-40',2)+'</path></g><text x="352" y="512" font-size="28" font-weight="900" fill="#ff3b2f" font-family="Arial">X</text>';
+  d+='<g transform="translate(0 -45)">';d+='<circle cx="200" cy="370" r="90" fill="url(#gw)" opacity="0">'+A('opacity','0;0;.95;.5;0',3.6,'keyTimes="0;.2;.35;.8;1"')+'</circle>';
+  d+='<g transform="translate(200 400)"><rect x="-56" y="-2" width="112" height="50" rx="6" fill="#7a5524" stroke="#3a2614" stroke-width="3"/><rect x="-56" y="12" width="112" height="9" fill="#ffd34a"/><rect x="-9" y="8" width="18" height="22" rx="3" fill="#ffd34a" stroke="#3a2614" stroke-width="2"/>'+
+   '<g transform="translate(-56 -2)"><g>'+AT('rotate','0;0;-62;-62;0',3.6,'keyTimes="0;.15;.3;.8;.92"')+'<path d="M0 0 Q56 -52 112 0Z" fill="#8a6128" stroke="#3a2614" stroke-width="3"/><path d="M0 0 Q56 -52 112 0" fill="none" stroke="#ffd34a" stroke-width="7"/></g></g></g>';
+  const cs=[[170,-70,0],[200,-110,.18],[232,-60,.35],[188,-90,.5],[214,-100,.65]];
+  cs.forEach(([x,top,b])=>{d+='<g><circle cx="'+x+'" r="9" fill="#ffd34a" stroke="#b8860b" stroke-width="2" opacity="0"><animate attributeName="cy" values="395;'+(395+top)+';395" dur="3.6s" begin="'+b+'s" keyTimes="0;.5;1" calcMode="spline" keySplines=".3 .7 .4 1;.6 0 .8 .5" repeatCount="indefinite"/>'+A('opacity','0;1;1;0',3.6,'begin="'+b+'s" keyTimes="0;.05;.9;1"')+'</circle></g>'});
+  d+='<polygon points="200,330 208,350 228,352 212,364 217,384 200,374 183,384 188,364 172,352 192,350" fill="#5ff6ff" stroke="#fff" stroke-width="2" opacity="0" transform="translate(0 0)">'+A('opacity','0;0;1;1;0',3.6,'keyTimes="0;.28;.4;.85;1"')+'</polygon>';
+  const r=rng(14);for(let i=0;i<10;i++){const x=(110+r()*180)|0,y=(300+r()*110)|0;d+='<polygon points="0,-8 2,-2 8,0 2,2 0,8 -2,2 -8,0 -2,-2" fill="#fff4b0" transform="translate('+x+' '+y+')">'+A('opacity','0;1;0',(1.2+r()*1.6).toFixed(1),'begin="-'+(r()*2).toFixed(1)+'s"')+AT('scale','.4;1.2;.4',(1.2+r()*1.6).toFixed(1),'additive="sum"')+'</polygon>'}
+  return d+'</g>';
+ };
+ const SCENES={'Nexora Tank':'tank','Mech Warriors':'mech','Dragon Fury':'dragon','Galaxy Defender':'galaxy','Ninja Showdown':'ninja','Arena Blasters':'arena','Last Tank Standing':'lasttank','Treasure Hunters':'treasure'};
+ rows.forEach(r=>r.items.forEach(g=>{if(SCENES[g.name])g.scene=SCENES[g.name]}));
+ const calm=window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches;
+ const gscene=g=>{let s=svgWrap(GS[g.scene]());return calm?s.replace(/<animate(?:Transform)?\b[^>]*\/>/g,''):s};
+
+ const svgUrl=(g,kind)=>'data:image/svg+xml,'+encodeURIComponent(g.scene?gscene(g):scene(g,kind).replace(/<animate(?:Transform)?\b[^>]*\/>/g,''));
  const svgBg=(g,kind)=>'url("'+svgUrl(g,kind)+'")';
  const bg=(g,kind)=>g.image?`url("https://images.unsplash.com/${g.image}?auto=format&fit=crop&w=900&q=80")`:svgBg(g,kind);
  const tagText=g=>g.offline?'🕹️ OFFLINE':g.isNew?'★ NEW':g.type==='premium'?'✦ PREMIUM':g.players?'👥 '+g.players.toUpperCase():'● FREE';
@@ -467,7 +621,7 @@ body.light .panel{background:#fff!important}
    const step=()=>Math.max(240,row.clientWidth*.8);
    prev.onclick=()=>row.scrollBy({left:-step()});next.onclick=()=>row.scrollBy({left:step()});
    r.items.forEach(g=>{
-    const card=document.createElement(onPlay?'article':'a');card.className='game';
+    const card=document.createElement(onPlay?'article':'a');card.className='game'+(g.scene?' has-scene':'');
     if(!onPlay)card.dataset.file=g.file;
     const u=svgUrl(g,g.fx||r.fx);pre.add(u);card.style.setProperty('--game-bg','url("'+u+'")');card.draggable=false;
     const icon=document.createElement('div');icon.className='emoji';icon.textContent=g.emoji;
