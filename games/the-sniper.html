@@ -230,10 +230,10 @@ let nbuf,out,wet;
 function initAudio(){if(ac&&out){if(ac.state==='suspended')ac.resume();return}
  ac=ac||new(window.AudioContext||window.webkitAudioContext)();const n=ac.sampleRate*2.5|0;nbuf=ac.createBuffer(1,n,ac.sampleRate);const d=nbuf.getChannelData(0);for(let i=0;i<n;i++)d[i]=Math.random()*2-1;
  const ir=ac.createBuffer(2,n,ac.sampleRate);for(let c=0;c<2;c++){const a=ir.getChannelData(c);for(let i=0;i<n;i++)a[i]=(Math.random()*2-1)*Math.pow(1-i/n,3)}
- const cvb=ac.createConvolver();cvb.buffer=ir;const cp=ac.createDynamicsCompressor();cp.threshold.value=-8;cp.ratio.value=4;cp.knee.value=12;cp.attack.value=.003;cp.release.value=.3;cp.connect(ac.destination);out=ac.createGain();out.gain.value=.85;wet=ac.createGain();wet.gain.value=.5;out.connect(cp);wet.connect(cvb);cvb.connect(cp)}
-function N(t,d,type,f,v,w){const s=ac.createBufferSource();s.buffer=nbuf;const fl=ac.createBiquadFilter();fl.type=type;fl.frequency.value=f;const g=ac.createGain();g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);s.connect(fl);fl.connect(g);g.connect(out);const x=ac.createGain();x.gain.value=w;g.connect(x);x.connect(wet);s.start(t,Math.random());s.stop(t+d)}
-function T(t,f0,f1,d,v,w){const o=ac.createOscillator(),g=ac.createGain();o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f1,t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g);g.connect(out);const x=ac.createGain();x.gain.value=w;g.connect(x);x.connect(wet);o.start(t);o.stop(t+d)}
-function shotSound(){try{initAudio();const t=ac.currentTime;N(t,.06,'highpass',2500,1,.7);N(t,.4,'lowpass',900,1.1,.9);T(t,140,28,.7,1.2,.8);T(t,60,25,.9,.9,.6);[.75,.9,1.1,1.25].forEach((d,i)=>N(t+d,.05,'bandpass',i%2?2200:1500,.35,.1))}catch(e){}}
+ const cvb=ac.createConvolver();cvb.buffer=ir;const cp=ac.createDynamicsCompressor();cp.threshold.value=-24;cp.ratio.value=20;cp.knee.value=6;cp.attack.value=.001;cp.release.value=.25;const mst=ac.createGain();mst.gain.value=.6;cp.connect(mst);mst.connect(ac.destination);out=ac.createGain();out.gain.value=.5;wet=ac.createGain();wet.gain.value=.3;out.connect(cp);wet.connect(cvb);cvb.connect(cp)}
+function N(t,d,type,f,v,w){const s=ac.createBufferSource();s.buffer=nbuf;const fl=ac.createBiquadFilter();fl.type=type;fl.frequency.value=f;const g=ac.createGain();g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);s.connect(fl);fl.connect(g);g.connect(out);const x=ac.createGain();x.gain.value=w;g.connect(x);x.connect(wet);s.start(t,Math.random());s.stop(t+d+.05)}
+function T(t,f0,f1,d,v,w){const o=ac.createOscillator(),g=ac.createGain();o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f1,t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g);g.connect(out);const x=ac.createGain();x.gain.value=w;g.connect(x);x.connect(wet);o.start(t);o.stop(t+d+.05)}
+function shotSound(){try{initAudio();const t=ac.currentTime;N(t,.06,'highpass',2500,.5,.4);N(t,.4,'lowpass',900,.6,.5);T(t,140,28,.7,.6,.4);T(t,60,25,.9,.45,.3);[.75,.9,1.1,1.25].forEach((d,i)=>N(t+d,.05,'bandpass',i%2?2200:1500,.35,.1))}catch(e){}}
 function reloadSnd(){try{const t=ac.currentTime;[0,.35,.8,1.0].forEach((d,i)=>N(t+d,.06,'bandpass',i%2?1200:2600,.4,.1))}catch(e){}}
 function say(t,ms=900){$('msg').textContent=t;setTimeout(()=>{if($('msg').textContent===t)$('msg').textContent=''},ms)}
 function hud(){$('lv').textContent='Level '+level;$('tg').textContent='Targets '+kills+'/'+need;$('tm').textContent=Math.ceil(time)+'s';$('am').textContent=reloading?'...':ammo+'/5'}
@@ -462,7 +462,7 @@ function distant(){if(!ac||mute)return;const t=ac.currentTime,n=1+Math.random()*
 setInterval(()=>{if(Math.random()<.45)distant()},2500);
 setInterval(()=>{if(!ac||mute||playing||ac.state!=='running')return;const t=ac.currentTime,f=NT[mi++%8];T(t,f*2,f*2,1.2,.07,.7);if(mi%8==1)T(t,f/2,f/2,3,.1,.5)},650);
 addEventListener('pointerdown',()=>{try{initAudio();ambStart()}catch(e){}},{once:true});
-$('snd').onclick=e=>{e.stopPropagation();mute=!mute;if(out)out.gain.value=mute?0:.85;$('snd').textContent=mute?'🔇':'🔊'};
+$('snd').onclick=e=>{e.stopPropagation();mute=!mute;if(out)out.gain.value=mute?0:.5;$('snd').textContent=mute?'🔇':'🔊'};
 let mapW=0;const _dm=drawMap;drawMap=function(keep){const s=$('mscroll'),st=s.scrollTop;_dm();mapW=innerWidth;if(keep)s.scrollTop=st};
 addEventListener('resize',()=>{if(getComputedStyle($('mapv')).display!=='none'&&innerWidth!==mapW)drawMap(true)});
 function clearLOS(list){scene.updateMatrixWorld(true);const o=cam.position,rc=new THREE.Raycaster();
