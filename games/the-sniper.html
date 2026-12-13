@@ -884,11 +884,11 @@ const STAGES={
  drones:{t:20,name:'Drone Attack',brief:'Destroy all the drones before they drop their bombs!',fail:'The drones dropped their bombs.'},
  sniper:{t:9,name:'Enemy Sniper',brief:'Find the enemy sniper before he shoots you!',fail:'The enemy sniper shot you first.'}};
 const ORDER=['runner','heli','missile','bomber','hostage','car','drones','sniper'];
-const extraCount=l=>l<5?3:l<25?4:5;
+const extraCount=l=>l<10?1:l<50?2:3;
 const planFor=l=>Array.from({length:extraCount(l)},(_,i)=>ORDER[((l-1)*3+i)%ORDER.length]);
 
 let plan=[],step=0,M0='kill',S=null,targets=[],extras=[],token=0,grace=0;
-const magSize=()=>M=='stage'?Math.max(5,ws().mag):ws().mag; // extra missions give at least 5 bullets
+const magSize=()=>M=='stage'?Math.max(7,ws().mag):ws().mag; // extra missions give at least 7 bullets
 const lam=c=>new THREE.MeshLambertMaterial({color:c});
 function part(g,geo,color,x,y,z,name){const m=new THREE.Mesh(geo,lam(color));m.position.set(x,y,z);m.castShadow=true;if(name)m.userData.part=name;g.add(m);return m}
 function person(shirt,x,z){const g=new THREE.Group();part(g,B(.55,.8,.34),shirt,0,1.3,0);part(g,new THREE.SphereGeometry(.2,10,8),0xe0b48c,0,1.9,0,'head');part(g,B(.2,.9,.24),0x30343c,-.14,.45,0);part(g,B(.2,.9,.24),0x30343c,.14,.45,0);g.scale.setScalar(1.5);g.position.set(x,0,z);scene.add(g);return g}
@@ -933,7 +933,7 @@ function clearStage(){token++;extras.forEach(o=>{const i=world.indexOf(o);if(i>=
 function nextStage(){clearStage();stopAim();
  [...enemies,...trucks,...(vip?[vip]:[])].forEach(e=>{scene.remove(e);disp(e)});enemies=[];trucks=[];markers=[];vip=hvt=null;
  const id=plan[step-1],c=STAGES[id];M='stage';window.winning=false;window.ts=1;setZoom(false);
- time=c.t/(1+Math.min(level,700)/700*.6)+save.timeUp*2;maxTime=time;grace=2.5;
+ time=c.t*1.7/(1+Math.min(level,700)/700*.3)+save.timeUp*2;maxTime=time;grace=4;
  makeScene(id);reloadId++;reloading=false;$('rld').style.display='none';ammo=magSize();say('Mission '+(step+1)+': '+c.brief,3000);hud()}
 function stageWon(){window.winning=true;say('✔ MISSION COMPLETE',1200);const k=token;setTimeout(()=>{if(k===token&&playing)end(true)},1300)}
 function stageLost(why){window.winning=true;say('MISSION FAILED',900);const k=token;setTimeout(()=>{if(k===token&&playing)end(false,why)},900)}
