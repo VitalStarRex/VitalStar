@@ -460,13 +460,12 @@ function startLevel(l){
   for(const [r, c] of floating()) G.grid[r][c] = null;
   G.initial = G.grid.flat().filter(v => v != null && v !== STONE).length;
   const difficulty = (l - 1) / 999;
-  G.limit = Math.ceil(G.initial / (3.5 - difficulty * 1.05) + (bossLevel(l) ? 4 : 7 - difficulty * 3));
   G.misses = 0;
   G.cur = newBubble(); G.next = newBubble();
   G.reason = null;
   view = 'play';
   document.querySelectorAll('.screen').forEach(s => s.classList.remove('on'));
-  $('lvl').innerHTML = 'Level ' + l + (l % 50 === 0 ? ' 👑' : '') + '<small>' + G.th.e + ' ' + G.th.n + ' · ' + G.limit + ' shots</small>';
+  $('lvl').innerHTML = 'Level ' + l + (l % 50 === 0 ? ' 👑' : '') + '<small>' + G.th.e + ' ' + G.th.n + '</small>';
   resize(); updateHud();
   // whole field slowly slides down: if you do nothing it reaches the danger line in T seconds
   let last = G.grid.length - 1; while(last > 0 && !G.grid[last].some(v => v != null)) last--;
@@ -609,7 +608,6 @@ function checkEnd(){
   if(colored === 0){ G.over = true; G.endT = .7; G.result = 'win'; return; }
   let last = G.grid.length - 1; while(last >= 0 && !G.grid[last].some(v => v != null)) last--;
   if(last >= 0 && last + G.drop >= maxR + 1){ G.over = true; G.proj = null; G.endT = .6; G.result = 'lose'; G.reason = 'space'; return; }
-  if(G.shots >= G.limit && colored > 0){ G.over = true; G.proj = null; G.endT = .6; G.result = 'lose'; G.reason = 'shots'; }
 }
 function finishWin(){
   const par = Math.ceil(G.initial / 2.2);
@@ -663,7 +661,7 @@ $('bRb').onclick = () => arm('rainbow');
 function show(id){ document.querySelectorAll('.screen').forEach(s => s.classList.remove('on')); $(id).classList.add('on'); }
 function toast(t){ const e = $('toast'); e.textContent = t; e.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(() => e.style.display = 'none', 1800); }
 function updateHud(){
-  if(G && $('lvl')) $('lvl').innerHTML = 'Level ' + G.level + (bossLevel(G.level) ? ' 👑' : '') + '<small>' + G.th.e + ' ' + G.th.n + ' · ' + Math.max(0, G.limit - G.shots) + ' shots left</small>';
+  if(G && $('lvl')) $('lvl').innerHTML = 'Level ' + G.level + (bossLevel(G.level) ? ' 👑' : '') + '<small>' + G.th.e + ' ' + G.th.n + '</small>';
   $('coins').textContent = S.coins; $('coins2').textContent = S.coins; $('coins3').textContent = S.coins;
   $('bBomb').querySelector('small').textContent = 'x' + S.inv.bomb; $('bBomb').style.opacity = S.inv.bomb > 0 ? 1 : .45;
   $('bRb').querySelector('small').textContent = 'x' + S.inv.rainbow; $('bRb').style.opacity = S.inv.rainbow > 0 ? 1 : .45;
