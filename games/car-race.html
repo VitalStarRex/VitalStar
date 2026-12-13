@@ -346,6 +346,7 @@ const RAMP=25,RAMP_HEIGHT=90,RAMP_SLOW=.75,RESPAWN=2; // RESPAWN is in seconds
 const rampM=n=>((n%N)+N)%N%BUMP_EVERY-(150-RAMP);
 const isRamp=n=>{const m=rampM(n);return m>=0&&m<RAMP&&!isBridge(n)&&!isBridge(n-m+RAMP+1)};
 let down=0,why='',holdP=0;
+const RIVAL_WILD=.2,RIVAL_SPLASH=.15; // chance a rival speeds into a bump / falls off a bridge (.2 = 20%)
 const hill=n=>{const k=n/N;return Math.sin(k*PI*84)*1100+Math.sin(k*PI*206)*320+bumpH(n)+(isRamp(Math.floor(n))?rampM(n)/RAMP*RAMP_HEIGHT:0)}; // hills, dips, ramps and humps
 const isBridge=n=>{const m=((n%N)+N)%N%600;return m>=250&&m<340}; // a bridge every 600 road pieces
 const isBump=n=>{const m=((n%N)+N)%N%BUMP_EVERY;return m>=150&&m<162&&!isBridge(n)};
@@ -406,7 +407,7 @@ const SLOT=[-.6,-.3,0,.3,.6,-.45,.45],spot=k=>T+350+(k%2?0:850)+k*40;
 let pslot=0;
 function playerFin(){pslot=fin.length;fin.push({n:'You',c:'#e8452c',y:1,t:clock});place=fin.length;state='fin';key.L=key.R=key.B=0;boostT=magT=oilT=crashT=0;popT=0;parts.length=0;cam=T-FV;pos=Math.max(T,pos);applyCam();CAMH=1500;CZ=1000;$('B').classList.remove('on');kn.style.transform='';pid=null;fanfare();
 /* bring the other cars in quickly, keeping the order and times they were heading for */
-rivals.filter(r=>!r.fin).map(r=>{r.eta=clock+Math.max(0,T-r.p)/r.b;return r}).sort((a,b)=>a.eta-b.eta).forEach((r,k)=>{r.p=Math.max(Math.min(r.p,T-FV-900),T-FV-900-k*9000);r.v=11000;r.go=1;r.slow=0;r.stk=null})}
+rivals.forEach(r=>{r.down=0;r.dive=0;r.x=Math.max(-.85,Math.min(.85,r.x))});rivals.filter(r=>!r.fin).map(r=>{r.eta=clock+Math.max(0,T-r.p)/r.b;return r}).sort((a,b)=>a.eta-b.eta).forEach((r,k)=>{r.p=Math.max(Math.min(r.p,T-FV-900),T-FV-900-k*9000);r.v=11000;r.go=1;r.slow=0;r.stk=null})}
 function finish(){state='done';
 stand=fin.slice();place=1+stand.findIndex(q=>q.y);
 const r=Math.round([0,60,30,15,5,0,0,0][place]*(1+.2*(L-1)))+pkCoins;let bonus=0,ul=0;G.coins+=r;G.st.races++;dtAdd('races',1);if(place<=3)dtAdd('pod',1);if(place===1)dtAdd('win',1);dtMax('spd',raceTop);G.st.earned+=r;if(place===1)G.st.wins++;
@@ -446,8 +447,14 @@ if(r.fin){const k=Math.min(1,dt*1.8);r.p+=(spot(r.slot)-r.p)*k;r.x+=(SLOT[r.slot
 if(state==='fin'){r.p+=r.v*dt;continue}
 // AI waits for the countdown, then accelerates with its own car's stats.
 if(state!=='race')continue;
-if(r.down>0){r.down-=dt;r.v=0;continue}
-{const rs=Math.floor(r.p/SEG),id=Math.floor(rs/BUMP_EVERY);if(isBump(rs)&&r.hitB!==id){r.hitB=id;if((r.id*3+id+L)%7===0){r.down=RESPAWN;r.v=0;continue}}}
+if(r.down>0){r.down-=dt;r.v=0;if(r.down<=0)r.x=Math.max(-.6,Math.min(.6,r.x*.3));continue}
+{const rs=Math.floor(r.p/SEG),id=Math.floor(rs/BUMP_EVERY);
+// at each ramp a rival either slows down or (sometimes) speeds up
+if(isRamp(rs)){if(r.rampId!==id){r.rampId=id;r.wild=Math.random()<RIVAL_WILD}
+r.v=r.wild?Math.min(r.top,r.v+r.acc*dt):Math.max(r.top*SAFE,r.v-r.top*1.5*dt)-r.acc*dt}
+if(isBump(rs)&&r.hitB!==id){r.hitB=id;if(r.wild&&r.rampId===id){r.down=RESPAWN;r.why='CRASH!';r.v=0;continue}}
+// on each bridge a rival sometimes drifts off the edge
+if(isBridge(rs)){const b=Math.floor(rs/600);if(r.brId!==b){r.brId=b;r.dive=Math.random()<RIVAL_SPLASH?(r.x<0?-1:1):0}}else r.dive=0}
 r.slow=Math.max(0,r.slow-dt);let gp=r.p-pos;
 r.v=Math.min(r.top,r.v+r.acc*dt);
 if(r.slow>0)r.v*=.3;
@@ -455,7 +462,8 @@ const lr=(.5+.05*Math.min(L,10))*dt;
 if(state==='race'){const dp=pos-r.p;if(dp>0&&dp<1300&&Math.abs(px-r.x)<.32*CK){r.x+=(r.x>=px?1:-1)*(r.ty===0?1.1:.7)*dt;if(dp<450&&speed<r.v)r.v=Math.min(r.top,Math.max(r.v,speed,r.b*.4))}
 else if(r.ty===1&&gp>0&&gp<800&&Math.abs(px-r.x)>.1&&Math.abs(px-r.x)<.9)r.x+=(px>r.x?1:-1)*lr}
 for(const o of rivals){if(o===r||o.fin)continue;const d=o.p-r.p;if(d>0&&d<1300&&Math.abs(o.x-r.x)<.32*CK){r.x+=(r.x>=o.x?1:-1)*.7*dt;if(d<450&&o.v<r.v)r.v=Math.max(o.v,r.b*.6)}}
-r.x=Math.max(-.85,Math.min(.85,r.x));
+if(r.dive){r.x+=r.dive*1.4*dt;if(Math.abs(r.x)>1.05){r.x=r.dive*1.3;r.dive=0;r.down=RESPAWN;r.why='SPLASH!';r.v=0;continue}}
+else r.x=Math.max(-.85,Math.min(.85,r.x));
 r.v=Math.min(r.v,r.top);
 r.go=Math.min(1,r.go+dt*.5);r.v*=.15+.85*r.go;let np=r.p+(isBump(Math.floor(r.p/SEG))?Math.min(r.v,r.top*SAFE):r.v)*dt;
 for(const o of objs){if(!SOLID[o.t]||o.wall)continue;const d=o.z-r.p;if(d>3000)break;if(d<-100)continue;const w=halfW(o.t),off=r.x-o.x;if(Math.abs(off)>=w){if(r.stk===o)r.stk=null;continue}
@@ -580,7 +588,7 @@ if(st)for(const o of[-.6,-.2,.2,.6])quad(a.sx+a.w*o,a.sy,a.w*.018,b.sx+b.w*o,b.s
 if(FINZ(n)){if(n%5===0)for(const sg of[-1,1])stand_(a,sg,n)}else if(br){if(n%8===0)for(const sg of[-1,1]){x.fillStyle='#ffd23f';x.fillRect(a.sx+sg*a.w*1.1-a.w*.02,a.sy-a.w*.07,Math.max(1,a.w*.04),a.w*.07)}}else if(n%(S.gfx?6:12)===0)for(const sg of[-1,1])prop(a,sg,n);if(n===0)gantry(a)}
 const vis=[],add=(d,xx,f)=>{if(d>-Math.min(700,CZ-60)&&d<DRAW*SEG-SEG)vis.push({d,xx,f})};
 for(const o of objs)if(!o.hit)add(o.z-vp,o.x,(cx,cy,s)=>thing(cx,cy,s*W/2,o));
-for(const r of rivals)if(!(r.down>0))add(r.p-vp,r.x,(cx,cy,s)=>{const cw=s*470*W/2;car(cx,cy,cw,r.c,r.w);if(r.slow>0)emit(cx,cy-cw*.25,cw/150,r.slow>1.3)});
+for(const r of rivals)add(r.p-vp,r.x,(cx,cy,s)=>{const cw=s*470*W/2;if(r.down>0){x.fillStyle=r.why==='SPLASH!'?'rgba(170,225,255,.85)':'rgba(80,80,85,.75)';for(let q=-2;q<=2;q++){x.beginPath();x.arc(cx+q*cw*.22,cy-cw*.12-Math.abs(Math.sin(clock*8+q))*cw*.22,cw*.14,0,7);x.fill()}text(r.why,cx,cy-cw*.6,11,'center','#fff');return}car(cx,cy,cw,r.c,r.w);if(r.slow>0)emit(cx,cy-cw*.25,cw/150,r.slow>1.3)});
 if(fv)add(pos-vp,px,(cx,cy,s)=>{const cw=s*470*W/2;car(cx,cy,cw,pc.col,pc.w);text('YOU',cx,cy-cw*.62,11,'center','#ffd23f')});
 vis.sort((m,n)=>n.d-m.d);
 for(const{d,xx,f}of vis){const i=Math.max(0,Math.floor((d+frac)/SEG)),t=Math.max(0,((d+frac)%SEG)/SEG);
