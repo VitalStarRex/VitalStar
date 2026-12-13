@@ -346,7 +346,7 @@ const RAMP=25,RAMP_HEIGHT=90,RAMP_SLOW=.75,RESPAWN=2; // RESPAWN is in seconds
 const rampM=n=>((n%N)+N)%N%BUMP_EVERY-(150-RAMP);
 const isRamp=n=>{const m=rampM(n);return m>=0&&m<RAMP&&!isBridge(n)&&!isBridge(n-m+RAMP+1)};
 let down=0,why='',holdP=0;
-const RIVAL_WILD=.2,RIVAL_SPLASH=.15; // chance a rival speeds into a bump / falls off a bridge (.2 = 20%)
+const RIVAL_WILD=.04,RIVAL_SPLASH=.03; // chance a rival speeds into a bump / falls off a bridge (.2 = 20%)
 const hill=n=>{const k=n/N;return Math.sin(k*PI*84)*1100+Math.sin(k*PI*206)*320+bumpH(n)+(isRamp(Math.floor(n))?rampM(n)/RAMP*RAMP_HEIGHT:0)}; // hills, dips, ramps and humps
 const isBridge=n=>{const m=((n%N)+N)%N%600;return m>=250&&m<340}; // a bridge every 600 road pieces
 const isBump=n=>{const m=((n%N)+N)%N%BUMP_EVERY;return m>=150&&m<162&&!isBridge(n)};
