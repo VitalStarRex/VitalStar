@@ -300,6 +300,85 @@ body.light .lvl-panel,body.light .lvl-list li,body.light .lb-row{background:#f3f
 body.light .lvl-bar{background:#dbe3f7}
 body.light .lb-row strong{color:#0b5fd1}
 </style>
+<style id="restyle">
+/* ===== Style refresh: calmer type, cleaner cards, clearer hierarchy. No always-on motion. ===== */
+:root{--r:20px;--edge:#2c4f8f;--ink2:#c9dcf7;--glass:#0a1630;--accent:#21efff;--accent2:#8f5bff}
+body{font-family:"Segoe UI Variable Display","SF Pro Display",system-ui,-apple-system,Roboto,Arial,sans-serif;line-height:1.45;letter-spacing:.1px}
+main{max-width:1180px;padding:18px clamp(12px,3vw,28px) 56px}
+
+/* header */
+header{background:#030a1cf2!important;border-bottom:1px solid #1b3a6e!important;box-shadow:0 1px 0 #21efff22,0 10px 24px #0007!important;padding:10px clamp(12px,3vw,28px)!important}
+.logo{font-size:clamp(18px,2.6vw,26px)!important;letter-spacing:3px!important;font-weight:900!important;text-shadow:0 0 14px #21efff88!important}
+.logo .star{font-size:1em!important;color:var(--accent2)}
+.btn{border-radius:999px!important;border:1px solid #2f6fb8!important;background:#0b1c3a!important;box-shadow:none!important;font-weight:700;font-size:14px;padding:9px 16px!important}
+@media(hover:hover){.btn{transition:background .15s,border-color .15s!important}.btn:hover{background:#12305f!important;border-color:var(--accent)!important}}
+.btn:focus-visible,.tab:focus-visible,.cta:focus-visible,input:focus-visible,.play:focus-visible{outline:3px solid #ffe34b;outline-offset:2px}
+
+/* hero */
+.hero.movie{height:clamp(260px,34vw,360px)!important;border:1px solid #3a4fb0!important;border-radius:26px!important;box-shadow:0 18px 40px #000a,0 0 0 1px #ffffff12 inset!important}
+.hero.movie h1{font-size:clamp(34px,6vw,64px)!important;letter-spacing:4px!important;font-style:normal!important;font-weight:900!important;
+ text-shadow:0 2px 0 #1b5fa8,0 4px 0 #0b2755,0 12px 24px #000,0 0 24px #21efff77!important}
+.hero.movie .hero-sub{font-style:normal!important;letter-spacing:10px;font-size:clamp(15px,2.2vw,22px)!important;color:#ff7be8!important;text-shadow:0 0 14px #d500ff!important}
+.hero.movie p{font-weight:600!important;color:var(--ink2)!important;text-shadow:none!important;font-size:15px!important}
+.movie .badge{background:#0a1226cc!important;border:1px solid #ffffff2e!important;color:#fff!important;font-weight:700!important;backdrop-filter:none}
+.cta{border-radius:999px!important;padding:12px 28px!important;font-size:15px;letter-spacing:.4px;background:linear-gradient(#ffe34b,#ff9f2e)!important;box-shadow:0 5px 0 #a8500a,0 10px 18px #0008!important}
+.cta:active{transform:translateY(4px)!important;box-shadow:0 1px 0 #a8500a!important}
+
+/* profile panel */
+.panel{border-radius:var(--r)!important;border:1px solid var(--edge)!important;background:linear-gradient(160deg,#0c1d3c,#060d20)!important;box-shadow:0 12px 28px #0008!important;transform:none!important;margin:16px 0!important}
+.panel h2{font-size:clamp(16px,2vw,19px)!important;text-shadow:none!important;margin:0!important}
+.stat{border-radius:14px!important;background:#091a33!important;border:1px solid #1f4272!important;box-shadow:none!important;transform:none!important}
+.stat strong{font-size:clamp(20px,3vw,26px)!important;text-shadow:none!important}
+.stat span{font-size:12px!important;color:var(--muted)!important}
+.lvl-panel,.lb-row,.lvl-list li{border-radius:12px!important}
+.online-dot{margin-right:8px!important}
+
+/* search + tabs */
+.search{margin:6px 0 12px!important}
+.search input{height:48px;border-radius:999px!important;border:1px solid #2b5190!important;background:#060f24!important;padding:0 22px!important;font-size:16px}
+.search input::placeholder{color:#7f9bc7}
+.search input:focus{border-color:var(--accent)!important;box-shadow:0 0 0 3px #21efff2e!important}
+.tabs{gap:6px!important;padding:5px;border-radius:999px;background:#07122a;border:1px solid #1f4272;margin:8px 0 14px!important}
+.tab{border:0!important;border-radius:999px!important;background:transparent!important;box-shadow:none!important;color:var(--ink2)!important;font-weight:800;font-size:clamp(14px,3.5vw,16px)!important;padding:12px 8px!important}
+.tab.on{background:linear-gradient(135deg,#21efff,#8f5bff)!important;color:#03101f!important;box-shadow:0 4px 14px #21efff40!important}
+
+/* section headings */
+.row-head{margin:18px 0 8px!important}
+.row-head h2{display:flex;align-items:baseline;gap:10px;border-left:0!important;padding-left:0!important;font-size:clamp(19px,2.6vw,24px)!important;color:#fff!important;text-shadow:none!important;font-weight:800}
+.row-head h2:before{content:"";width:5px;height:1em;align-self:center;border-radius:4px;background:linear-gradient(var(--accent),var(--accent2))}
+.row-head h2 small{font-size:12px!important;font-weight:700!important;color:var(--ink2)!important;background:#12284d;border:1px solid #27508a;padding:3px 10px;border-radius:999px;margin-left:0!important}
+
+/* game cards */
+.games{gap:14px!important;padding:6px 0 10px!important}
+.game{border:1px solid #2f5ea8!important;border-radius:22px!important;background:#0a1632!important;padding:12px!important;
+ box-shadow:0 10px 22px #0009,inset 0 1px 0 #ffffff26!important;min-height:clamp(230px,44vw,340px)!important}
+.game:nth-child(4n+2),.game:nth-child(4n+3){border-color:#6a4bc2!important;background:#150e33!important;box-shadow:0 10px 22px #0009,inset 0 1px 0 #ffffff26!important}
+.game:before{inset:6px!important;border-radius:16px!important;border:0!important;box-shadow:none!important}
+.game:after{inset:6px!important;border-radius:16px!important;background:linear-gradient(180deg,#02081800 30%,#020817f2 100%)!important}
+.game .emoji{font-size:clamp(46px,9vw,72px)!important;filter:drop-shadow(0 8px 10px #000b)!important;margin:6px auto auto!important}
+.game h3{color:#fff!important;font-size:clamp(14px,3.6vw,18px)!important;font-weight:800!important;text-transform:none!important;letter-spacing:.2px!important;margin:10px 0 6px!important;text-shadow:0 2px 6px #000!important}
+.tag{background:#04122acc!important;border:1px solid #ffffff2e!important;color:#e7f4ff!important;font-weight:700;letter-spacing:.8px!important;box-shadow:none!important}
+.game .play{border-radius:14px!important;font-weight:800!important;font-size:13px!important;letter-spacing:.6px;padding:10px!important;background:linear-gradient(#2fd0ff,#2b6bff)!important;box-shadow:inset 0 1px 0 #ffffff80,0 4px 0 #0b2f8a!important}
+.game:nth-child(4n+2) .play,.game:nth-child(4n+3) .play{background:linear-gradient(#b27bff,#6a3bd8)!important;box-shadow:inset 0 1px 0 #ffffff80,0 4px 0 #3a1a8a!important}
+.game .play:active{transform:translateY(3px)!important;box-shadow:inset 0 1px 0 #ffffff55,0 1px 0 #0b2f8a!important}
+@media(hover:hover){.game{transition:border-color .15s,transform .15s!important}.game:hover{border-color:#fff!important;transform:translateY(-3px)!important}}
+@media(min-width:760px){.games{grid-template-columns:repeat(3,minmax(0,1fr))!important}}
+@media(min-width:1050px){.games{grid-template-columns:repeat(4,minmax(0,1fr))!important}}
+
+/* dialog + loader */
+dialog{border-radius:24px!important;background:#0b1530!important;border:1px solid #6a4bc2!important;box-shadow:0 24px 60px #000d!important}
+dialog h2{font-size:22px;text-shadow:none!important}
+.loader{background:#030817f5!important}
+
+/* light mode keeps good contrast */
+body.light .row-head h2,body.light .game h3{color:#fff!important}
+body.light .row-head h2{color:#14275c!important}
+body.light .row-head h2 small{background:#e3ecff;color:#14275c;border-color:#bccdf0}
+body.light .tabs{background:#e6eeff;border-color:#c5d4f2}
+body.light .tab{color:#14275c!important}
+body.light .search input{background:#fff!important;color:#17213a}
+body.light .panel{background:#fff!important}
+</style>
 </head>
 <body data-tab="cls">
 <div class="loader" id="loader" role="status"><div class="ring"></div><span id="loaderText">Loading games…</span></div>
@@ -308,7 +387,7 @@ body.light .lb-row strong{color:#0b5fd1}
 <section class="hero movie"><canvas id="movie" aria-hidden="true"></canvas><span class="badge">🎬 <span id="sceneName">VitalStar</span></span><div class="title"><h1>VITALSTAR</h1><div class="hero-sub">GAMES</div><p>Connect, compete and shine!</p><a class="cta" href="#gamesRows">▶ Explore Games</a></div></section>
 <section class="panel"><div class="profile-line"><h2>👤 VitalStar Classics Profile</h2><span class="muted"><span class="online-dot"></span><span id="playerName">Player</span><span id="playerLevel" class="muted" style="margin-left:8px;font-weight:800" hidden></span></span><button class="btn prof-toggle" id="profToggle" type="button" aria-expanded="false" aria-controls="profBody"><span id="profToggleText">Expand</span><span id="profArrow">\u25BE</span></button></div><div id="profBody" class="prof-body" hidden><div class="stats"><div class="stat"><strong id="gamesPlayed">0</strong><span>Games played</span></div><div class="stat"><strong id="wins">0</strong><span>Wins recorded</span></div><div class="stat"><strong id="coins">0</strong><span>Virtual coins</span></div><div class="stat"><strong id="bestScore">0</strong><span>Best score</span></div></div><div class="stats stats-online"><div class="stat"><strong id="onlineWins">0</strong><span>Online wins</span></div><div class="stat"><strong id="onlineKills">0</strong><span>Online kills</span></div></div><button class="btn pbtn" id="levelToggle" type="button" aria-expanded="false" aria-controls="levelPanel"><span>⭐ Level &amp; qualifications</span><span id="levelArrow">▾</span></button><div id="levelPanel" class="lvl-panel" hidden></div><div class="lb"><h3 class="lb-title">🏅 Top 5 Online – All Games</h3><div class="lb-cols"><div><h4>Highest wins</h4><ol id="lbWins" class="lb-list"></ol></div><div><h4>Most kills</h4><ol id="lbKills" class="lb-list"></ol></div></div><p id="myRank" class="my-rank" hidden></p><p id="lbNote" class="muted lb-note">Log in to see the leaderboard.</p></div></div><div class="profile-line" style="margin-top:12px"><div id="gameAuthControls" class="actions"></div></div><p id="firebaseNotice" class="muted" role="status">Log in to your VitalStar Games account before playing or saving game activity.</p></section>
 <div class="search"><input id="search" type="search" placeholder="🔍 Search games..." aria-label="Search games"></div>
-<div class="tabs" role="tablist" aria-label="Game categories"><button type="button" class="tab on" role="tab" aria-selected="true" data-cat="cls">🏆 Classics</button><button type="button" class="tab" role="tab" aria-selected="false" data-cat="off">🕹️ Arcade</button></div>
+<div class="tabs" role="tablist" aria-label="Game categories"><button type="button" class="tab on" role="tab" aria-selected="true" data-cat="cls">🏆 Classics</button><button type="button" class="tab" role="tab" aria-selected="false" data-cat="off">🕹️ Offline Games</button></div>
 <section class="games-section" id="gamesRows" aria-label="VitalStar games"></section><p class="muted" id="empty" hidden>No games found.</p>
 <dialog id="loginPop" aria-labelledby="popTitle"><div class="lock">🔒</div><h2 id="popTitle">Login to play</h2><p class="muted">Log in with your VitalStar account to play <b id="popGame">this game</b>.</p><a class="cta" href="https://vitalstar.web.app/gamesreg.html">Login</a><button class="btn" id="popClose" type="button">Not now</button></dialog>
 <audio id="backgroundMusic" src="./games-bg.mp3" loop preload="none"></audio>
@@ -328,9 +407,7 @@ body.light .lb-row strong{color:#0b5fd1}
    {name:'Arena Blasters',emoji:'🔫',file:'arena-blasters.html',image:null,hue:8,players:'2-6 Players',type:'premium'},
    {name:'Last Tank Standing',emoji:'🛡️',file:'last-tank-standing.html',image:null,hue:95,players:'2-6 Players',type:'premium'},
    {name:'Treasure Hunters',emoji:'💰',file:'treasure-hunters.html',image:null,hue:42,players:'2-6 Players',type:'premium'}]},
-  {title:'Double Classics',fx:'duel',items:[
-   P(C('Pong','🏓','pong.html','photo-1542751371-adc38448a05e','free')),P(C('Rock Paper Scissors','✊','rock-paper-scissors.html','photo-1511512578047-dfb367046420','free')),P(C('Tic-Tac-Toe','❎','tic-tac-toe.html','photo-1611996575749-79a3a250f948','free')),P(C('Neon Air Hockey','🏒','neon-air-hockey.html','photo-1519861531473-9200262188bf','free'))]}
-  ,{title:'Arcade Games',cat:'off',fx:'blocks',items:[['The Sniper','🎯',0],['Bubble Bash','🫧',195],['Car Race','🏎️',210],['Penalty Kick','⚽',120],['Dino Egg','🥚',95],['Neon Drift','🏁',300],['Space Salvage','🚀',230],['Zombie Survival','🧟',110],['Rhythm Tap','🎵',320],['Gravity Runner','🌀',180],['Pinball','🎱',270],['Fruit Slice','🍉',350],['Mini Golf','⛳',140],['Shadow Ninja','🥷',255],['Dodgeon','🗡️',20]].map(([n,e,h])=>({...N(n,e,h,'1 Player'),offline:true}))}
+  {title:'Offline Games',cat:'off',fx:'blocks',items:[['The Sniper','🎯',0],['Bubble Bash','🫧',195],['Car Race','🏎️',210],['Penalty Kick','⚽',120],['Dino Egg','🥚',95],['Neon Drift','🏁',300],['Space Salvage','🚀',230],['Rhythm Tap','🎵',320],['Gravity Runner','🌀',180],['Mini Golf','⛳',140],['Shadow Ninja','🥷',255],['Dodgeon','🗡️',20]].map(([n,e,h])=>({...N(n,e,h,'1 Player'),offline:true}))}
  ];
  /* coded, animated SVG scenes: every game gets its own unique picture (seeded by its name) */
  const rng=a=>()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
@@ -372,7 +449,7 @@ body.light .lb-row strong{color:#0b5fd1}
  const svgUrl=(g,kind)=>'data:image/svg+xml,'+encodeURIComponent(scene(g,kind).replace(/<animate(?:Transform)?\b[^>]*\/>/g,''));
  const svgBg=(g,kind)=>'url("'+svgUrl(g,kind)+'")';
  const bg=(g,kind)=>g.image?`url("https://images.unsplash.com/${g.image}?auto=format&fit=crop&w=900&q=80")`:svgBg(g,kind);
- const tagText=g=>g.offline?'🕹️ ARCADE':g.isNew?'★ NEW':g.type==='premium'?'✦ PREMIUM':g.players?'👥 '+g.players.toUpperCase():'● FREE';
+ const tagText=g=>g.offline?'🕹️ OFFLINE':g.isNew?'★ NEW':g.type==='premium'?'✦ PREMIUM':g.players?'👥 '+g.players.toUpperCase():'● FREE';
  const watch=(card,image,fb)=>{card.classList.add('game-loading');const loader=document.createElement('span');loader.className='card-loader';const sp=document.createElement('span');sp.className='spinner';const lb=document.createElement('span');lb.textContent='LOADING ART';loader.append(sp,lb);card.appendChild(loader);const probe=new Image();probe.onload=()=>{card.classList.remove('game-loading');card.classList.add('image-ready')};probe.onerror=()=>{card.classList.remove('game-loading');card.classList.add('image-failed');loader.remove();if(fb)card.style.setProperty('--game-bg',fb)};probe.src='https://images.unsplash.com/'+image+'?auto=format&fit=crop&w=900&q=80'};
  /* render(root,onPlay): onPlay given -> cards are articles with a Play button; otherwise plain links */
  function render(root,onPlay){
@@ -585,6 +662,7 @@ body.light .lb-row strong{color:#0b5fd1}
 <script>
 (()=>{
 const auth = firebase.auth(), db = firebase.firestore(), FV = firebase.firestore.FieldValue;
+auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(()=>{});
 // resolves once Firebase knows whether someone is signed in
 const authReady = new Promise(r=>{const off=auth.onAuthStateChanged(()=>{off();r()})});
 
@@ -662,13 +740,14 @@ async function launchGame(game){
  if(saving)return;saving=true;
  try{
   await authReady;
-  const user=auth.currentUser;
-  if(!user||user.isAnonymous){$('popGame').textContent=game.name;$('loginPop').showModal();return}
-  stats.played+=1;
+  const user=auth.currentUser,ok=user&&!user.isAnonymous;
+  if(!game.offline&&!ok){$('popGame').textContent=game.name;$('loginPop').showModal();return}
   $('loaderText').textContent='Opening '+game.name+'…';$('loader').classList.remove('off');
-  // A failed or slow save must not stop the player
-  const save=db.doc('users/'+user.uid+'/gameStats/summary').set({played:FV.increment(1),playerName,updatedAt:FV.serverTimestamp()},{merge:true}).catch(console.warn);
-  await Promise.race([save,new Promise(r=>setTimeout(r,1500))]);
+  if(ok&&!game.offline){
+   stats.played+=1;
+   const save=db.doc('users/'+user.uid+'/gameStats/summary').set({played:FV.increment(1),playerName,updatedAt:FV.serverTimestamp()},{merge:true}).catch(console.warn);
+   await Promise.race([save,new Promise(r=>setTimeout(r,1500))]);
+  }
   location.href=new URL(game.file,location.href).href;
  }finally{saving=false}
 }
@@ -754,7 +833,7 @@ const light=matchMedia('(prefers-color-scheme: light)'),applyTheme=()=>{
  document.querySelector('meta[name="theme-color"]').content=light.matches?'#ffffff':'#070b18';
 };
 applyTheme();light.addEventListener('change',applyTheme);
-const music=$('backgroundMusic'),musicToggle=$('musicToggle');let musicOn=true;music.volume=.25;
+const music=$('backgroundMusic'),musicToggle=$('musicToggle');let musicOn=true;music.volume=.25;music.loop=true;music.addEventListener('ended',()=>{music.currentTime=0;music.play().catch(()=>{})});['pointerdown','touchend','keydown'].forEach(ev=>addEventListener(ev,()=>{if(musicOn&&music.paused)music.play().catch(()=>{})},{passive:true}));
 musicToggle.addEventListener('click',async()=>{if(musicOn){music.pause();musicOn=false;musicToggle.textContent='♫ Music: Off'}else{try{await music.play();musicOn=true;musicToggle.textContent='♫ Music: On'}catch{musicToggle.textContent='Tap to play music'}}});
 document.addEventListener('pointerdown',()=>{if(musicOn&&music.paused)music.play().catch(()=>{})},{once:true});
 setAuthUI(null);updateProfile();
