@@ -249,11 +249,12 @@ $('go').onclick=start;
 function syncLv(){const s=$('lvs');s.max=unlocked;s.value=level;$('lvl').textContent='Level '+level+' / 700  (unlocked: '+unlocked+')'}
 $('lvs').oninput=e=>{level=+e.target.value;syncLv()};syncLv();
 
-function setZoom(z){zoomed=z;rifle.visible=!z;cam.fov=z?ws().zoom:60;cam.updateProjectionMatrix();$('scope').style.display=z?'block':'none';$('dot').style.display=z?'none':'block'}
+function setZoom(z){zoomed=z;rifle.visible=!z;fovGoal=z?ws().zoom:60;$('scope').style.display=z?'block':'none';$('dot').style.display=z?'none':'block'}
 const ray=new THREE.Raycaster();
+const flash=document.createElement('div');flash.style.cssText='position:fixed;inset:0;background:#fff3c4;opacity:0;pointer-events:none';cv.after(flash);
 function fire(){
  if(!playing||reloading||ammo<=0||window.winning)return;
- ammo--;kick=.025;shotSound();cv.animate([{filter:'brightness(1.7)'},{filter:'none'}],{duration:130});
+ ammo--;kick=.025;shotSound();flash.animate([{opacity:.3},{opacity:0}],{duration:130});
  ray.setFromCamera(new THREE.Vector2(window.WX||0,0),cam);
  const objs=[ground,...world,...enemies];
  const hit=ray.intersectObjects(objs,true)[0];
@@ -288,18 +289,33 @@ addEventListener('pointermove',e=>{
 const endAim=e=>{if(e.pointerId===aimId){last=null;aimId=null}};addEventListener('pointerup',endAim);addEventListener('pointercancel',endAim);
 addEventListener('keydown',e=>{if(e.repeat)return;if(e.code==='Space'){e.preventDefault();fire()}if(e.key.toLowerCase()==='z')setZoom(!zoomed)});
 
+/* ===== SMOOTHNESS SETTINGS ===== */
+const AIM_SMOOTH=28,ZOOM_SMOOTH=18; // higher = snappier, lower = softer
+let fovGoal=60,viewYaw=null,viewPitch=0,hudT=0,frameN=0,frameSum=0,frameCount=0;
+const MAX_RATIO=Math.min(devicePixelRatio,1.5);let ratio=MAX_RATIO;
+renderer.shadowMap.autoUpdate=false; // shadows are refreshed every 2nd frame in loop()
+// if the phone struggles, lower the sharpness a little; raise it again when it copes
+function autoQuality(ms){if(ms>100)return;frameSum+=ms;if(++frameCount<90)return;
+ const avg=frameSum/frameCount;frameSum=frameCount=0;
+ const next=avg>22?Math.max(Math.min(.85,MAX_RATIO),ratio-.15):avg<17.5?Math.min(MAX_RATIO,ratio+.1):ratio;
+ if(next!==ratio){ratio=next;renderer.setPixelRatio(ratio);resize()}}
 let prev=performance.now();
 function loop(t){
- const dt=Math.min((t-prev)/1000,.05)*(window.paused?0:(window.ts||1));prev=t;
+ const ms=t-prev,real=Math.max(0,Math.min(ms/1000,.05)),dt=real*(window.paused?0:(window.ts||1));prev=t;autoQuality(ms);
  if(playing){
   if(!window.winning){time-=dt;if(time<=0){time=0;end(false)}}
   enemies.forEach(e=>moveEnemy(e,dt,t));
-  kick*=.9;if(window.missionTick)missionTick(dt,t);hud();
+  kick*=Math.pow(.9,real*60);if(window.missionTick)missionTick(dt,t);hudT+=real;if(hudT>=.1){hudT=0;hud()}
  }
  for(const c of corpses)c.userData.dead+=dt,c.rotation.x=-Math.min(c.userData.dead*3,1)*1.5;
  corpses=corpses.filter(c=>c.userData.dead<5||(scene.remove(c),disp(c),false));
  fx=fx.filter(f=>{f.l-=dt;const k=Math.max(f.l/f.life,0);f.m.material.opacity=k*.8;if(f.grow)f.m.scale.setScalar(1+f.grow*(1-k));if(f.l<=0){scene.remove(f.m);disp(f.m);return false}return true});
- const sy=(zoomed?.0012:.0003)*(window.ws?ws().stab:1);cam.rotation.set(pitch+kick+Math.sin(t*.0013)*sy,yaw+Math.cos(t*.0009)*sy,0,'YXZ');
+ // glide the view and zoom toward where you are aiming
+ if(viewYaw===null||!playing){viewYaw=yaw;viewPitch=pitch}
+ const ease=1-Math.exp(-AIM_SMOOTH*real);viewYaw+=(yaw-viewYaw)*ease;viewPitch+=(pitch-viewPitch)*ease;
+ if(Math.abs(cam.fov-fovGoal)>.01){cam.fov+=(fovGoal-cam.fov)*(1-Math.exp(-ZOOM_SMOOTH*real));cam.updateProjectionMatrix()}
+ const sy=(zoomed?.0012:.0003)*(window.ws?ws().stab:1);cam.rotation.set(viewPitch+kick+Math.sin(t*.0013)*sy,viewYaw+Math.cos(t*.0009)*sy,0,'YXZ');
+ if((frameN++&1)===0)renderer.shadowMap.needsUpdate=true;
  renderer.render(scene,cam);requestAnimationFrame(loop);
 }
 build();requestAnimationFrame(loop);
@@ -365,7 +381,7 @@ function boom(o){const f=new THREE.Mesh(new THREE.SphereGeometry(2,10,8),new THR
  scene.remove(o);disp(o);trucks=trucks.filter(t=>t!==o);kills++;score+=300;say('Truck destroyed!');if(kills>=need)winSoon()}
 function fire(){
  if(!playing||reloading||ammo<=0||window.winning)return;
- ammo--;kick=.025;shotSound();cv.animate([{filter:'brightness(1.7)'},{filter:'none'}],{duration:130});
+ ammo--;kick=.025;shotSound();flash.animate([{opacity:.3},{opacity:0}],{duration:130});
  ray.setFromCamera(new THREE.Vector2(window.WX||0,0),cam);
  const hit=ray.intersectObjects([ground,...world,...enemies,...trucks,...(vip?[vip]:[])],true)[0];
  const pt=hit?hit.point:ray.ray.at(300,new THREE.Vector3()),mz=new THREE.Vector3(.2,-.18,-.9).applyMatrix4(cam.matrixWorld);
@@ -507,7 +523,7 @@ function boomV(o){const u=o.userData,p=o.position.clone();u.dead=true;u.smoke=u.
  if(u.truck){trucks=trucks.filter(t=>t!==o);props.push(o);kills++;score+=300;say('Truck destroyed!');if(kills>=need)winSoon()}else{score+=100;say('Vehicle destroyed!')}}
 function fire(){
  if(!playing||reloading||ammo<=0||window.winning||window.paused)return;
- ammo--;kick=.025;shotSound();cv.animate([{filter:'brightness(1.7)'},{filter:'none'}],{duration:130});
+ ammo--;kick=.025;shotSound();flash.animate([{opacity:.3},{opacity:0}],{duration:130});
  ray.setFromCamera(new THREE.Vector2(window.WX||0,0),cam);
  const hit=ray.intersectObjects([ground,...world,...enemies,...trucks,...(vip?[vip]:[])],true)[0];
  const pt=hit?hit.point:ray.ray.at(300,new THREE.Vector3()),mz=new THREE.Vector3(.2,-.18,-.9).applyMatrix4(cam.matrixWorld);
@@ -652,7 +668,7 @@ const _bv=build;build=function(){_bv();
 
 // muzzle flash light (fires whenever a round is spent)
 const mf=new THREE.PointLight(0xffd9a0,0,25);mf.position.set(.2,-.18,-.9);cam.add(mf);let lastAm=0;
-const _mt3=missionTick;missionTick=function(dt,t){_mt3(dt,t);if(ammo<lastAm)mf.intensity=4;lastAm=ammo;mf.intensity*=.7};
+const _mt3=missionTick;missionTick=function(dt,t){_mt3(dt,t);if(ammo<lastAm)mf.intensity=4;lastAm=ammo;mf.intensity*=Math.pow(.7,dt*60)};
 
 // mil-dot scope
 const ss=document.createElement('style');ss.textContent='#scope::before{left:calc(50% - 32vmin);top:calc(50% - 32vmin);width:64vmin;height:64vmin;background:linear-gradient(#000b,#000b) center/1px 100% no-repeat,linear-gradient(#000b,#000b) center/100% 1px no-repeat,radial-gradient(circle,#000d 1.6px,transparent 2.4px) center/6.4vmin 6.4vmin repeat-y,radial-gradient(circle,#000d 1.6px,transparent 2.4px) center/6.4vmin 6.4vmin repeat-x}#scope::after{left:0;top:0;width:auto;height:auto;inset:0;background:radial-gradient(circle at 42% 38%,#fff2 0,transparent 9vmin)}';document.head.append(ss);
@@ -712,7 +728,7 @@ const _mt5=missionTick;missionTick=function(dt,t){_mt5(dt,t);const rd=Math.min((
  window.WX=foc>0?0:(window.WX||0)*(save.mk.windc?.5:1);
  if(thT>0){thT-=rd;enemies.concat(trucks).forEach(e=>{if(!e.userData.th){const m=new THREE.Mesh(new THREE.OctahedronGeometry(.4),new THREE.MeshBasicMaterial({color:0xff3030,depthTest:false,transparent:true}));m.position.y=3;m.renderOrder=999;m.raycast=()=>{};e.add(m);e.userData.th=m}});if(thT<=0)clearTh()}
  if(M!='escort'&&M!='convoy'&&!window.winning)enemyFire(dt);
- $('php').textContent='❤ '+Math.max(0,Math.round(hp))+(armorMax||armor>0?'   🛡 '+Math.round(armor):'')};
+ const hpText='❤ '+Math.max(0,Math.round(hp))+(armorMax||armor>0?'   🛡 '+Math.round(armor):'');if($('php').textContent!==hpText)$('php').textContent=hpText};
 
 // quick-slot consumables
 const Q=['freeze','slow','med','thermal','air','smoke','plate','tonic'],QI={freeze:'🧊',slow:'🐢',med:'💊',thermal:'👁️',air:'✈️',smoke:'🌫️',plate:'🧩',tonic:'🧪'};
@@ -935,7 +951,7 @@ function hitTarget(tg,head,pt){
 const _fireS=fire;fire=function(){
  if(M!='stage')return _fireS();
  if(!playing||reloading||ammo<=0||window.winning||window.paused)return;
- ammo--;kick=.025;shotSound();cv.animate([{filter:'brightness(1.7)'},{filter:'none'}],{duration:130});
+ ammo--;kick=.025;shotSound();flash.animate([{opacity:.3},{opacity:0}],{duration:130});
  scene.updateMatrixWorld(true);ray.setFromCamera(new THREE.Vector2(window.WX||0,0),cam);
  const hit=ray.intersectObjects([ground,...world,...targets.map(t=>t.o)],true)[0];
  const pt=hit?hit.point:ray.ray.at(300,new THREE.Vector3()),mz=new THREE.Vector3(.2,-.18,-.9).applyMatrix4(cam.matrixWorld);
