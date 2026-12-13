@@ -223,7 +223,10 @@ const TT=['coin','coin','silver','coin','gem','silver','coin','cursed','coin','r
 const SPD=10.5,TR=1.5;
 const WT=[0,25,55,100,150,210,280,360,450,550,660,780,910,1050,1200,1360,1530,1710,1900,2100];
 const ICONS=['🔰','🥉','🥈','🥇','🛡️','⚔️','🎖️','🏅','🥷','🦅','🦂','🐍','🦁','🐺','🔥','⚡','💎','👑','☄️','🌟'];
-const lvl=()=>{let l=1;for(let i=1;i<WT.length;i++)if(STATS.ow>=WT[i])l=i+1;return l};
+/* rank = online wins across ALL VitalStar games (same total the hub uses), so the game and the hub always show the same level */
+let othersOW=+ls.get('nxTH2Others',0)||0,lbOW=+ls.get('nxTH2LbOW',0)||0;
+const owTotal=()=>Math.max(othersOW+STATS.ow,lbOW);
+const lvl=()=>{let l=1;const w=owTotal();for(let i=1;i<WT.length;i++)if(w>=WT[i])l=i+1;return l};
 let profPick='';
 const myIc=()=>{const i=ICONS.indexOf(profPick);return i>=0&&i<lvl()?profPick:ICONS[Math.min(lvl(),ICONS.length)-1]};
 const myCol=()=>(COLS.find(c=>c[0]===SHOP.col)||COLS[0])[2];
@@ -261,9 +264,13 @@ function loadShop(uid){if(!fsdb)return;if(shopOff){shopOff();shopOff=null}shopLo
 shopOff=shopRef.onSnapshot(sn=>{const v=sn.exists?sn.data():null;if(v){Object.assign(SHOP.up,v.up||{});SHOP.own=Object.assign({straw:1,tan:1},v.own||{});if(v.hat)SHOP.hat=v.hat;if(v.col)SHOP.col=v.col;const s=v.stats||{};for(const k in STATS)if(typeof s[k]==='number'&&s[k]>STATS[k])STATS[k]=Math.floor(s[k]);if(typeof v.xp==='number'&&v.xp>xp){xp=v.xp;ls.set('nxTH2XP',xp)}if(typeof v.iconPick==='string')profPick=v.iconPick;saveStats()}shopLoaded=true;applyPend();updShop();updName();if(phase==='home')refreshPreview()},e=>toast('Could not load your shop: '+e.message))}
 function loadProfile(uid){if(!fsdb)return;if(profOff){profOff();profOff=null}profLoaded=false;baseP=null;profRef=fsdb.collection('wallets').doc(uid).collection('game').doc('profile');
 profOff=profRef.onSnapshot(sn=>{const p=sn.exists?sn.data():null;profLoaded=true;profExists=!!p;if(p&&typeof p.coins==='number'){const rc=Math.max(0,Math.floor(p.coins));SHOP.coins=baseP==null?rc:Math.max(0,rc+(SHOP.coins-baseP));baseP=rc}else if(!p){baseP=0}applyPend();updShop()},()=>{})}
-if(auth)auth.onAuthStateChanged(u=>{if(u){loadShop(u.uid);loadProfile(u.uid);syncName(u).catch(()=>{}).finally(nameFin)}else auth.signInAnonymously().catch(e=>{$('net').textContent='Sign-in failed: '+e.message;nameFin()})});
+/* online wins in the other games, read the same way the hub totals them */
+async function loadTotals(uid){if(!fsdb)return;const n=v=>Math.max(0,Math.floor(Number(v)||0)),g=q=>fsdb.doc(q).get().then(x=>x.exists?x.data():{}).catch(()=>({}));
+const [pr,ni,sp,lb]=await Promise.all([g('wallets/'+uid+'/game/profile'),g('wallets/'+uid+'/game/ninja'),g('wallets/'+uid+'/game/space'),g('gameLeaderboard/'+uid)]);
+const ps=pr.stats||{},mc=pr.mech||{};othersOW=n(ps.ow)+n(mc.ow)+n((ni.stats||{}).ow)+n((sp.stats||{}).ow);lbOW=n(lb.onlineWins);ls.set('nxTH2Others',othersOW);ls.set('nxTH2LbOW',lbOW);saveStats();updShop();if(!$('setC').hidden)fillIcons()}
+if(auth)auth.onAuthStateChanged(u=>{if(u){loadShop(u.uid);loadProfile(u.uid);loadTotals(u.uid).catch(()=>{});syncName(u).catch(()=>{}).finally(nameFin)}else auth.signInAnonymously().catch(e=>{$('net').textContent='Sign-in failed: '+e.message;nameFin()})});
 else{shopLoaded=profLoaded=true;nameFin()}
-function saveStats(){ls.set('nxTH2Stats',STATS);$('sP').textContent=STATS.played;$('sW').textContent=STATS.wins;$('sL').textContent=STATS.losses;$('sD').textContent=STATS.draws;$('sF').textContent=STATS.found;$('lvN').textContent=lvl()+' ('+STATS.ow+' online wins)';updName()}
+function saveStats(){ls.set('nxTH2Stats',STATS);$('sP').textContent=STATS.played;$('sW').textContent=STATS.wins;$('sL').textContent=STATS.losses;$('sD').textContent=STATS.draws;$('sF').textContent=STATS.found;$('lvN').textContent=lvl()+' ('+owTotal()+' online wins)';updName()}
 function recordOnce(id){const ids=ls.get('nxTH2Rec',{});if(ids[id])return false;ids[id]=1;const k=Object.keys(ids);if(k.length>300)delete ids[k[0]];ls.set('nxTH2Rec',ids);return true}
 
 /* ================= 4. daily tasks (no fighting any more) ================= */
@@ -624,6 +631,12 @@ cam.position.set(tgt.x+Math.sin(th)*sp+Math.sin(gT*53)*nzv,Math.cos(ph)*rr,tgt.z
 sun.position.set(tgt.x-40,60,tgt.z+30);sun.target.position.set(tgt.x,0,tgt.z);rd.render(scene,cam)}
 ['pointerup','keydown'].forEach(ev=>addEventListener(ev,()=>{if(AC&&AC.state==='suspended'&&!paused)AC.resume().catch(()=>{})},{passive:true,capture:true}));
 addEventListener('beforeunload',()=>{if(ref){ref.child('players/'+myId).remove();ref.child('pos/'+myId).remove()}});
+/* presence: this tab counts toward "players online" on the VitalStar hub (presence/{userOrGuest}/{tab}) */
+if(db&&auth){let bt;try{bt=sessionStorage.vsTab||(sessionStorage.vsTab=Math.random().toString(36).slice(2,10))}catch(e){bt=Math.random().toString(36).slice(2,10)}
+const kid=bt+'g';let pm=null,pon=false;const pgo=()=>{if(!pm||!pon)return;const r=pm;r.onDisconnect().remove().then(()=>r.set({t:TS()})).catch(()=>{})};
+db.ref('.info/connected').on('value',s=>{pon=!!s.val();if(pon)pgo()});
+auth.onAuthStateChanged(u=>{if(pm){const o=pm;o.onDisconnect().cancel().catch(()=>{});o.remove().catch(()=>{})}pm=db.ref('presence/'+(u&&!u.isAnonymous?u.uid:'g'+bt)+'/'+kid);pgo()});
+addEventListener('pagehide',()=>{if(pm)pm.remove().catch(()=>{})})}
 applySet();saveStats();buildWorld(0);refreshPreview();drawTasks();requestAnimationFrame(frame);
 })();
 </script></body></html>
