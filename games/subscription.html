@@ -12,7 +12,7 @@
 .hero{text-align:center;max-width:680px;margin:16px auto 30px}.eyebrow{color:var(--cyan);font-weight:750;font-size:.78rem;letter-spacing:2px;text-transform:uppercase}h1{font-size:clamp(2rem,6vw,3.3rem);line-height:1.08;margin:12px 0}.hero p{color:var(--muted);line-height:1.65}.account,.notice{margin:20px auto 0;padding:13px 16px;border:1px solid var(--border);background:rgba(17,26,51,.85);border-radius:14px;max-width:680px;color:var(--muted);font-size:.92rem;overflow-wrap:anywhere}
 .plans{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-top:28px}.plan{display:flex;flex-direction:column;min-width:0;padding:20px 16px;border:1px solid var(--border);border-radius:18px;background:linear-gradient(160deg,#172342,#0e162c)}.plan.featured{border-color:rgba(0,200,255,.65)}.plan h2{margin:0;font-size:1.08rem}.duration,.detail{color:var(--muted);font-size:.86rem;margin-top:5px}.price{font-size:clamp(1.7rem,4vw,2.2rem);font-weight:850;margin:19px 0 5px}.detail{min-height:38px;line-height:1.45}
 button{width:100%;margin-top:auto;padding:12px 10px;border:0;border-radius:11px;background:linear-gradient(100deg,var(--cyan),#79e5ff);color:#061323;font-weight:800;font-size:.94rem;min-height:45px;cursor:pointer}button:disabled{opacity:.55;cursor:not-allowed}
-.notice{display:none;line-height:1.5}.notice.show{display:block}.notice.error{border-color:rgba(255,119,119,.5);color:#ffd1d1}.notice.success{border-color:rgba(80,214,160,.5);color:#c8ffe8}.security,footer{text-align:center;color:#8290b0;font-size:.82rem;line-height:1.6;margin:26px auto 0;max-width:700px}
+.notice{display:none;line-height:1.5}.notice.show{display:block}.notice.error{border-color:rgba(255,119,119,.5);color:#ffd1d1}.notice.success{border-color:rgba(80,214,160,.5);color:#c8ffe8}.retry-verify{display:inline-block;width:auto;margin:12px 0 0;padding:9px 15px;border:1px solid var(--cyan);background:transparent;color:var(--cyan)}.security,footer{text-align:center;color:#8290b0;font-size:.82rem;line-height:1.6;margin:26px auto 0;max-width:700px}
 @media(max-width:760px){.plans{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:390px){body{padding-inline:12px}.plans{gap:9px}.plan{padding:16px 12px}.price{font-size:1.7rem}}
 </style>
 </head>
@@ -195,9 +195,13 @@ button{width:100%;margin-top:auto;padding:12px 10px;border:0;border-radius:11px;
         );
       }
 
-      const expiryText = result.expiresAt
-        ? " Your access expiry has been recorded."
-        : "";
+      let expiryText = "";
+      if (result.expiresAt) {
+        const expiryDate = new Date(Number(result.expiresAt));
+        if (!Number.isNaN(expiryDate.getTime())) {
+          expiryText = " Access expires: " + expiryDate.toLocaleString();
+        }
+      }
       showMessage(
         result.alreadyVerified
           ? "This payment was already verified. Your subscription is active." + expiryText
@@ -215,9 +219,18 @@ button{width:100%;margin-top:auto;padding:12px 10px;border:0;border-radius:11px;
       console.error("VitalStar payment verification error:", error);
       showMessage(
         (error && error.message ? error.message : "Payment verification could not be completed.") +
-        " If you have completed payment, do not pay again; reload this page to retry verification.",
+        " If you have completed payment, do not pay again. Use the button below to retry verification.",
         "error"
       );
+      const retryButton = document.createElement("button");
+      retryButton.type = "button";
+      retryButton.className = "retry-verify";
+      retryButton.textContent = "Retry payment verification";
+      retryButton.addEventListener("click", () => {
+        if (auth && auth.currentUser) verifyPaystackReturn(auth.currentUser);
+      });
+      messageBox.appendChild(document.createElement("br"));
+      messageBox.appendChild(retryButton);
       returnVerificationStarted = false;
     } finally {
       busy = false;
