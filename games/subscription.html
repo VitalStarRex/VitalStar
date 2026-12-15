@@ -83,16 +83,53 @@ button{width:100%;margin-top:auto;padding:12px 10px;border:0;border-radius:11px;
     });
   }
 
-  function updateAccount(user) {
+  async function updateAccount(user) {
     accountStatus.replaceChildren();
-    if (user) {
-      accountStatus.append("Signed in as ");
-      const strong = document.createElement("strong");
-      strong.textContent = user.email || "VitalStar player";
-      accountStatus.append(strong);
-    } else {
+
+    if (!user || user.isAnonymous) {
       accountStatus.textContent =
-        "You are not signed in. Sign in to your existing VitalStar account, then return here.";
+        "No signed-in VitalStar account was detected on this page. Please sign in on the games page, then return here.";
+      return;
+    }
+
+    // Match the profile-name lookup used by /games/index.html.
+    // The main account record stores fullName; game settings may store playerName.
+    let fullName = user.displayName || "";
+    try {
+      if (typeof firebase.firestore === "function") {
+        const db = firebase.firestore();
+        const [userSnap, settingsSnap] = await Promise.all([
+          db.doc("users/" + user.uid).get(),
+          db.doc("users/" + user.uid + "/gameProfile/settings").get().catch(() => null)
+        ]);
+
+        const profile = userSnap && userSnap.exists ? userSnap.data() : {};
+        const settings = settingsSnap && settingsSnap.exists ? settingsSnap.data() : {};
+        fullName = String(
+          profile.fullName ||
+          settings.playerName ||
+          profile.username ||
+          fullName ||
+          user.email?.split("@")[0] ||
+          "VitalStar player"
+        ).trim();
+      }
+    } catch (error) {
+      console.warn("Could not load the user's VitalStar profile name:", error);
+      fullName = fullName || user.email?.split("@")[0] || "VitalStar player";
+    }
+
+    accountStatus.replaceChildren();
+    const nameLabel = document.createElement("strong");
+    nameLabel.textContent = fullName || "VitalStar player";
+    accountStatus.append("Signed in as ", nameLabel);
+
+    if (user.email) {
+      const emailLine = document.createElement("div");
+      emailLine.style.marginTop = "4px";
+      emailLine.style.fontSize = ".82rem";
+      emailLine.textContent = user.email;
+      accountStatus.append(emailLine);
     }
   }
 
