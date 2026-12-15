@@ -61,8 +61,15 @@ button{width:100%;margin-top:auto;padding:12px 10px;border:0;border-radius:11px;
   const accountStatus = document.getElementById("accountStatus");
   const messageBox = document.getElementById("message");
   const buttons = Array.from(document.querySelectorAll("[data-plan]"));
+  const auth = (window.firebase && firebase.apps && firebase.apps.length &&
+    typeof firebase.auth === "function") ? firebase.auth() : null;
   let busy = false;
+  let authReady = false;
   let returnVerificationStarted = false;
+
+  // Match the LOCAL persistence used by /games/index.html so the same
+  // signed-in VitalStar account is restored on this page too.
+  buttons.forEach((button) => { button.disabled = true; });
 
   function showMessage(message, type) {
     messageBox.textContent = message;
@@ -111,16 +118,16 @@ button{width:100%;margin-top:auto;padding:12px 10px;border:0;border-radius:11px;
     }
 
     if (!reference || returnVerificationStarted) return;
-    returnVerificationStarted = true;
 
-    if (!user) {
+    if (!user || user.isAnonymous) {
       showMessage(
-        "Paystack returned you to VitalStar, but you are signed out. Sign in to the same account used for payment, then reload this page to verify your subscription.",
+        "Paystack returned you to VitalStar, but no regular signed-in account was detected. Sign in to the same account used for payment; verification will retry automatically.",
         "error"
       );
       return;
     }
 
+    returnVerificationStarted = true;
     busy = true;
     setBusy(true);
     showMessage("Payment received by Paystack. Verifying your subscription securely…", "");
@@ -194,8 +201,13 @@ button{width:100%;margin-top:auto;padding:12px 10px;border:0;border-radius:11px;
       return;
     }
 
-    const user = firebase.auth().currentUser;
-    if (!user) {
+    if (!authReady) {
+      showMessage("Checking your VitalStar sign-in. Please wait a moment and try again.", "");
+      return;
+    }
+
+    const user = auth ? auth.currentUser : null;
+    if (!user || user.isAnonymous) {
       showMessage("Please sign in to your existing VitalStar account before purchasing.", "error");
       return;
     }
@@ -267,13 +279,31 @@ button{width:100%;margin-top:auto;padding:12px 10px;border:0;border-radius:11px;
 
   document.getElementById("year").textContent = String(new Date().getFullYear());
 
-  if (window.firebase && firebase.apps && firebase.apps.length &&
-      typeof firebase.auth === "function") {
-    firebase.auth().onAuthStateChanged((user) => {
-      updateAccount(user);
-      verifyPaystackReturn(user);
-    });
+  if (auth) {
+    // Set persistence before relying on the initial auth-state result.
+    // This is the same setting already used by the games index page.
+    auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL)
+      .catch((error) => {
+        console.error("Could not set Firebase LOCAL persistence:", error);
+      })
+      .finally(() => {
+        auth.onAuthStateChanged((user) => {
+          authReady = true;
+          buttons.forEach((button) => { button.disabled = false; });
+          const regularUser = user && !user.isAnonymous ? user : null;
+          updateAccount(regularUser);
+          verifyPaystackReturn(regularUser);
+        }, (error) => {
+          console.error("Firebase auth-state listener error:", error);
+          authReady = true;
+          buttons.forEach((button) => { button.disabled = false; });
+          updateAccount(null);
+          showMessage("Could not check your VitalStar sign-in. Please refresh the page and try again.", "error");
+        });
+      });
   } else {
+    authReady = true;
+    buttons.forEach((button) => { button.disabled = false; });
     updateAccount(null);
     showMessage(
       "Firebase is not initialized. Load the Firebase SDK scripts, then firebase.js.",
