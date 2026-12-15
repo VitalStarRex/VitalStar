@@ -46,8 +46,10 @@ button{width:100%;margin-top:auto;padding:12px 10px;border:0;border-radius:11px;
 (function () {
   "use strict";
 
-  const FUNCTION_URL =
+  const CREATE_FUNCTION_URL =
     "https://htuteinliuvjenshcukk.supabase.co/functions/v1/create-subscription";
+  const VERIFY_FUNCTION_URL =
+    "https://htuteinliuvjenshcukk.supabase.co/functions/v1/verify-subscription";
 
   const PLANS = Object.freeze({
     week_1: { name: "Weekly", days: 7, priceNaira: 150 },
@@ -60,6 +62,7 @@ button{width:100%;margin-top:auto;padding:12px 10px;border:0;border-radius:11px;
   const messageBox = document.getElementById("message");
   const buttons = Array.from(document.querySelectorAll("[data-plan]"));
   let busy = false;
+  let returnVerificationStarted = false;
 
   function showMessage(message, type) {
     messageBox.textContent = message;
@@ -83,6 +86,98 @@ button{width:100%;margin-top:auto;padding:12px 10px;border:0;border-radius:11px;
     } else {
       accountStatus.textContent =
         "You are not signed in. Sign in to your existing VitalStar account, then return here.";
+    }
+  }
+
+  function getReturnedReference() {
+    const params = new URLSearchParams(window.location.search);
+    const reference = params.get("reference");
+    const trxref = params.get("trxref");
+
+    if (reference && trxref && reference !== trxref) {
+      throw new Error("The payment references do not match. Please contact VitalStar support.");
+    }
+
+    return reference || trxref || "";
+  }
+
+  async function verifyPaystackReturn(user) {
+    let reference;
+    try {
+      reference = getReturnedReference();
+    } catch (error) {
+      showMessage(error.message, "error");
+      return;
+    }
+
+    if (!reference || returnVerificationStarted) return;
+    returnVerificationStarted = true;
+
+    if (!user) {
+      showMessage(
+        "Paystack returned you to VitalStar, but you are signed out. Sign in to the same account used for payment, then reload this page to verify your subscription.",
+        "error"
+      );
+      return;
+    }
+
+    busy = true;
+    setBusy(true);
+    showMessage("Payment received by Paystack. Verifying your subscription securely…", "");
+
+    try {
+      const idToken = await user.getIdToken(true);
+      const response = await fetch(VERIFY_FUNCTION_URL, {
+        method: "POST",
+        headers: {
+          "Authorization": "Bearer " + idToken,
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({ reference })
+      });
+
+      let result;
+      try {
+        result = await response.json();
+      } catch (_) {
+        throw new Error("The verification server returned an unreadable response. You can reload this page to try again.");
+      }
+
+      if (!response.ok || !result || result.success !== true) {
+        throw new Error(
+          result && typeof result.error === "string"
+            ? result.error
+            : "Your payment could not be verified yet. Reload this page to retry."
+        );
+      }
+
+      const expiryText = result.expiresAt
+        ? " Your access expiry has been recorded."
+        : "";
+      showMessage(
+        result.alreadyVerified
+          ? "This payment was already verified. Your subscription is active." + expiryText
+          : "Payment verified successfully! Your VitalStar subscription is now active." + expiryText,
+        "success"
+      );
+
+      // Remove Paystack query parameters only after the server confirms success.
+      const cleanUrl = new URL(window.location.href);
+      cleanUrl.searchParams.delete("reference");
+      cleanUrl.searchParams.delete("trxref");
+      cleanUrl.searchParams.delete("status");
+      window.history.replaceState({}, document.title, cleanUrl.pathname + cleanUrl.search + cleanUrl.hash);
+    } catch (error) {
+      console.error("VitalStar payment verification error:", error);
+      showMessage(
+        (error && error.message ? error.message : "Payment verification could not be completed.") +
+        " If you have completed payment, do not pay again; reload this page to retry verification.",
+        "error"
+      );
+      returnVerificationStarted = false;
+    } finally {
+      busy = false;
+      setBusy(false);
     }
   }
 
@@ -111,7 +206,7 @@ button{width:100%;margin-top:auto;padding:12px 10px;border:0;border-radius:11px;
 
     try {
       const idToken = await user.getIdToken();
-      const response = await fetch(FUNCTION_URL, {
+      const response = await fetch(CREATE_FUNCTION_URL, {
         method: "POST",
         headers: {
           "Authorization": "Bearer " + idToken,
@@ -174,18 +269,20 @@ button{width:100%;margin-top:auto;padding:12px 10px;border:0;border-radius:11px;
 
   if (window.firebase && firebase.apps && firebase.apps.length &&
       typeof firebase.auth === "function") {
-    firebase.auth().onAuthStateChanged(updateAccount);
+    firebase.auth().onAuthStateChanged((user) => {
+      updateAccount(user);
+      verifyPaystackReturn(user);
+    });
   } else {
     updateAccount(null);
     showMessage(
-      "Firebase is not initialized. Load the Firebase SDK scripts, then firebase.js, then subscription.js.",
+      "Firebase is not initialized. Load the Firebase SDK scripts, then firebase.js.",
       "error"
     );
   }
 
   window.startVitalStarSubscription = startVitalStarSubscription;
 })();
-
 </script>
 </body>
 </html>
