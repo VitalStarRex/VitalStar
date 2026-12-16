@@ -394,10 +394,17 @@ body.light .tab.on{color:#03101f!important}
 body.light .search input{background:#060f24!important;color:#f4f8ff}
 body.light #empty,body.light footer{color:#a8c1e5}
 </style>
+<style id="subLock">
+.game.locked:before{filter:grayscale(1) brightness(.5)!important}
+.game.locked .tag{color:#ffd1d1!important;border-color:#ff7b7b88!important}
+.game.checking .play{background:linear-gradient(#4b5563,#1f2937)!important;opacity:.7;cursor:wait}
+.game.checking:before{filter:grayscale(.6) brightness(.7)!important}
+.game.locked .play{background:linear-gradient(#6b7280,#374151)!important;box-shadow:inset 0 1px 0 #ffffff55,0 4px 0 #1f2937!important}
+</style>
 </head>
 <body data-tab="cls">
 <div class="loader" id="loader" role="status"><div class="ring"></div><span id="loaderText">Loading games…</span></div>
-<header><div class="logo"><span class="star">✦</span> VITALSTAR</div><div class="actions"><a class="btn" id="authBtn" href="https://vitalstar.web.app/gamesreg.html">Login</a><button class="btn" id="musicToggle" type="button">♫ Music</button></div></header>
+<header><div class="logo"><span class="star">✦</span> VITALSTAR</div><div class="actions"><a class="btn" id="authBtn" href="https://vitalstar.web.app/gamesreg.html">Login</a></div></header>
 <main>
 <section class="hero movie"><canvas id="movie" aria-hidden="true"></canvas><span class="badge">🎬 <span id="sceneName">VitalStar</span></span><div class="title"><h1>VITALSTAR</h1><div class="hero-sub">GAMES</div><p>Connect, compete and shine!</p><a class="cta" href="#gamesRows">▶ Explore Games</a></div></section>
 <section class="panel"><div class="profile-line"><h2>👤 VitalStar Classics Profile</h2><span class="muted"><span class="online-dot"></span><span id="playerName">Player</span><span id="playerLevel" class="muted" style="margin-left:8px;font-weight:800" hidden></span></span><button class="btn prof-toggle" id="profToggle" type="button" aria-expanded="false" aria-controls="profBody"><span id="profToggleText">Expand</span><span id="profArrow">▾</span></button></div><div id="profBody" class="prof-body" hidden><div class="stats"><div class="stat"><strong id="gamesPlayed">0</strong><span>Games played</span></div><div class="stat"><strong id="wins">0</strong><span>Wins recorded</span></div><div class="stat"><strong id="coins">0</strong><span>Virtual coins</span></div><div class="stat"><strong id="bestScore">0</strong><span>Best score</span></div></div><div class="stats stats-online"><div class="stat"><strong id="onlineWins">0</strong><span>Online wins</span></div><div class="stat"><strong id="onlineKills">0</strong><span>Online kills</span></div></div><button class="btn pbtn" id="levelToggle" type="button" aria-expanded="false" aria-controls="levelPanel"><span>⭐ Level &amp; qualifications</span><span id="levelArrow">▾</span></button><div id="levelPanel" class="lvl-panel" hidden></div><div class="lb"><h3 class="lb-title">🏅 Top 5 Online – All Games</h3><div class="lb-cols"><div><h4>Highest wins</h4><ol id="lbWins" class="lb-list"></ol></div><div><h4>Most kills</h4><ol id="lbKills" class="lb-list"></ol></div></div><p id="myRank" class="my-rank" hidden></p><p id="lbNote" class="muted lb-note">Log in to see the leaderboard.</p></div></div><div class="profile-line" style="margin-top:12px"><div id="gameAuthControls" class="actions"></div></div><p id="firebaseNotice" class="muted" role="status">Log in to your VitalStar Games account before playing or saving game activity.</p></section>
@@ -405,7 +412,6 @@ body.light #empty,body.light footer{color:#a8c1e5}
 <div class="tabs" role="tablist" aria-label="Game categories"><button type="button" class="tab on" role="tab" aria-selected="true" data-cat="cls">🏆 Classics</button><button type="button" class="tab" role="tab" aria-selected="false" data-cat="off">🕹️ Offline Games</button></div>
 <section class="games-section" id="gamesRows" aria-label="VitalStar games"></section><p class="muted" id="empty" hidden>No games found.</p>
 <dialog id="loginPop" aria-labelledby="popTitle"><div class="lock">🔒</div><h2 id="popTitle">Login to play</h2><p class="muted">Log in with your VitalStar account to play <b id="popGame">this game</b>.</p><a class="cta" href="https://vitalstar.web.app/gamesreg.html">Login</a><button class="btn" id="popClose" type="button">Not now</button></dialog>
-<audio id="backgroundMusic" src="./games-bg.mp3" loop preload="none"></audio>
 <script>
 /* Shared game catalogue + renderer. Works even if Firebase cannot initialize (cards become plain links). */
 (() => {
@@ -837,7 +843,7 @@ const authReady = new Promise(r=>{const off=auth.onAuthStateChanged(()=>{off();r
 const games = window.VS.rows.flatMap(r=>r.items);
 const $ = id => document.getElementById(id);
 let filter='all', currentUser=null, playerName='Player', stats={played:0,wins:0,coins:0,best:0};
-let saving=false;
+let saving=false, subActive=false, subCheck=Promise.resolve(), checking=true;
 function notice(message,error=false){$('firebaseNotice').textContent=message;$('firebaseNotice').style.color=error?'#ff8b9b':''}
 function setAuthUI(user){
  currentUser=user;
@@ -862,6 +868,44 @@ function watchCardImage(card,image){
  probe.src=`https://images.unsplash.com/${image}?auto=format&fit=crop&w=900&q=80`;
 }
 function renderGames(){}
+async function checkSubscription(user){
+ subActive=false;
+ if(user){
+  try{
+   const s=await db.doc('subscription/'+user.uid).get();
+   if(s.exists){
+    const d=s.data();let exp=d.expiresAt;
+    if(exp&&typeof exp.toMillis==='function')exp=exp.toMillis();
+    subActive=d.status==='active'&&Number(exp)>Date.now();
+   }
+  }catch(e){console.warn('Subscription check failed:',e)}
+ }
+ applyLocks();
+}
+function showChecking(){
+ $('authBtn').textContent='…';
+ $('playerName').textContent='Loading…';
+ $('playerLevel').hidden=true;
+ ['gamesPlayed','wins','coins','bestScore','onlineWins','onlineKills'].forEach(id=>$(id).textContent='…');
+ const c=$('gameAuthControls');c.replaceChildren();
+ const h=document.createElement('span');h.className='muted';h.textContent='Checking sign-in…';c.append(h);
+ $('lbNote').textContent='Loading…';
+ notice('Checking your sign-in…');
+ document.querySelectorAll('.row-block[data-cat="cls"] .game').forEach(card=>{
+  card.classList.remove('locked');card.classList.add('checking');
+  card.querySelector('.tag').textContent='⏳ CHECKING';
+  card.querySelector('.play').textContent='Loading…';
+ });
+}
+function applyLocks(){
+ if(checking)return;
+ document.querySelectorAll('.row-block[data-cat="cls"] .game').forEach(card=>{
+  const tag=card.querySelector('.tag'),play=card.querySelector('.play');
+  card.classList.remove('checking');card.classList.toggle('locked',!subActive);
+  tag.textContent=subActive?'✦ PREMIUM':'🔒 LOCKED';
+  play.textContent=subActive?'▶ PLAY NOW':'🔒 SUBSCRIBE';
+ });
+}
 $('gamesRows').addEventListener('click',e=>{const a=e.target.closest('a.game');if(!a)return;e.preventDefault();if(!e.target.closest('.play'))return;const g=games.find(x=>x.file===a.dataset.file);if(g)launchGame(g)});
 async function loadProfile(user){
  try{
@@ -905,11 +949,12 @@ async function syncOnlineStats(user){
  catch(e){console.warn('Could not publish leaderboard entry. Check Firestore rules for gameLeaderboard/{uid}.',e)}
 }
 async function launchGame(game){
- if(saving)return;saving=true;
+ if(saving||checking)return;saving=true;
  try{
   await authReady;
   const user=auth.currentUser,ok=user&&!user.isAnonymous;
   if(!game.offline&&!ok){$('popGame').textContent=game.name;$('loginPop').showModal();return}
+  if(!game.offline&&game.type==='premium'){await subCheck;if(!subActive){location.href='subscription.html';return}}
   $('loaderText').textContent='Opening '+game.name+'…';$('loader').classList.remove('off');
   if(ok&&!game.offline){
    stats.played+=1;
@@ -920,7 +965,7 @@ async function launchGame(game){
  }finally{saving=false}
 }
 $('popClose').onclick=()=>$('loginPop').close();
-$('authBtn').addEventListener('click',e=>{if(currentUser){e.preventDefault();auth.signOut()}});
+$('authBtn').addEventListener('click',e=>{if(checking){e.preventDefault();return}if(currentUser){e.preventDefault();auth.signOut()}});
 $('search').addEventListener('input',applyFilter);
 let tabCat='cls';
 function applyFilter(){
@@ -995,26 +1040,33 @@ async function loadLeaderboard(){
   $('lbNote').textContent='Online matches only, combined across all games.';
  }catch(e){clearBoards('Leaderboard could not load. Check your Firestore rules for gameLeaderboard.');console.warn(e)}
 }
-function updateProfile(){const lv=$('playerLevel');if(lv){if(currentUser){const L=lvFromWins(onlineStats.wins);lv.hidden=false;lv.textContent=LV_ICONS[L-1]+' Lv '+L;lv.title=onlineStats.wins+' online wins'}else lv.hidden=true}$('playerName').textContent=currentUser?playerName:'Login required';$('gamesPlayed').textContent=stats.played;$('wins').textContent=stats.wins;$('coins').textContent=stats.coins;$('bestScore').textContent=stats.best;$('onlineWins').textContent=onlineStats.wins;$('onlineKills').textContent=onlineStats.kills;renderLevels()}
+function updateProfile(){if(checking)return;const lv=$('playerLevel');if(lv){if(currentUser){const L=lvFromWins(onlineStats.wins);lv.hidden=false;lv.textContent=LV_ICONS[L-1]+' Lv '+L;lv.title=onlineStats.wins+' online wins'}else lv.hidden=true}$('playerName').textContent=currentUser?playerName:'Login required';$('gamesPlayed').textContent=stats.played;$('wins').textContent=stats.wins;$('coins').textContent=stats.coins;$('bestScore').textContent=stats.best;$('onlineWins').textContent=onlineStats.wins;$('onlineKills').textContent=onlineStats.kills;renderLevels()}
 const light=matchMedia('(prefers-color-scheme: light)'),applyTheme=()=>{
  document.body.classList.toggle('light',light.matches);
  document.querySelector('meta[name="theme-color"]').content=light.matches?'#ffffff':'#070b18';
 };
 applyTheme();light.addEventListener('change',applyTheme);
-const music=$('backgroundMusic'),musicToggle=$('musicToggle');let musicOn=true;music.volume=.25;music.loop=true;music.addEventListener('ended',()=>{music.currentTime=0;music.play().catch(()=>{})});['pointerdown','touchend','keydown'].forEach(ev=>addEventListener(ev,()=>{if(musicOn&&music.paused)music.play().catch(()=>{})},{passive:true}));
-musicToggle.addEventListener('click',async()=>{if(musicOn){music.pause();musicOn=false;musicToggle.textContent='♫ Music: Off'}else{try{await music.play();musicOn=true;musicToggle.textContent='♫ Music: On'}catch{musicToggle.textContent='Tap to play music'}}});
-document.addEventListener('pointerdown',()=>{if(musicOn&&music.paused)music.play().catch(()=>{})},{once:true});
-setAuthUI(null);updateProfile();
+showChecking();
 auth.onAuthStateChanged(async found=>{
  const user=found&&!found.isAnonymous?found:null; // guests count as logged out
  if(user)$('loginPop').close();
- setAuthUI(user);
- if(!user){
-  stats={played:0,wins:0,coins:0,best:0};playerName='Player';profileExtra=null;onlineStats={wins:0,kills:0};updateProfile();clearBoards('Log in to see the leaderboard.');
-  notice('Log in to your VitalStar Games account before playing or saving game activity.');return
+ checking=true;currentUser=user;showChecking();
+ subCheck=checkSubscription(user);
+ try{
+  if(!user){
+   stats={played:0,wins:0,coins:0,best:0};playerName='Player';profileExtra=null;onlineStats={wins:0,kills:0};
+   await subCheck;
+   checking=false;setAuthUI(user);updateProfile();applyLocks();clearBoards('Log in to see the leaderboard.');
+   notice('Log in to your VitalStar Games account before playing or saving game activity.');return
+  }
+  notice('Signed in. Loading your game profile…');
+  await Promise.all([loadProfile(user),subCheck]);
+ }finally{
+  if(checking){checking=false;setAuthUI(user);updateProfile();applyLocks()}
  }
- notice('Signed in. Loading your game profile…');await loadProfile(user);renderGames();
 });
+// safety: never stay on "loading" forever if Firebase does not answer
+setTimeout(()=>{if(checking){checking=false;setAuthUI(currentUser);updateProfile();applyLocks();notice('Could not confirm your sign-in. Refresh the page to try again.',true)}},12000);
 })();
 </script>
 <script>
