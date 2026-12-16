@@ -223,7 +223,7 @@ input::placeholder{color:rgba(255,241,210,.4)}
 <div id="rotPop" class="ov" hidden style="z-index:30;background:rgba(18,10,4,.88)" role="alertdialog" aria-modal="true" aria-labelledby="rotT"><div class="card" style="text-align:center"><p class="kick">SCREEN</p><h1 id="rotT" style="font-size:clamp(30px,9vw,44px)">LANDSCAPE VIEW</h1><p>This game plays in landscape. Tap OK to switch the screen to landscape view.</p><button class="go" id="rotOk">OK</button></div></div>
 <div id="toast" class="panel" style="position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:60" hidden></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script><script src="cloudflare-db-compat.js"></script>
 <script>
 (function(){
 'use strict';
@@ -231,6 +231,7 @@ const $=i=>document.getElementById(i),clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),T
 const angDiff=(a,b)=>{let d=a-b;while(d>Math.PI)d-=TAU;while(d<-Math.PI)d+=TAU;return d};
 const hx=n=>'#'+((n>>>0)&0xffffff).toString(16).padStart(6,'0');
 if(typeof THREE==='undefined'){$('home').innerHTML='<p>The 3D engine could not load. Check your connection and reload.</p>';return}
+const CF_WORKER_URL='https://vitalstar-games.amehchristian.workers.dev';
 const CFG={apiKey:'AIzaSyAvkpeMcgoJ6k7n_VergJnqvDNjgi681lc',authDomain:'vitalstargames.firebaseapp.com',databaseURL:'https://vitalstargames-default-rtdb.firebaseio.com',projectId:'vitalstargames',storageBucket:'vitalstargames.firebasestorage.app',messagingSenderId:'969606402370',appId:'1:969606402370:web:503ca884ac1b01f355b8db'};
 const TC=[0x667f3c,0xb4532a,0x3f5878,0x7a45b0,0xffffff],SPD=8.5,BS=64,DMG=20,RL=.65,TR=2.4;
 const ls={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
@@ -280,7 +281,7 @@ function loadShop(uid){if(!fsdb)return;if(shopOff){shopOff();shopOff=null}shopLo
 shopOff=r.onSnapshot(async snap=>{const v=snap.exists?snap.data():null;
 if(v&&typeof v.coins==='number'){const had=shopLoaded,keep=SHOP.coins;applyShop(v.coins,v);if(had&&profCoins!=null)SHOP.coins=keep;baseT=Math.floor(v.coins);shopLoaded=true;if(pendCoins){SHOP.coins+=pendCoins;pendCoins=0;pushShop()}updShop();return}
 if(shopLoaded||mig)return;mig=true;
-let old=null;try{if(db){const l=(await db.ref('tankShop/'+uid).once('value')).val();if(l)old=l}}catch{}
+let old=null;try{if(legacyDb){const l=(await legacyDb.ref('tankShop/'+uid).once('value')).val();if(l)old=l}}catch{}
 if(!old)old=ls.get('nxTankShop',null);
 const base=old&&typeof old==='object'?old:null;
 applyShop(base?Math.min(3000,+base.coins||0):0,base);
@@ -288,13 +289,13 @@ shopLoaded=true;mig=false;SHOP.coins+=pendCoins;pendCoins=0;pushShop();try{local
 function saveStats(){ls.set('nxTankStats',STATS);$('sP').textContent=STATS.played;$('sW').textContent=STATS.wins;$('sL').textContent=STATS.losses;$('sD').textContent=STATS.draws;$('sK').textContent=STATS.kills;$('lvN').textContent=lvTxt();updName()}
 function recordOnce(id){const ids=ls.get('nxTankRec',{});if(id&&ids[id])return false;if(id){ids[id]=1;const k=Object.keys(ids);if(k.length>300)delete ids[k[0]];ls.set('nxTankRec',ids)}return true}
 /* ---------- firebase ---------- */
-let db=null,auth=null,fsdb=null,connected=false,off=0;
-try{firebase.initializeApp(CFG);db=firebase.database();auth=firebase.auth();try{fsdb=firebase.firestore()}catch{}db.ref('.info/connected').on('value',s=>{connected=!!s.val();$('net').textContent=connected?'Online':'Reconnecting…'});db.ref('.info/serverTimeOffset').on('value',s=>off=+s.val()||0)}catch(e){$('net').textContent='Firebase unavailable'}
+let db=null,legacyDb=null,auth=null,fsdb=null,connected=false,off=0;
+try{firebase.initializeApp(CFG);auth=firebase.auth();legacyDb=firebase.database();db=VitalStarDatabase.create({endpoint:CF_WORKER_URL,auth});try{fsdb=firebase.firestore()}catch{}db.ref('.info/connected').on('value',s=>{connected=!!s.val();$('net').textContent=connected?'Online':'Connecting to Cloudflare…'});db.ref('.info/serverTimeOffset').on('value',s=>off=+s.val()||0)}catch(e){$('net').textContent='Backend unavailable: '+e.message}
 const now=()=>Date.now()+off,TS=()=>firebase.database.ServerValue.TIMESTAMP;
 let myId=(()=>{let i=null;try{i=localStorage.getItem('nx_tank_pid')}catch{}if(!i){i='p'+Array.from(crypto.getRandomValues(new Uint8Array(8)),x=>x.toString(36).padStart(2,'0')).join('');try{localStorage.setItem('nx_tank_pid',i)}catch{}}return i})();
 let myName='Nexora Player';const cl=v=>typeof v==='string'?v.replace(/\s+/g,' ').trim().slice(0,14):'';
 function profileName(d){if(!d||typeof d!=='object')return '';for(const k of ['fullName','fullname','full_name','displayName','display_name','username','name']){const v=cl(d[k]);if(v)return v}const f=cl(d.firstName||d.first_name||d.firstname);if(f)return f;for(const k of ['profile','user','personalInfo','personal_info','details','data']){const v=profileName(d[k]);if(v)return v}return ''}
-async function syncName(u){if(!ref)myId=u.uid;let n=cl(u.displayName);for(const p of ['users/','profiles/','userProfiles/']){try{const f=profileName((await db.ref(p+u.uid).once('value')).val());if(f){n=f;break}}catch{}}
+async function syncName(u){if(!ref)myId=u.uid;let n=cl(u.displayName);for(const p of ['users/','profiles/','userProfiles/']){try{const f=profileName((await legacyDb.ref(p+u.uid).once('value')).val());if(f){n=f;break}}catch{}}
 if(!n&&fsdb){for(const c of ['users','profiles','userProfiles']){try{const s=await fsdb.collection(c).doc(u.uid).get();if(s.exists){const f=profileName(s.data());if(f){n=f;break}}}catch{}}}
 if(n)myName=n}
 function withLoad(b,fn){return async(...a)=>{if(b.classList.contains('ld'))return;b.classList.add('ld');b.disabled=true;try{return await fn(...a)}finally{b.classList.remove('ld');b.disabled=false}}}
