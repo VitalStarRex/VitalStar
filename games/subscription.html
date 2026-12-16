@@ -10,7 +10,7 @@
 *{box-sizing:border-box}body{margin:0;min-height:100vh;padding:24px 16px 40px;background:radial-gradient(ellipse at 15% 0%,rgba(0,200,255,.15),transparent 38%),radial-gradient(ellipse at 90% 15%,rgba(134,80,255,.18),transparent 35%),var(--bg);color:#f5f7ff;font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
 .shell{width:min(100%,980px);margin:auto}header{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:8px 0 30px}.brand{font-size:1.35rem;font-weight:850}.brand span{color:var(--cyan)}a{color:var(--muted);text-decoration:none;border:1px solid var(--border);border-radius:999px;padding:9px 14px;font-size:.9rem}
 .hero{text-align:center;max-width:680px;margin:16px auto 30px}.eyebrow{color:var(--cyan);font-weight:750;font-size:.78rem;letter-spacing:2px;text-transform:uppercase}h1{font-size:clamp(2rem,6vw,3.3rem);line-height:1.08;margin:12px 0}.hero p{color:var(--muted);line-height:1.65}.account,.notice{margin:20px auto 0;padding:13px 16px;border:1px solid var(--border);background:rgba(17,26,51,.85);border-radius:14px;max-width:680px;color:var(--muted);font-size:.92rem;overflow-wrap:anywhere}
-.plans{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-top:28px}.plan{display:flex;flex-direction:column;min-width:0;padding:20px 16px;border:1px solid var(--border);border-radius:18px;background:linear-gradient(160deg,#172342,#0e162c)}.plan.featured{border-color:rgba(0,200,255,.65)}.plan h2{margin:0;font-size:1.08rem}.duration,.detail{color:var(--muted);font-size:.86rem;margin-top:5px}.price{font-size:clamp(1.7rem,4vw,2.2rem);font-weight:850;margin:19px 0 5px}.detail{min-height:38px;line-height:1.45}
+.plans{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:28px}.plan{display:flex;flex-direction:column;min-width:0;padding:20px 16px;border:1px solid var(--border);border-radius:18px;background:linear-gradient(160deg,#172342,#0e162c)}.plan.featured{border-color:rgba(0,200,255,.65)}.plan h2{margin:0;font-size:1.08rem}.duration,.detail{color:var(--muted);font-size:.86rem;margin-top:5px}.price{font-size:clamp(1.7rem,4vw,2.2rem);font-weight:850;margin:19px 0 5px}.detail{min-height:38px;line-height:1.45}
 button{width:100%;margin-top:auto;padding:12px 10px;border:0;border-radius:11px;background:linear-gradient(100deg,var(--cyan),#79e5ff);color:#061323;font-weight:800;font-size:.94rem;min-height:45px;cursor:pointer}button:disabled{opacity:.55;cursor:not-allowed}
 .notice{display:none;line-height:1.5}.notice.show{display:block}.notice.error{border-color:rgba(255,119,119,.5);color:#ffd1d1}.notice.success{border-color:rgba(80,214,160,.5);color:#c8ffe8}.retry-verify{display:inline-block;width:auto;margin:12px 0 0;padding:9px 15px;border:1px solid var(--cyan);background:transparent;color:var(--cyan)}.security,footer{text-align:center;color:#8290b0;font-size:.82rem;line-height:1.6;margin:26px auto 0;max-width:700px}
 @media(max-width:760px){.plans{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:390px){body{padding-inline:12px}.plans{gap:9px}.plan{padding:16px 12px}.price{font-size:1.7rem}}
@@ -30,6 +30,7 @@ button{width:100%;margin-top:auto;padding:12px 10px;border:0;border-radius:11px;
 <article class="plan"><h2>2 Weeks</h2><div class="duration">14 days of access</div><div class="price">₦300</div><div class="detail">Two weeks of access.</div><button type="button" data-plan="week_2">Continue</button></article>
 <article class="plan featured"><h2>3 Weeks</h2><div class="duration">21 days of access</div><div class="price">₦450</div><div class="detail">Three weeks of access.</div><button type="button" data-plan="week_3">Continue</button></article>
 <article class="plan"><h2>4 Weeks</h2><div class="duration">28 days of access</div><div class="price">₦600</div><div class="detail">Four weeks of access.</div><button type="button" data-plan="week_4">Continue</button></article>
+<article class="plan featured"><h2>1 Month</h2><div class="duration">31 days of access</div><div class="price">₦650</div><div class="detail">Thirty-one days of premium access.</div><button type="button" data-plan="month_1">Continue</button></article>
 </section>
 <div id="message" class="notice" role="alert" aria-live="assertive"></div>
 <p class="security">Secure checkout · NGN pricing · No wallet or coin crediting. Subscription access is granted only after server-side payment verification.</p>
@@ -55,7 +56,8 @@ button{width:100%;margin-top:auto;padding:12px 10px;border:0;border-radius:11px;
     week_1: { name: "Weekly", days: 7, priceNaira: 150 },
     week_2: { name: "2 Weeks", days: 14, priceNaira: 300 },
     week_3: { name: "3 Weeks", days: 21, priceNaira: 450 },
-    week_4: { name: "4 Weeks", days: 28, priceNaira: 600 }
+    week_4: { name: "4 Weeks", days: 28, priceNaira: 600 },
+    month_1: { name: "1 Month", days: 31, priceNaira: 650 }
   });
 
   const accountStatus = document.getElementById("accountStatus");
@@ -197,7 +199,22 @@ button{width:100%;margin-top:auto;padding:12px 10px;border:0;border-radius:11px;
 
       let expiryText = "";
       if (result.expiresAt) {
-        const expiryDate = new Date(Number(result.expiresAt));
+        let expiryValue = result.expiresAt;
+        // Accept milliseconds, ISO timestamp strings, or Firestore Timestamp objects.
+        if (expiryValue && typeof expiryValue === "object") {
+          if (typeof expiryValue.toDate === "function") {
+            expiryValue = expiryValue.toDate();
+          } else if (typeof expiryValue.seconds === "number") {
+            expiryValue = expiryValue.seconds * 1000;
+          } else if (typeof expiryValue._seconds === "number") {
+            expiryValue = expiryValue._seconds * 1000;
+          }
+        }
+        const expiryDate = expiryValue instanceof Date
+          ? expiryValue
+          : (typeof expiryValue === "number" || /^\d+$/.test(String(expiryValue))
+              ? new Date(Number(expiryValue))
+              : new Date(String(expiryValue)));
         if (!Number.isNaN(expiryDate.getTime())) {
           expiryText = " Access expires: " + expiryDate.toLocaleString();
         }
