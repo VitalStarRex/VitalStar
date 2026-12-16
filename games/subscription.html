@@ -1,3 +1,7 @@
+VitalStar — subscription.html
+
+The complete updated HTML is provided below. Save it as "subscription.html" in your "/games/" folder.
+
 <!doctype html>
 <html lang="en">
 <head>
@@ -41,9 +45,6 @@ button{width:100%;margin-top:auto;padding:12px 10px;border:0;border-radius:11px;
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="firebase.js"></script>
 <script>
-/* VitalStar subscription client.
-   Requires firebase.js to initialize Firebase Compat first.
-   Never place Paystack secret keys or service-account credentials here. */
 (function () {
   "use strict";
 
@@ -51,6 +52,9 @@ button{width:100%;margin-top:auto;padding:12px 10px;border:0;border-radius:11px;
     "https://htuteinliuvjenshcukk.supabase.co/functions/v1/create-subscription";
   const VERIFY_FUNCTION_URL =
     "https://htuteinliuvjenshcukk.supabase.co/functions/v1/verify-subscription";
+
+  const SUPABASE_PUBLISHABLE_KEY =
+    "sb_publishable_iCGK5msSuA1AIoVNkjm3ng_-xwnSNEg";
 
   const PLANS = Object.freeze({
     week_1: { name: "Weekly", days: 7, priceNaira: 150 },
@@ -65,12 +69,11 @@ button{width:100%;margin-top:auto;padding:12px 10px;border:0;border-radius:11px;
   const buttons = Array.from(document.querySelectorAll("[data-plan]"));
   const auth = (window.firebase && firebase.apps && firebase.apps.length &&
     typeof firebase.auth === "function") ? firebase.auth() : null;
+
   let busy = false;
   let authReady = false;
   let returnVerificationStarted = false;
 
-  // Match the LOCAL persistence used by /games/index.html so the same
-  // signed-in VitalStar account is restored on this page too.
   buttons.forEach((button) => { button.disabled = true; });
 
   function showMessage(message, type) {
@@ -85,6 +88,14 @@ button{width:100%;margin-top:auto;padding:12px 10px;border:0;border-radius:11px;
     });
   }
 
+  function getRequestHeaders(idToken) {
+    return {
+      "Authorization": "Bearer " + idToken,
+      "Content-Type": "application/json",
+      "apikey": SUPABASE_PUBLISHABLE_KEY
+    };
+  }
+
   async function updateAccount(user) {
     accountStatus.replaceChildren();
 
@@ -94,9 +105,8 @@ button{width:100%;margin-top:auto;padding:12px 10px;border:0;border-radius:11px;
       return;
     }
 
-    // Match the profile-name lookup used by /games/index.html.
-    // The main account record stores fullName; game settings may store playerName.
     let fullName = user.displayName || "";
+
     try {
       if (typeof firebase.firestore === "function") {
         const db = firebase.firestore();
@@ -107,6 +117,7 @@ button{width:100%;margin-top:auto;padding:12px 10px;border:0;border-radius:11px;
 
         const profile = userSnap && userSnap.exists ? userSnap.data() : {};
         const settings = settingsSnap && settingsSnap.exists ? settingsSnap.data() : {};
+
         fullName = String(
           profile.fullName ||
           settings.playerName ||
@@ -122,6 +133,7 @@ button{width:100%;margin-top:auto;padding:12px 10px;border:0;border-radius:11px;
     }
 
     accountStatus.replaceChildren();
+
     const nameLabel = document.createElement("strong");
     nameLabel.textContent = fullName || "VitalStar player";
     accountStatus.append("Signed in as ", nameLabel);
@@ -149,6 +161,7 @@ button{width:100%;margin-top:auto;padding:12px 10px;border:0;border-radius:11px;
 
   async function verifyPaystackReturn(user) {
     let reference;
+
     try {
       reference = getReturnedReference();
     } catch (error) {
@@ -173,16 +186,15 @@ button{width:100%;margin-top:auto;padding:12px 10px;border:0;border-radius:11px;
 
     try {
       const idToken = await user.getIdToken(true);
+
       const response = await fetch(VERIFY_FUNCTION_URL, {
         method: "POST",
-        headers: {
-          "Authorization": "Bearer " + idToken,
-          "Content-Type": "application/json"
-        },
+        headers: getRequestHeaders(idToken),
         body: JSON.stringify({ reference })
       });
 
       let result;
+
       try {
         result = await response.json();
       } catch (_) {
@@ -198,9 +210,10 @@ button{width:100%;margin-top:auto;padding:12px 10px;border:0;border-radius:11px;
       }
 
       let expiryText = "";
+
       if (result.expiresAt) {
         let expiryValue = result.expiresAt;
-        // Accept milliseconds, ISO timestamp strings, or Firestore Timestamp objects.
+
         if (expiryValue && typeof expiryValue === "object") {
           if (typeof expiryValue.toDate === "function") {
             expiryValue = expiryValue.toDate();
@@ -210,15 +223,18 @@ button{width:100%;margin-top:auto;padding:12px 10px;border:0;border-radius:11px;
             expiryValue = expiryValue._seconds * 1000;
           }
         }
+
         const expiryDate = expiryValue instanceof Date
           ? expiryValue
           : (typeof expiryValue === "number" || /^\d+$/.test(String(expiryValue))
               ? new Date(Number(expiryValue))
               : new Date(String(expiryValue)));
+
         if (!Number.isNaN(expiryDate.getTime())) {
           expiryText = " Access expires: " + expiryDate.toLocaleString();
         }
       }
+
       showMessage(
         result.alreadyVerified
           ? "This payment was already verified. Your subscription is active." + expiryText
@@ -226,29 +242,41 @@ button{width:100%;margin-top:auto;padding:12px 10px;border:0;border-radius:11px;
         "success"
       );
 
-      // Remove Paystack query parameters only after the server confirms success.
       const cleanUrl = new URL(window.location.href);
       cleanUrl.searchParams.delete("reference");
       cleanUrl.searchParams.delete("trxref");
       cleanUrl.searchParams.delete("status");
-      window.history.replaceState({}, document.title, cleanUrl.pathname + cleanUrl.search + cleanUrl.hash);
+
+      window.history.replaceState(
+        {},
+        document.title,
+        cleanUrl.pathname + cleanUrl.search + cleanUrl.hash
+      );
+
     } catch (error) {
       console.error("VitalStar payment verification error:", error);
+
       showMessage(
         (error && error.message ? error.message : "Payment verification could not be completed.") +
         " If you have completed payment, do not pay again. Use the button below to retry verification.",
         "error"
       );
+
       const retryButton = document.createElement("button");
       retryButton.type = "button";
       retryButton.className = "retry-verify";
       retryButton.textContent = "Retry payment verification";
+
       retryButton.addEventListener("click", () => {
-        if (auth && auth.currentUser) verifyPaystackReturn(auth.currentUser);
+        if (auth && auth.currentUser) {
+          verifyPaystackReturn(auth.currentUser);
+        }
       });
+
       messageBox.appendChild(document.createElement("br"));
       messageBox.appendChild(retryButton);
       returnVerificationStarted = false;
+
     } finally {
       busy = false;
       setBusy(false);
@@ -257,6 +285,7 @@ button{width:100%;margin-top:auto;padding:12px 10px;border:0;border-radius:11px;
 
   async function startVitalStarSubscription(planId) {
     if (busy) return;
+
     if (!Object.prototype.hasOwnProperty.call(PLANS, planId)) {
       showMessage("Invalid subscription plan.", "error");
       return;
@@ -274,6 +303,7 @@ button{width:100%;margin-top:auto;padding:12px 10px;border:0;border-radius:11px;
     }
 
     const user = auth ? auth.currentUser : null;
+
     if (!user || user.isAnonymous) {
       showMessage("Please sign in to your existing VitalStar account before purchasing.", "error");
       return;
@@ -285,16 +315,15 @@ button{width:100%;margin-top:auto;padding:12px 10px;border:0;border-radius:11px;
 
     try {
       const idToken = await user.getIdToken();
+
       const response = await fetch(CREATE_FUNCTION_URL, {
         method: "POST",
-        headers: {
-          "Authorization": "Bearer " + idToken,
-          "Content-Type": "application/json"
-        },
+        headers: getRequestHeaders(idToken),
         body: JSON.stringify({ planId })
       });
 
       let result;
+
       try {
         result = await response.json();
       } catch (_) {
@@ -310,6 +339,7 @@ button{width:100%;margin-top:auto;padding:12px 10px;border:0;border-radius:11px;
       }
 
       let checkout;
+
       try {
         checkout = new URL(result.authorization_url);
       } catch (_) {
@@ -326,13 +356,17 @@ button{width:100%;margin-top:auto;padding:12px 10px;border:0;border-radius:11px;
         " (₦" + PLANS[planId].priceNaira + ").",
         "success"
       );
+
       window.location.assign(checkout.href);
+
     } catch (error) {
       console.error("VitalStar subscription error:", error);
+
       showMessage(
         error && error.message ? error.message : "Something went wrong. Please try again.",
         "error"
       );
+
       busy = false;
       setBusy(false);
     }
@@ -344,11 +378,10 @@ button{width:100%;margin-top:auto;padding:12px 10px;border:0;border-radius:11px;
     });
   });
 
-  document.getElementById("year").textContent = String(new Date().getFullYear());
+  document.getElementById("year").textContent =
+    String(new Date().getFullYear());
 
   if (auth) {
-    // Set persistence before relying on the initial auth-state result.
-    // This is the same setting already used by the games index page.
     auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL)
       .catch((error) => {
         console.error("Could not set Firebase LOCAL persistence:", error);
@@ -357,21 +390,33 @@ button{width:100%;margin-top:auto;padding:12px 10px;border:0;border-radius:11px;
         auth.onAuthStateChanged((user) => {
           authReady = true;
           buttons.forEach((button) => { button.disabled = false; });
+
           const regularUser = user && !user.isAnonymous ? user : null;
+
           updateAccount(regularUser);
           verifyPaystackReturn(regularUser);
+
         }, (error) => {
           console.error("Firebase auth-state listener error:", error);
+
           authReady = true;
           buttons.forEach((button) => { button.disabled = false; });
+
           updateAccount(null);
-          showMessage("Could not check your VitalStar sign-in. Please refresh the page and try again.", "error");
+
+          showMessage(
+            "Could not check your VitalStar sign-in. Please refresh the page and try again.",
+            "error"
+          );
         });
       });
+
   } else {
     authReady = true;
     buttons.forEach((button) => { button.disabled = false; });
+
     updateAccount(null);
+
     showMessage(
       "Firebase is not initialized. Load the Firebase SDK scripts, then firebase.js.",
       "error"
