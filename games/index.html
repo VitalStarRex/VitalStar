@@ -843,7 +843,7 @@ const authReady = new Promise(r=>{const off=auth.onAuthStateChanged(()=>{off();r
 const games = window.VS.rows.flatMap(r=>r.items);
 const $ = id => document.getElementById(id);
 let filter='all', currentUser=null, playerName='Player', stats={played:0,wins:0,coins:0,best:0};
-let saving=false, subActive=false, subCheck=Promise.resolve(), checking=true;
+let saving=false, subActive=false, subCheck=Promise.resolve(), checking=true, subMsg=null;
 function notice(message,error=false){$('firebaseNotice').textContent=message;$('firebaseNotice').style.color=error?'#ff8b9b':''}
 function setAuthUI(user){
  currentUser=user;
@@ -869,16 +869,21 @@ function watchCardImage(card,image){
 }
 function renderGames(){}
 async function checkSubscription(user){
- subActive=false;
+ subActive=false;subMsg=null;
  if(user){
   try{
    const s=await db.doc('subscription/'+user.uid).get();
    if(s.exists){
     const d=s.data();let exp=d.expiresAt;
     if(exp&&typeof exp.toMillis==='function')exp=exp.toMillis();
-    subActive=d.status==='active'&&Number(exp)>Date.now();
-   }
-  }catch(e){console.warn('Subscription check failed:',e)}
+    const ms=Number(exp)||0;
+    subActive=d.status==='active'&&ms>Date.now();
+    if(!subActive)subMsg={t:'Subscription status: '+(d.status||'unknown')+(ms?', expires '+new Date(ms).toLocaleString():', no expiry date saved')+'.',e:false};
+   }else subMsg={t:'No subscription record found for this account.',e:false};
+  }catch(e){
+   console.warn('Subscription check failed:',e);
+   subMsg={t:'Could not read your subscription ('+(e.code||e.message)+'). Check the Firestore rules for subscription/{uid}.',e:true};
+  }
  }
  applyLocks();
 }
@@ -1063,6 +1068,7 @@ auth.onAuthStateChanged(async found=>{
   await Promise.all([loadProfile(user),subCheck]);
  }finally{
   if(checking){checking=false;setAuthUI(user);updateProfile();applyLocks()}
+  if(user&&subMsg)notice(subMsg.t,subMsg.e);
  }
 });
 // safety: never stay on "loading" forever if Firebase does not answer
