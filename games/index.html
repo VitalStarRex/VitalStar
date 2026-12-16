@@ -431,6 +431,36 @@ body.light #empty,body.light footer{color:#a8c1e5}
 .adm-grid i{display:block;font-style:normal;font-size:11px;color:#8ea9d3}.adm-grid b{font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}
 #adminMsg{font-size:13px;margin:0 0 10px}
 </style>
+<style id="tidy">
+header .actions{flex-wrap:nowrap;flex:none}
+@media(max-width:520px){header{padding:10px 12px!important}.logo{letter-spacing:2px!important}header .btn{padding:8px 12px!important;white-space:nowrap}}
+/* banner: no black bars, more room under the button */
+.hero.movie:before,.hero.movie:after{display:none}
+.hero.movie .title{padding-bottom:26px}
+#gameAuthControls:empty,#firebaseNotice:empty{display:none}
+</style>
+<style id="adminTidy">
+#adminPop{text-align:left;width:min(720px,96vw)}
+.adm-head{padding:12px 14px;flex:none}.adm-head h2{font-size:18px!important;white-space:nowrap}.adm-head .actions{flex-wrap:nowrap}.adm-head .btn{padding:8px 13px!important;font-size:13px}
+.adm-body{padding:14px 14px 24px;overscroll-behavior:contain}
+#adminMsg:empty{display:none}
+.adm-free{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:center}.adm-free p{grid-column:1;grid-row:1}.adm-free .vs-switch{grid-column:2;grid-row:1}
+.adm-free label{grid-column:1/-1}.adm-free input[type=datetime-local]{width:100%;color-scheme:dark}
+.adm-stats{grid-template-columns:repeat(3,1fr)}.adm-stats div{padding:9px 4px}.adm-stats strong{font-size:20px}
+.adm-tools input{flex:1 1 100%}
+.adm-filters{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}.adm-filters button{flex:none;padding:8px 14px}
+.adm-row{padding:0}.adm-row summary{display:flex;align-items:center;gap:10px;padding:12px;cursor:pointer;list-style:none}.adm-row summary::-webkit-details-marker{display:none}
+.adm-row summary:after{content:"▾";color:#8ea9d3;flex:none}.adm-row[open] summary:after{content:"▴"}
+.adm-id{flex:1 1 0}.adm-id .dot{color:#2ee59d;margin-right:5px}
+.adm-row summary .bd{flex:none}
+.adm-more{padding:0 12px 12px}.adm-more p{margin:0 0 10px;font-size:13px;color:#a8c1e5;overflow-wrap:anywhere}
+.adm-grid{grid-template-columns:repeat(2,minmax(0,1fr));margin:0}.adm-head .btn{white-space:nowrap}
+#adminPop h2,body.light #adminPop h2{color:#d9faff!important}
+#adminPop input,body.light #adminPop input{background:#030a19!important;color:#f4f8ff!important}
+.adm-grid b{white-space:normal!important;overflow-wrap:anywhere}
+.adm-grid div.wide{grid-column:1/-1}.adm-grid div.wide b{white-space:normal;overflow-wrap:anywhere}
+@media(max-width:600px){#adminPop{width:100%;max-width:100%;height:100%;height:100dvh;max-height:100dvh;margin:0;border:0!important;border-radius:0!important}}
+</style>
 </head>
 <body data-tab="cls">
 <div class="loader" id="loader" role="status"><div class="ring"></div><span id="loaderText">Loading games…</span></div>
@@ -441,7 +471,7 @@ body.light #empty,body.light footer{color:#a8c1e5}
 <div class="search"><input id="search" type="search" placeholder="🔍 Search games..." aria-label="Search games"></div>
 <div class="tabs" role="tablist" aria-label="Game categories"><button type="button" class="tab on" role="tab" aria-selected="true" data-cat="cls">🏆 Classics</button><button type="button" class="tab" role="tab" aria-selected="false" data-cat="off">🕹️ Offline Games</button></div>
 <section class="games-section" id="gamesRows" aria-label="VitalStar games"></section><p class="muted" id="empty" hidden>No games found.</p>
-<dialog id="adminPop" aria-labelledby="adminTitle"><div class="adm-head"><h2 id="adminTitle">🛠 Admin panel</h2><div class="actions"><button class="btn" id="adminRefresh" type="button">↻ Refresh</button><button class="btn" id="adminClose" type="button">Close</button></div></div><div class="adm-body"><p id="adminMsg" class="muted"></p><div class="adm-card adm-free"><p><b>🎉 Free access for everyone</b><span id="freeState">Off – only subscribers and trial users can play premium games.</span></p><label>Switch off automatically (optional)<input type="datetime-local" id="freeUntil"></label><button class="vs-switch" id="freeSwitch" type="button" role="switch" aria-checked="false" aria-label="Unlock all games for everyone"></button></div><div class="adm-stats" id="adminStats"></div><div class="adm-tools"><input id="adminSearch" type="search" placeholder="🔍 Search name, email, username or ID" aria-label="Search users"></div><div class="adm-filters" id="adminFilters"><button type="button" class="on" data-f="all">All</button><button type="button" data-f="online">Online</button><button type="button" data-f="paid">Subscribed</button><button type="button" data-f="trial">Trial</button><button type="button" data-f="expired">Expired</button><button type="button" data-f="none">No plan</button></div><div id="adminList"></div></div></dialog>
+<dialog id="adminPop" aria-labelledby="adminTitle"><div class="adm-head"><h2 id="adminTitle">🛠 Admin panel</h2><div class="actions"><button class="btn" id="adminRefresh" type="button">↻ Refresh</button><button class="btn" id="adminClose" type="button">Close</button></div></div><div class="adm-body"><p id="adminMsg" class="muted"></p><div class="adm-card adm-free"><p><b>🎉 Free access for everyone</b><span id="freeState">Off – only subscribers and trial users can play premium games.</span></p><label>Switch off automatically (optional)<input type="datetime-local" id="freeUntil"></label><button class="vs-switch" id="freeSwitch" type="button" role="switch" aria-checked="false" aria-label="Unlock all games for everyone"></button></div><div class="adm-stats" id="adminStats"></div><div class="adm-tools"><input id="adminSearch" type="search" placeholder="🔍 Search users" aria-label="Search users"></div><div class="adm-filters" id="adminFilters"><button type="button" class="on" data-f="all">All</button><button type="button" data-f="online">Online</button><button type="button" data-f="paid">Subscribed</button><button type="button" data-f="trial">Trial</button><button type="button" data-f="expired">Expired</button><button type="button" data-f="none">No plan</button></div><div id="adminList"></div></div></dialog>
 <dialog id="loginPop" aria-labelledby="popTitle"><div class="lock">🔒</div><h2 id="popTitle">Login to play</h2><p class="muted">Log in with your VitalStar account to play <b id="popGame">this game</b>.</p><a class="cta" href="https://vitalstar.web.app/gamesreg.html">Login</a><button class="btn" id="popClose" type="button">Not now</button></dialog>
 <script>
 /* Shared game catalogue + renderer. Works even if Firebase cannot initialize (cards become plain links). */
@@ -882,8 +912,7 @@ function setAuthUI(user){
  $('authBtn').textContent=user?'Logout':'Login';
  const controls=$('gameAuthControls'); controls.replaceChildren();
  if(user){
-  const account=document.createElement('span');account.className='muted';account.textContent='Signed in';
-  controls.append(account);
+  /* signed in: the profile card already shows this */
  }else{
   const hint=document.createElement('span');hint.className='muted';hint.textContent='Log in to play';controls.append(hint);
  }
@@ -994,7 +1023,7 @@ async function loadProfile(user){
   }
   await syncOnlineStats(user);
   updateProfile();loadLeaderboard();
-  notice('Signed in. Your profile and game activity are connected to Firebase.');
+  notice('');
  }catch(e){playerName=String(user.displayName||user.email?.split('@')[0]||'Player').slice(0,30);updateProfile();notice('Signed in, but your saved stats could not load. Check your Firestore rules: '+e.message,true)}
 }
 /* Games save online wins/kills in their own wallet docs and never write gameLeaderboard, so the hub totals them and publishes the result */
@@ -1173,11 +1202,13 @@ function renderAdmin(){
  const rows=R.filter(r=>(adminFilter==='all'||(adminFilter==='online'?r.online:r.sub===adminFilter))&&(!q||(r.name+' '+r.email+' '+r.username+' '+r.id).toLowerCase().includes(q)));
  const list=$('adminList');
  if(!rows.length){list.innerHTML='<p class="muted">No users found.</p>';return}
- const subLabel=r=>r.sub==='paid'?'✅ Subscribed · ends '+fmtDate(r.subMs):r.sub==='trial'?'🎁 Trial · ends '+fmtDate(r.subMs):r.sub==='expired'?'⚠️ Expired '+(r.subMs?fmtDate(r.subMs):''):'— No plan';
- const cell=(k,v)=>'<div><i>'+k+'</i><b title="'+esc(v)+'">'+esc(v)+'</b></div>';
- list.innerHTML=rows.map(r=>'<div class="adm-row"><div class="adm-top"><span class="adm-av">'+esc(r.name.charAt(0).toUpperCase()||'?')+'</span><div class="adm-id"><b>'+esc(r.name)+'</b><small>'+esc(r.email||'no email')+'</small></div><div class="adm-badges"><span class="bd '+(r.online?'on':'')+'">'+(r.online?'● Online':'○ Offline · '+esc(ago(r.seen)))+'</span><span class="bd s-'+r.sub+'">'+esc(subLabel(r))+'</span></div></div><div class="adm-grid">'+
-  cell('Level',LV_ICONS[r.level-1]+' Level '+r.level)+cell('Online wins',r.wins)+cell('Online kills',r.kills)+cell('Leaderboard (wins)',r.rank?'#'+r.rank:'Not ranked')+cell('Leaderboard (kills)',r.killRank?'#'+r.killRank:'Not ranked')+
-  cell('Username',r.username||'—')+cell('Phone',r.phone||'—')+cell('Joined',r.joined?fmtDate(r.joined):'—')+cell('User ID',r.id)+'</div></div>').join('');
+ const subLabel=r=>r.sub==='paid'?'✅ Subscribed · ends '+fmtDate(r.subMs):r.sub==='trial'?'🎁 Trial · ends '+fmtDate(r.subMs):r.sub==='expired'?'⚠️ Expired '+(r.subMs?fmtDate(r.subMs):''):'No plan';
+ const short={paid:'Paid',trial:'Trial',expired:'Expired',none:'No plan'};
+ const cell=(k,v,c)=>'<div'+(c?' class="'+c+'"':'')+'><i>'+k+'</i><b title="'+esc(v)+'">'+esc(v)+'</b></div>';
+ const open=new Set([...list.querySelectorAll('details[open]')].map(d=>d.dataset.id));
+ list.innerHTML=rows.map(r=>'<details class="adm-row" data-id="'+esc(r.id)+'"'+(open.has(r.id)?' open':'')+'><summary><span class="adm-av">'+esc(r.name.charAt(0).toUpperCase()||'?')+'</span><div class="adm-id"><b>'+(r.online?'<span class="dot" title="Online">●</span>':'')+esc(r.name)+'</b><small>'+esc(r.email||'no email')+'</small></div><span class="bd s-'+r.sub+'">'+short[r.sub]+'</span></summary><div class="adm-more"><p>'+(r.online?'Online now':'Last seen '+esc(ago(r.seen)))+'<br>'+esc(subLabel(r))+'</p><div class="adm-grid">'+
+  cell('Level',LV_ICONS[r.level-1]+' Level '+r.level)+cell('Online wins',r.wins)+cell('Online kills',r.kills)+cell('Rank (wins)',r.rank?'#'+r.rank:'Not ranked')+cell('Rank (kills)',r.killRank?'#'+r.killRank:'Not ranked')+
+  cell('Joined',r.joined?fmtDate(r.joined):'—')+cell('Username',r.username||'—')+cell('Phone',r.phone||'—')+cell('User ID',r.id,'wide')+'</div></div></details>').join('');
 }
 showChecking();
 auth.onAuthStateChanged(async found=>{
