@@ -3,39 +3,117 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#080d20">
+<meta name="theme-color" content="#070b1a">
 <title>VitalStar | Game Subscription</title>
 <style>
-:root{color-scheme:dark;--bg:#080d20;--panel:#111a33;--muted:#aebbd8;--cyan:#00c8ff;--border:rgba(157,183,255,.2)}
-*{box-sizing:border-box}body{margin:0;min-height:100vh;padding:24px 16px 40px;background:radial-gradient(ellipse at 15% 0%,rgba(0,200,255,.15),transparent 38%),radial-gradient(ellipse at 90% 15%,rgba(134,80,255,.18),transparent 35%),var(--bg);color:#f5f7ff;font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
-.shell{width:min(100%,980px);margin:auto}header{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:8px 0 30px}.brand{font-size:1.35rem;font-weight:850}.brand span{color:var(--cyan)}a{color:var(--muted);text-decoration:none;border:1px solid var(--border);border-radius:999px;padding:9px 14px;font-size:.9rem}
-.hero{text-align:center;max-width:680px;margin:16px auto 30px}.eyebrow{color:var(--cyan);font-weight:750;font-size:.78rem;letter-spacing:2px;text-transform:uppercase}h1{font-size:clamp(2rem,6vw,3.3rem);line-height:1.08;margin:12px 0}.hero p{color:var(--muted);line-height:1.65}.account,.notice{margin:20px auto 0;padding:13px 16px;border:1px solid var(--border);background:rgba(17,26,51,.85);border-radius:14px;max-width:680px;color:var(--muted);font-size:.92rem;overflow-wrap:anywhere}
-.plans{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:28px}.plan{display:flex;flex-direction:column;min-width:0;padding:20px 16px;border:1px solid var(--border);border-radius:18px;background:linear-gradient(160deg,#172342,#0e162c)}.plan.featured{border-color:rgba(0,200,255,.65)}.plan h2{margin:0;font-size:1.08rem}.duration,.detail{color:var(--muted);font-size:.86rem;margin-top:5px}.price{font-size:clamp(1.7rem,4vw,2.2rem);font-weight:850;margin:19px 0 5px}.detail{min-height:38px;line-height:1.45}
-button{width:100%;margin-top:auto;padding:12px 10px;border:0;border-radius:11px;background:linear-gradient(100deg,var(--cyan),#79e5ff);color:#061323;font-weight:800;font-size:.94rem;min-height:45px;cursor:pointer}button:disabled{opacity:.55;cursor:not-allowed}
-.notice{display:none;line-height:1.5}.notice.show{display:block}.notice.error{border-color:rgba(255,119,119,.5);color:#ffd1d1}.notice.success{border-color:rgba(80,214,160,.5);color:#c8ffe8}.retry-verify{display:inline-block;width:auto;margin:12px 0 0;padding:9px 15px;border:1px solid var(--cyan);background:transparent;color:var(--cyan)}.security,footer{text-align:center;color:#8290b0;font-size:.82rem;line-height:1.6;margin:26px auto 0;max-width:700px}
-@media(max-width:760px){.plans{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:390px){body{padding-inline:12px}.plans{gap:9px}.plan{padding:16px 12px}.price{font-size:1.7rem}}
+:root{
+  color-scheme:dark;
+  --bg:#070b1a;--text:#f5f7ff;--muted:#a9b6d6;--cyan:#00c8ff;--violet:#8b5cf6;--green:#34d399;--red:#ff7b7b;
+  --glass:rgba(255,255,255,.05);--border:rgba(160,185,255,.18);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0;min-height:100vh;padding:20px 16px 44px;color:var(--text);
+  font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  background:
+    radial-gradient(60% 40% at 10% 0%,rgba(0,200,255,.20),transparent 60%),
+    radial-gradient(55% 40% at 95% 10%,rgba(139,92,246,.24),transparent 60%),
+    radial-gradient(50% 35% at 50% 100%,rgba(0,200,255,.10),transparent 60%),
+    var(--bg);
+  background-attachment:fixed;
+}
+.shell{width:min(100%,1000px);margin:auto}
+
+/* Header */
+header{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:6px 0 18px}
+.brand{display:flex;align-items:center;gap:10px;font-size:1.3rem;font-weight:850;letter-spacing:.3px}
+.logo{display:grid;place-items:center;width:36px;height:36px;border-radius:11px;background:linear-gradient(135deg,var(--cyan),var(--violet));color:#fff;font-size:1rem;box-shadow:0 6px 20px rgba(0,200,255,.35)}
+.back{color:var(--muted);text-decoration:none;border:1px solid var(--border);background:var(--glass);backdrop-filter:blur(10px);border-radius:999px;padding:9px 15px;font-size:.88rem;transition:.2s}
+.back:hover{color:#fff;border-color:rgba(0,200,255,.6)}
+
+/* Status message: sticks to the top so it is always visible */
+.notice{
+  display:none;position:sticky;top:10px;z-index:50;margin:0 auto 18px;max-width:720px;
+  padding:14px 16px 14px 18px;border-radius:16px;border:1px solid var(--border);
+  background:rgba(14,22,44,.92);backdrop-filter:blur(14px);
+  box-shadow:0 14px 40px rgba(0,0,0,.45);
+  color:var(--muted);font-size:.93rem;line-height:1.55;overflow-wrap:anywhere;
+  border-left:4px solid var(--cyan);
+}
+.notice.show{display:block;animation:drop .35s ease}
+.notice.error{border-color:rgba(255,123,123,.5);border-left-color:var(--red);color:#ffd9d9}
+.notice.success{border-color:rgba(52,211,153,.5);border-left-color:var(--green);color:#cffff0}
+@keyframes drop{from{opacity:0;transform:translateY(-10px)}to{opacity:1;transform:none}}
+
+/* Hero */
+.hero{text-align:center;max-width:700px;margin:10px auto 26px}
+.eyebrow{display:inline-block;padding:6px 14px;border-radius:999px;border:1px solid rgba(0,200,255,.4);background:rgba(0,200,255,.08);color:var(--cyan);font-weight:750;font-size:.74rem;letter-spacing:2px;text-transform:uppercase}
+h1{font-size:clamp(2rem,6.5vw,3.4rem);line-height:1.08;margin:16px 0 12px;background:linear-gradient(120deg,#fff 30%,#9fe9ff 70%,#c4b5fd);-webkit-background-clip:text;background-clip:text;color:transparent}
+.account{
+  margin:20px auto 0;padding:12px 16px;max-width:520px;border:1px solid var(--border);border-radius:14px;
+  background:var(--glass);backdrop-filter:blur(10px);color:var(--muted);font-size:.92rem;overflow-wrap:anywhere
+}
+.account strong{color:#fff}
+
+/* Plans */
+.plans{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:20px auto 0;max-width:720px}
+.plan{
+  position:relative;display:flex;flex-direction:column;min-width:0;padding:14px 12px 12px;
+  border:1px solid var(--border);border-radius:16px;
+  background:linear-gradient(160deg,rgba(255,255,255,.07),rgba(255,255,255,.02));
+  backdrop-filter:blur(8px);transition:transform .2s,border-color .2s,box-shadow .2s;
+}
+.plan:hover{transform:translateY(-3px);border-color:rgba(0,200,255,.55);box-shadow:0 18px 40px rgba(0,200,255,.12)}
+.plan.featured{border-color:rgba(139,92,246,.7);background:linear-gradient(160deg,rgba(139,92,246,.22),rgba(0,200,255,.08));box-shadow:0 18px 44px rgba(139,92,246,.2)}
+.badge{position:absolute;top:-10px;left:50%;transform:translateX(-50%);padding:3px 10px;border-radius:999px;background:linear-gradient(100deg,var(--violet),var(--cyan));color:#fff;font-size:.62rem;font-weight:800;letter-spacing:1px;text-transform:uppercase;white-space:nowrap}
+.plan h2{margin:0;font-size:.98rem}
+.duration{color:var(--muted);font-size:.78rem;margin-top:3px}
+.price{font-size:clamp(1.4rem,3.5vw,1.8rem);font-weight:850;margin:10px 0 6px;letter-spacing:-.5px}
+.price{margin-bottom:12px}
+button{
+  width:100%;margin-top:auto;padding:9px 10px;border:0;border-radius:10px;min-height:38px;cursor:pointer;
+  background:linear-gradient(100deg,var(--cyan),#7be7ff);color:#04121f;font-weight:800;font-size:.88rem;
+  transition:transform .15s,box-shadow .15s,opacity .15s;
+}
+button:hover:not(:disabled){transform:translateY(-1px);box-shadow:0 8px 22px rgba(0,200,255,.35)}
+button:active:not(:disabled){transform:scale(.98)}
+button:disabled{opacity:.55;cursor:not-allowed}
+.plan.featured button{background:linear-gradient(100deg,var(--violet),var(--cyan));color:#fff}
+.retry-verify{display:inline-block;width:auto;margin:12px 0 0;padding:9px 16px;min-height:0;border:1px solid var(--cyan);background:transparent;color:var(--cyan)}
+
+footer{text-align:center;color:#8290b0;font-size:.82rem;line-height:1.6;margin:28px auto 0;max-width:700px}
+
+@media(max-width:760px){.plans{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:390px){body{padding-inline:12px}.plans{gap:9px}.plan{padding:12px 10px 10px}.price{font-size:1.4rem}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
 </style>
 </head>
 <body>
 <main class="shell">
-<header><div class="brand"><span>✦</span> VitalStar</div><a href="home.html">Back to VitalStar</a></header>
-<section class="hero">
-<div class="eyebrow">Premium gaming access</div>
-<h1>Choose your subscription</h1>
-<p>Choose the access period that works for you. Payments are processed through Paystack. Your subscription is not activated until the payment is verified by the server.</p>
-<div class="account" id="accountStatus" role="status" aria-live="polite">Checking your VitalStar sign-in…</div>
-</section>
-<section class="plans" aria-label="Subscription plans">
-<article class="plan"><h2>Weekly</h2><div class="duration">7 days of access</div><div class="price">₦150</div><div class="detail">A one-week subscription.</div><button type="button" data-plan="week_1">Continue</button></article>
-<article class="plan"><h2>2 Weeks</h2><div class="duration">14 days of access</div><div class="price">₦300</div><div class="detail">Two weeks of access.</div><button type="button" data-plan="week_2">Continue</button></article>
-<article class="plan featured"><h2>3 Weeks</h2><div class="duration">21 days of access</div><div class="price">₦450</div><div class="detail">Three weeks of access.</div><button type="button" data-plan="week_3">Continue</button></article>
-<article class="plan"><h2>4 Weeks</h2><div class="duration">28 days of access</div><div class="price">₦600</div><div class="detail">Four weeks of access.</div><button type="button" data-plan="week_4">Continue</button></article>
-<article class="plan featured"><h2>1 Month</h2><div class="duration">31 days of access</div><div class="price">₦650</div><div class="detail">Thirty-one days of premium access.</div><button type="button" data-plan="month_1">Continue</button></article>
-</section>
+<header>
+  <div class="brand"><span class="logo">✦</span><span>VitalStar</span></div>
+  <a class="back" href="home.html">← Back to VitalStar</a>
+</header>
+
 <div id="message" class="notice" role="alert" aria-live="assertive"></div>
-<p class="security">Secure checkout · NGN pricing · No wallet or coin crediting. Subscription access is granted only after server-side payment verification.</p>
+
+<section class="hero">
+  <div class="eyebrow">Premium gaming access</div>
+  <h1>Choose your subscription</h1>
+  <div class="account" id="accountStatus" role="status" aria-live="polite">Checking your VitalStar sign-in…</div>
+</section>
+
+<section class="plans" aria-label="Subscription plans">
+<article class="plan"><h2>Weekly</h2><div class="duration">7 days of access</div><div class="price">₦150</div><button type="button" data-plan="week_1">Continue</button></article>
+<article class="plan"><h2>2 Weeks</h2><div class="duration">14 days of access</div><div class="price">₦300</div><button type="button" data-plan="week_2">Continue</button></article>
+<article class="plan"><h2>3 Weeks</h2><div class="duration">21 days of access</div><div class="price">₦450</div><button type="button" data-plan="week_3">Continue</button></article>
+<article class="plan"><h2>4 Weeks</h2><div class="duration">28 days of access</div><div class="price">₦600</div><button type="button" data-plan="week_4">Continue</button></article>
+<article class="plan featured"><span class="badge">Best value</span><h2>1 Month</h2><div class="duration">31 days of access</div><div class="price">₦650</div><button type="button" data-plan="month_1">Continue</button></article>
+</section>
 <footer>© <span id="year"></span> VitalStar. All rights reserved.</footer>
 </main>
+
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
@@ -69,9 +147,12 @@ button{width:100%;margin-top:auto;padding:12px 10px;border:0;border-radius:11px;
 
   buttons.forEach((button) => { button.disabled = true; });
 
+  // Messages appear in the box at the top of the page, and the page
+  // scrolls up so the person always sees the result.
   function showMessage(message, type) {
     messageBox.textContent = message;
     messageBox.className = "notice show " + (type || "");
+    window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
   function setBusy(value) {
