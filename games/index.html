@@ -401,16 +401,47 @@ body.light #empty,body.light footer{color:#a8c1e5}
 .game.checking:before{filter:grayscale(.6) brightness(.7)!important}
 .game.locked .play{background:linear-gradient(#6b7280,#374151)!important;box-shadow:inset 0 1px 0 #ffffff55,0 4px 0 #1f2937!important}
 </style>
+<style id="vsAdmin">
+.sub-box{display:flex;align-items:center;gap:6px 14px;flex-wrap:wrap;margin:12px 0 4px;padding:12px 14px;border-radius:14px;border:1px solid #24517e;background:linear-gradient(140deg,#09182d,#080e20)}
+.sub-box b{font-size:15px;color:#f4f8ff}.sub-box span{font-size:13px;color:#a8c1e5}.sub-box .btn{margin-left:auto;padding:7px 14px}
+.sub-box .sub-free{flex-basis:100%;color:#ffca48;font-weight:700}
+.sub-active{border-color:#2ee59d;box-shadow:0 0 14px #2ee59d2e}.sub-trial{border-color:#ffca48;box-shadow:0 0 14px #ffca4830}.sub-expired{border-color:#ff7b7b}.sub-none{border-color:#a8c1e566}
+#adminPop{width:min(980px,96vw);max-height:92vh;padding:0;border:1px solid #21efff;border-radius:18px;background:#050b1d;color:#f4f8ff;overflow:hidden;box-shadow:0 0 40px #00d9ff40}
+#adminPop::backdrop{background:#000b}
+#adminPop[open]{display:flex;flex-direction:column}
+.adm-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 16px;border-bottom:1px solid #203f78}
+.adm-head h2{margin:0}.adm-body{overflow-y:auto;padding:14px 16px 20px;-webkit-overflow-scrolling:touch}
+.adm-card{border:1px solid #244b83;border-radius:14px;padding:12px 14px;margin-bottom:14px;background:#07142b}
+.adm-free{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.adm-free p{margin:0;flex:1 1 220px;font-size:13px;color:#a8c1e5}.adm-free p b{display:block;color:#f4f8ff;font-size:15px}
+.vs-switch{position:relative;width:56px;height:30px;border-radius:30px;border:1px solid #4a5f86;background:#1b2740;padding:0;flex:none}
+.vs-switch:after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#a8c1e5;transition:.2s}
+.vs-switch[aria-checked="true"]{background:#0e7a52;border-color:#2ee59d}.vs-switch[aria-checked="true"]:after{left:29px;background:#fff}
+.adm-free label{font-size:12px;color:#a8c1e5;display:flex;flex-direction:column;gap:3px}.adm-free input[type=datetime-local]{border-radius:10px;padding:8px 10px;width:auto}
+.adm-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px;margin-bottom:14px}
+.adm-stats div{border:1px solid #24517e;border-radius:12px;padding:10px;text-align:center;background:#08122a}.adm-stats strong{display:block;font-size:22px;color:#21efff}.adm-stats span{font-size:11px;color:#a8c1e5}
+.adm-tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}.adm-tools input{flex:1 1 200px;width:auto}
+.adm-filters{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}.adm-filters button{border:1px solid #34477d;background:#070d20;color:#f4f8ff;border-radius:20px;padding:6px 12px;font-size:13px}
+.adm-filters button.on{background:linear-gradient(90deg,#00d9f4,#376dff);color:#001329;font-weight:800;border-color:#4af5ff}
+.adm-row{border:1px solid #24406f;border-radius:14px;padding:12px;margin-bottom:10px;background:#07122a}
+.adm-top{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.adm-av{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-weight:900;background:linear-gradient(135deg,#21efff,#bd42ff);color:#021021;flex:none}
+.adm-id{min-width:0;flex:1 1 150px}.adm-id b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.adm-id small{color:#a8c1e5;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.adm-badges{display:flex;gap:6px;flex-wrap:wrap}.bd{font-size:12px;font-weight:700;border-radius:20px;padding:4px 10px;border:1px solid #4a5f86;background:#101b33;color:#c9dcf7;white-space:nowrap}
+.bd.on{border-color:#2ee59d;color:#2ee59d}.bd.s-paid{border-color:#2ee59d;color:#2ee59d}.bd.s-trial{border-color:#ffca48;color:#ffca48}.bd.s-expired{border-color:#ff7b7b;color:#ff9d9d}
+.adm-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:8px;margin-top:10px}.adm-grid div{background:#050d20;border:1px solid #1c3562;border-radius:10px;padding:7px 9px;min-width:0}
+.adm-grid i{display:block;font-style:normal;font-size:11px;color:#8ea9d3}.adm-grid b{font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}
+#adminMsg{font-size:13px;margin:0 0 10px}
+</style>
 </head>
 <body data-tab="cls">
 <div class="loader" id="loader" role="status"><div class="ring"></div><span id="loaderText">Loading games…</span></div>
-<header><div class="logo"><span class="star">✦</span> VITALSTAR</div><div class="actions"><a class="btn" id="authBtn" href="https://vitalstar.web.app/gamesreg.html">Login</a></div></header>
+<header><div class="logo"><span class="star">✦</span> VITALSTAR</div><div class="actions"><button class="btn" id="adminBtn" type="button" hidden>🛠 Admin</button><a class="btn" id="authBtn" href="https://vitalstar.web.app/gamesreg.html">Login</a></div></header>
 <main>
 <section class="hero movie"><canvas id="movie" aria-hidden="true"></canvas><span class="badge">🎬 <span id="sceneName">VitalStar</span></span><div class="title"><h1>VITALSTAR</h1><div class="hero-sub">GAMES</div><p>Connect, compete and shine!</p><a class="cta" href="#gamesRows">▶ Explore Games</a></div></section>
-<section class="panel"><div class="profile-line"><h2>👤 VitalStar Classics Profile</h2><span class="muted"><span class="online-dot"></span><span id="playerName">Player</span><span id="playerLevel" class="muted" style="margin-left:8px;font-weight:800" hidden></span></span><button class="btn prof-toggle" id="profToggle" type="button" aria-expanded="false" aria-controls="profBody"><span id="profToggleText">Expand</span><span id="profArrow">▾</span></button></div><div id="profBody" class="prof-body" hidden><div class="stats"><div class="stat"><strong id="gamesPlayed">0</strong><span>Games played</span></div><div class="stat"><strong id="wins">0</strong><span>Wins recorded</span></div><div class="stat"><strong id="coins">0</strong><span>Virtual coins</span></div><div class="stat"><strong id="bestScore">0</strong><span>Best score</span></div></div><div class="stats stats-online"><div class="stat"><strong id="onlineWins">0</strong><span>Online wins</span></div><div class="stat"><strong id="onlineKills">0</strong><span>Online kills</span></div></div><button class="btn pbtn" id="levelToggle" type="button" aria-expanded="false" aria-controls="levelPanel"><span>⭐ Level &amp; qualifications</span><span id="levelArrow">▾</span></button><div id="levelPanel" class="lvl-panel" hidden></div><div class="lb"><h3 class="lb-title">🏅 Top 5 Online – All Games</h3><div class="lb-cols"><div><h4>Highest wins</h4><ol id="lbWins" class="lb-list"></ol></div><div><h4>Most kills</h4><ol id="lbKills" class="lb-list"></ol></div></div><p id="myRank" class="my-rank" hidden></p><p id="lbNote" class="muted lb-note">Log in to see the leaderboard.</p></div></div><div class="profile-line" style="margin-top:12px"><div id="gameAuthControls" class="actions"></div></div><p id="firebaseNotice" class="muted" role="status">Log in to your VitalStar Games account before playing or saving game activity.</p></section>
+<section class="panel"><div class="profile-line"><h2>👤 VitalStar Classics Profile</h2><span class="muted"><span class="online-dot"></span><span id="playerName">Player</span><span id="playerLevel" class="muted" style="margin-left:8px;font-weight:800" hidden></span></span><button class="btn prof-toggle" id="profToggle" type="button" aria-expanded="false" aria-controls="profBody"><span id="profToggleText">Expand</span><span id="profArrow">▾</span></button></div><div id="subBox" class="sub-box" hidden></div><div id="profBody" class="prof-body" hidden><div class="stats"><div class="stat"><strong id="gamesPlayed">0</strong><span>Games played</span></div><div class="stat"><strong id="wins">0</strong><span>Wins recorded</span></div><div class="stat"><strong id="coins">0</strong><span>Virtual coins</span></div><div class="stat"><strong id="bestScore">0</strong><span>Best score</span></div></div><div class="stats stats-online"><div class="stat"><strong id="onlineWins">0</strong><span>Online wins</span></div><div class="stat"><strong id="onlineKills">0</strong><span>Online kills</span></div></div><button class="btn pbtn" id="levelToggle" type="button" aria-expanded="false" aria-controls="levelPanel"><span>⭐ Level &amp; qualifications</span><span id="levelArrow">▾</span></button><div id="levelPanel" class="lvl-panel" hidden></div><div class="lb"><h3 class="lb-title">🏅 Top 5 Online – All Games</h3><div class="lb-cols"><div><h4>Highest wins</h4><ol id="lbWins" class="lb-list"></ol></div><div><h4>Most kills</h4><ol id="lbKills" class="lb-list"></ol></div></div><p id="myRank" class="my-rank" hidden></p><p id="lbNote" class="muted lb-note">Log in to see the leaderboard.</p></div></div><div class="profile-line" style="margin-top:12px"><div id="gameAuthControls" class="actions"></div></div><p id="firebaseNotice" class="muted" role="status">Log in to your VitalStar Games account before playing or saving game activity.</p></section>
 <div class="search"><input id="search" type="search" placeholder="🔍 Search games..." aria-label="Search games"></div>
 <div class="tabs" role="tablist" aria-label="Game categories"><button type="button" class="tab on" role="tab" aria-selected="true" data-cat="cls">🏆 Classics</button><button type="button" class="tab" role="tab" aria-selected="false" data-cat="off">🕹️ Offline Games</button></div>
 <section class="games-section" id="gamesRows" aria-label="VitalStar games"></section><p class="muted" id="empty" hidden>No games found.</p>
+<dialog id="adminPop" aria-labelledby="adminTitle"><div class="adm-head"><h2 id="adminTitle">🛠 Admin panel</h2><div class="actions"><button class="btn" id="adminRefresh" type="button">↻ Refresh</button><button class="btn" id="adminClose" type="button">Close</button></div></div><div class="adm-body"><p id="adminMsg" class="muted"></p><div class="adm-card adm-free"><p><b>🎉 Free access for everyone</b><span id="freeState">Off – only subscribers and trial users can play premium games.</span></p><label>Switch off automatically (optional)<input type="datetime-local" id="freeUntil"></label><button class="vs-switch" id="freeSwitch" type="button" role="switch" aria-checked="false" aria-label="Unlock all games for everyone"></button></div><div class="adm-stats" id="adminStats"></div><div class="adm-tools"><input id="adminSearch" type="search" placeholder="🔍 Search name, email, username or ID" aria-label="Search users"></div><div class="adm-filters" id="adminFilters"><button type="button" class="on" data-f="all">All</button><button type="button" data-f="online">Online</button><button type="button" data-f="paid">Subscribed</button><button type="button" data-f="trial">Trial</button><button type="button" data-f="expired">Expired</button><button type="button" data-f="none">No plan</button></div><div id="adminList"></div></div></dialog>
 <dialog id="loginPop" aria-labelledby="popTitle"><div class="lock">🔒</div><h2 id="popTitle">Login to play</h2><p class="muted">Log in with your VitalStar account to play <b id="popGame">this game</b>.</p><a class="cta" href="https://vitalstar.web.app/gamesreg.html">Login</a><button class="btn" id="popClose" type="button">Not now</button></dialog>
 <script>
 /* Shared game catalogue + renderer. Works even if Firebase cannot initialize (cards become plain links). */
@@ -844,6 +875,7 @@ const games = window.VS.rows.flatMap(r=>r.items);
 const $ = id => document.getElementById(id);
 let filter='all', currentUser=null, playerName='Player', stats={played:0,wins:0,coins:0,best:0};
 let saving=false, subActive=false, subCheck=Promise.resolve(), checking=true, subMsg=null;
+let subInfo=null, freeAll=false, freeUntil=0, isAdmin=false, hb=null;
 function notice(message,error=false){$('firebaseNotice').textContent=message;$('firebaseNotice').style.color=error?'#ff8b9b':''}
 function setAuthUI(user){
  currentUser=user;
@@ -868,24 +900,52 @@ function watchCardImage(card,image){
  probe.src=`https://images.unsplash.com/${image}?auto=format&fit=crop&w=900&q=80`;
 }
 function renderGames(){}
+const TRIAL_MS=7*864e5;
+const tsMs=v=>{if(!v)return 0;if(typeof v.toMillis==='function')return v.toMillis();if(v instanceof Date)return v.getTime();const n=Number(v);if(n)return n;return Date.parse(v)||0};
+const fmtDate=ms=>new Date(ms).toLocaleString(undefined,{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'});
 async function checkSubscription(user){
- subActive=false;subMsg=null;
+ subActive=false;subMsg=null;subInfo=null;freeAll=false;freeUntil=0;isAdmin=false;
  if(user){
+  // 1) admin free-for-all switch and admin flag
+  try{const c=await db.doc('config/app').get();if(c.exists){const d=c.data();freeUntil=tsMs(d.freeUntil);freeAll=d.freeForAll===true&&(!freeUntil||freeUntil>Date.now())}}catch(e){console.warn('config/app',e)}
+  try{isAdmin=(await db.doc('admins/'+user.uid).get()).exists}catch(e){}
+  // 2) own subscription, or the 1-week free trial for newly registered accounts
   try{
-   const s=await db.doc('subscription/'+user.uid).get();
-   if(s.exists){
-    const d=s.data();let exp=d.expiresAt;
-    if(exp&&typeof exp.toMillis==='function')exp=exp.toMillis();
-    const ms=Number(exp)||0;
-    subActive=d.status==='active'&&ms>Date.now();
-    if(!subActive)subMsg={t:'Subscription status: '+(d.status||'unknown')+(ms?', expires '+new Date(ms).toLocaleString():', no expiry date saved')+'.',e:false};
-   }else subMsg={t:'No subscription record found for this account.',e:false};
+   const ref=db.doc('subscription/'+user.uid),s=await ref.get();let d=null,fresh=false;
+   if(s.exists)d=s.data();
+   else{
+    const created=Date.parse(user.metadata&&user.metadata.creationTime)||0,end=created+TRIAL_MS;
+    if(created&&end>Date.now()){
+     d={status:'active',plan:'trial',startedAt:created,expiresAt:end};fresh=true;
+     try{await ref.set(d)}catch(e){console.warn('Could not save trial record (check Firestore rules).',e)}
+    }
+   }
+   if(d){
+    const ms=tsMs(d.expiresAt),valid=d.status==='active'&&ms>Date.now();
+    subInfo={plan:d.plan||'paid',status:d.status,ms,valid};
+    if(fresh)subMsg={t:'🎁 Welcome! Your 1-week free trial has started – all games are unlocked until '+fmtDate(ms)+'.',e:false};
+    else if(!valid)subMsg={t:'Subscription status: '+(d.status||'unknown')+(ms?', ended '+fmtDate(ms):', no expiry date saved')+'.',e:false};
+   }else subMsg={t:'No active subscription. Subscribe to unlock the premium games.',e:false};
   }catch(e){
    console.warn('Subscription check failed:',e);
    subMsg={t:'Could not read your subscription ('+(e.code||e.message)+'). Check the Firestore rules for subscription/{uid}.',e:true};
   }
  }
+ subActive=!!(subInfo&&subInfo.valid)||freeAll;
  applyLocks();
+}
+function renderSubBox(){
+ const b=$('subBox');if(!b)return;
+ if(!currentUser){b.hidden=true;return}
+ const i=subInfo,now=Date.now(),valid=!!(i&&i.valid);
+ const left=ms=>{const d=Math.ceil((ms-now)/864e5);return d<=0?'ends today':d===1?'1 day left':d+' days left'};
+ let cls='sub-none',h='';
+ if(valid){cls=i.plan==='trial'?'sub-trial':'sub-active';h='<b>'+(i.plan==='trial'?'🎁 Free trial active':'✅ Subscription active')+'</b><span>Ends '+esc(fmtDate(i.ms))+' · '+left(i.ms)+'</span>'}
+ else if(i&&i.ms){cls='sub-expired';h='<b>⚠️ '+(i.plan==='trial'?'Your free trial has ended':'Your subscription has ended')+'</b><span>Ended '+esc(fmtDate(i.ms))+'</span>'}
+ else h='<b>🔒 No active subscription</b><span>Subscribe to unlock all premium games.</span>';
+ if(freeAll)h+='<span class="sub-free">🎉 All games are unlocked for everyone'+(freeUntil?' until '+esc(fmtDate(freeUntil)):' right now')+'!</span>';
+ else if(!valid)h+='<a class="btn" href="subscription.html">'+(i&&i.ms?'Renew':'Subscribe')+'</a>';
+ b.className='sub-box '+cls;b.innerHTML=h;b.hidden=false;
 }
 function showChecking(){
  $('authBtn').textContent='…';
@@ -895,6 +955,7 @@ function showChecking(){
  const c=$('gameAuthControls');c.replaceChildren();
  const h=document.createElement('span');h.className='muted';h.textContent='Checking sign-in…';c.append(h);
  $('lbNote').textContent='Loading…';
+ $('subBox').hidden=true;$('adminBtn').hidden=true;
  notice('Checking your sign-in…');
  document.querySelectorAll('.row-block[data-cat="cls"] .game').forEach(card=>{
   card.classList.remove('locked');card.classList.add('checking');
@@ -904,10 +965,11 @@ function showChecking(){
 }
 function applyLocks(){
  if(checking)return;
+ renderSubBox();$('adminBtn').hidden=!(currentUser&&isAdmin);
  document.querySelectorAll('.row-block[data-cat="cls"] .game').forEach(card=>{
   const tag=card.querySelector('.tag'),play=card.querySelector('.play');
   card.classList.remove('checking');card.classList.toggle('locked',!subActive);
-  tag.textContent=subActive?'✦ PREMIUM':'🔒 LOCKED';
+  tag.textContent=subActive?(freeAll&&!(subInfo&&subInfo.valid)?'🎁 FREE':'✦ PREMIUM'):'🔒 LOCKED';
   play.textContent=subActive?'▶ PLAY NOW':'🔒 SUBSCRIBE';
  });
 }
@@ -970,7 +1032,7 @@ async function launchGame(game){
  }finally{saving=false}
 }
 $('popClose').onclick=()=>$('loginPop').close();
-$('authBtn').addEventListener('click',e=>{if(checking){e.preventDefault();return}if(currentUser){e.preventDefault();auth.signOut()}});
+$('authBtn').addEventListener('click',e=>{if(checking){e.preventDefault();return}if(currentUser){e.preventDefault();stopPresence();db.doc('presence/'+currentUser.uid).set({online:false,lastSeen:FV.serverTimestamp()},{merge:true}).catch(()=>{}).finally(()=>auth.signOut())}});
 $('search').addEventListener('input',applyFilter);
 let tabCat='cls';
 function applyFilter(){
@@ -1051,11 +1113,78 @@ const light=matchMedia('(prefers-color-scheme: light)'),applyTheme=()=>{
  document.querySelector('meta[name="theme-color"]').content=light.matches?'#ffffff':'#070b18';
 };
 applyTheme();light.addEventListener('change',applyTheme);
+/* ===== presence (online status) ===== */
+function startPresence(user){
+ stopPresence();
+ const beat=()=>{if(document.visibilityState==='hidden')return;db.doc('presence/'+user.uid).set({online:true,lastSeen:FV.serverTimestamp()},{merge:true}).catch(()=>{})};
+ beat();hb=setInterval(beat,60000);
+}
+function stopPresence(){if(hb){clearInterval(hb);hb=null}}
+/* ===== admin panel ===== */
+const pop=$('adminPop');let adminRows=[],adminFilter='all',freeOn=false;
+const ONLINE_MS=150000;
+const ago=ms=>{if(!ms)return 'never';const s=Math.max(0,(Date.now()-ms)/1000);return s<90?'just now':s<5400?Math.round(s/60)+' min ago':s<129600?Math.round(s/3600)+' h ago':Math.round(s/86400)+' d ago'};
+const toLocalInput=ms=>{if(!ms)return '';const d=new Date(ms-new Date(ms).getTimezoneOffset()*6e4);return d.toISOString().slice(0,16)};
+$('adminBtn').addEventListener('click',()=>{pop.showModal();loadAdmin()});
+$('adminClose').onclick=()=>pop.close();
+$('adminRefresh').onclick=()=>loadAdmin();
+$('adminSearch').addEventListener('input',renderAdmin);
+$('adminFilters').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;adminFilter=b.dataset.f;document.querySelectorAll('#adminFilters button').forEach(x=>x.classList.toggle('on',x===b));renderAdmin()});
+function paintFree(){
+ $('freeSwitch').setAttribute('aria-checked',freeOn);
+ $('freeState').textContent=freeOn?'ON – every signed-in user can play all premium games'+($('freeUntil').value?' until '+new Date($('freeUntil').value).toLocaleString():'')+'.':'Off – only subscribers and trial users can play premium games.';
+}
+async function saveFree(on){
+ const until=$('freeUntil').value?new Date($('freeUntil').value).getTime():null;
+ try{
+  await db.doc('config/app').set({freeForAll:on,freeUntil:until,updatedBy:currentUser.uid,updatedAt:FV.serverTimestamp()},{merge:true});
+  freeOn=on;paintFree();$('adminMsg').textContent=on?'Free access is ON for everyone.':'Free access is OFF.';
+  subCheck=checkSubscription(currentUser);
+ }catch(e){$('adminMsg').textContent='Could not save: '+(e.code||e.message)+'. Check Firestore rules for config/app.';$('adminMsg').style.color='#ff8b9b'}
+}
+$('freeSwitch').addEventListener('click',()=>{$('adminMsg').style.color='';saveFree(!freeOn)});
+$('freeUntil').addEventListener('change',()=>{if(freeOn)saveFree(true);else paintFree()});
+async function loadAdmin(){
+ const list=$('adminList');list.textContent='Loading users…';$('adminMsg').style.color='';$('adminMsg').textContent='';
+ try{
+  const [us,ss,ls,ps,cfg]=await Promise.all([db.collection('users').limit(2000).get(),db.collection('subscription').get(),db.collection('gameLeaderboard').get(),db.collection('presence').get(),db.doc('config/app').get()]);
+  const subs={},lb={},pr={};
+  ss.forEach(d=>subs[d.id]=d.data());ls.forEach(d=>lb[d.id]=d.data());ps.forEach(d=>pr[d.id]=d.data());
+  const allWins=Object.values(lb).map(x=>Number(x.onlineWins)||0),allKills=Object.values(lb).map(x=>Number(x.onlineKills)||0),now=Date.now();
+  adminRows=us.docs.map(doc=>{
+   const u=doc.data(),id=doc.id,s=subs[id],l=lb[id]||{},p=pr[id]||{};
+   const wins=Number(l.onlineWins)||0,kills=Number(l.onlineKills)||0,seen=tsMs(p.lastSeen);
+   let sub='none',subMs=0,plan='';
+   if(s){subMs=tsMs(s.expiresAt);plan=s.plan||'paid';sub=(s.status==='active'&&subMs>now)?(plan==='trial'?'trial':'paid'):'expired'}
+   return{id,name:String(u.fullName||u.username||l.playerName||(u.email||'').split('@')[0]||'Player'),email:u.email||'',username:u.username||'',phone:u.phone||u.phoneNumber||'',
+    joined:tsMs(u.createdAt||u.created||u.joinedAt||u.registeredAt),sub,subMs,online:p.online!==false&&seen>0&&now-seen<ONLINE_MS,seen,
+    wins,kills,level:lvFromWins(wins),rank:wins>0?allWins.filter(x=>x>wins).length+1:0,killRank:kills>0?allKills.filter(x=>x>kills).length+1:0}
+  });
+  adminRows.sort((a,b)=>(b.online-a.online)||((b.joined||0)-(a.joined||0)));
+  const c=cfg.exists?cfg.data():{};const un=tsMs(c.freeUntil);
+  freeOn=c.freeForAll===true&&(!un||un>now);$('freeUntil').value=toLocalInput(un);paintFree();
+  renderAdmin();
+ }catch(e){console.warn(e);list.textContent='';$('adminMsg').style.color='#ff8b9b';$('adminMsg').textContent='Could not load users ('+(e.code||e.message)+'). Make sure your Firestore rules allow admins to read users, subscription, presence and gameLeaderboard.'}
+}
+function renderAdmin(){
+ const R=adminRows,n=k=>R.filter(r=>r.sub===k).length;
+ $('adminStats').innerHTML=[['Users',R.length],['Online now',R.filter(r=>r.online).length],['Subscribed',n('paid')],['On trial',n('trial')],['Expired',n('expired')],['No plan',n('none')]].map(x=>'<div><strong>'+x[1]+'</strong><span>'+x[0]+'</span></div>').join('');
+ const q=$('adminSearch').value.trim().toLowerCase();
+ const rows=R.filter(r=>(adminFilter==='all'||(adminFilter==='online'?r.online:r.sub===adminFilter))&&(!q||(r.name+' '+r.email+' '+r.username+' '+r.id).toLowerCase().includes(q)));
+ const list=$('adminList');
+ if(!rows.length){list.innerHTML='<p class="muted">No users found.</p>';return}
+ const subLabel=r=>r.sub==='paid'?'✅ Subscribed · ends '+fmtDate(r.subMs):r.sub==='trial'?'🎁 Trial · ends '+fmtDate(r.subMs):r.sub==='expired'?'⚠️ Expired '+(r.subMs?fmtDate(r.subMs):''):'— No plan';
+ const cell=(k,v)=>'<div><i>'+k+'</i><b title="'+esc(v)+'">'+esc(v)+'</b></div>';
+ list.innerHTML=rows.map(r=>'<div class="adm-row"><div class="adm-top"><span class="adm-av">'+esc(r.name.charAt(0).toUpperCase()||'?')+'</span><div class="adm-id"><b>'+esc(r.name)+'</b><small>'+esc(r.email||'no email')+'</small></div><div class="adm-badges"><span class="bd '+(r.online?'on':'')+'">'+(r.online?'● Online':'○ Offline · '+esc(ago(r.seen)))+'</span><span class="bd s-'+r.sub+'">'+esc(subLabel(r))+'</span></div></div><div class="adm-grid">'+
+  cell('Level',LV_ICONS[r.level-1]+' Level '+r.level)+cell('Online wins',r.wins)+cell('Online kills',r.kills)+cell('Leaderboard (wins)',r.rank?'#'+r.rank:'Not ranked')+cell('Leaderboard (kills)',r.killRank?'#'+r.killRank:'Not ranked')+
+  cell('Username',r.username||'—')+cell('Phone',r.phone||'—')+cell('Joined',r.joined?fmtDate(r.joined):'—')+cell('User ID',r.id)+'</div></div>').join('');
+}
 showChecking();
 auth.onAuthStateChanged(async found=>{
  const user=found&&!found.isAnonymous?found:null; // guests count as logged out
  if(user)$('loginPop').close();
  checking=true;currentUser=user;showChecking();
+ if(user)startPresence(user);else stopPresence();
  subCheck=checkSubscription(user);
  try{
   if(!user){
