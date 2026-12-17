@@ -1,5 +1,5 @@
 /* VitalStar Star Tank: Firebase Realtime Database-compatible client backed by
-   an authenticated Cloudflare Durable Object WebSocket. (v4, on-screen debug box, Worker address fix) */
+   an authenticated Cloudflare Durable Object WebSocket. (v5, transaction copy fix) */
 (function (global) {
   'use strict';
   const TIMESTAMP = { '.sv': 'timestamp' };
@@ -46,7 +46,7 @@
       setTimeout(()=>this.probe(),300);
     }
     ref(path=''){return new Ref(this,String(path));}
-    status(t){try{console.log('[cf-db]',t);let b=document.getElementById('cfdbg');if(!b){b=document.createElement('div');b.id='cfdbg';b.style.cssText='position:fixed;left:6px;top:6px;z-index:99999;max-width:80vw;background:rgba(0,0,0,.85);color:#7cff7c;font:12px/1.35 monospace;padding:6px 8px;border-radius:6px;pointer-events:none;white-space:pre-wrap;word-break:break-word';(document.body||document.documentElement).appendChild(b);}const L=(b._l=b._l||[]);L.push(new Date().toLocaleTimeString()+' '+t);while(L.length>8)L.shift();b.textContent='cf-db v4\n'+L.join('\n');}catch{}}
+    status(t){try{console.log('[cf-db]',t);let b=document.getElementById('cfdbg');if(!b){b=document.createElement('div');b.id='cfdbg';b.style.cssText='position:fixed;left:6px;top:6px;z-index:99999;max-width:80vw;background:rgba(0,0,0,.85);color:#7cff7c;font:12px/1.35 monospace;padding:6px 8px;border-radius:6px;pointer-events:none;white-space:pre-wrap;word-break:break-word';(document.body||document.documentElement).appendChild(b);}const L=(b._l=b._l||[]);L.push(new Date().toLocaleTimeString()+' '+t);while(L.length>8)L.shift();b.textContent='cf-db v5\n'+L.join('\n');}catch{}}
     probe(){this.status('Checking Worker /health ...');fetch(new URL('/health',this.endpoint)).then(r=>r.text().then(t=>this.status('Worker /health: HTTP '+r.status+' '+t.slice(0,80)))).catch(e=>this.status('Worker /health FAILED: '+(e&&e.message||e)+' (network blocked or wrong URL)'));}
     waitUser(){
       const a=this.auth;
@@ -113,7 +113,7 @@
     notifyInfo(){for(const s of this.subs.values())if(s.ref.path==='.info/connected'||s.ref.path==='.info/serverTimeOffset'){try{s.callback(new Snap({value:s.ref.path.endsWith('connected')?this.connected:this.offset,key:s.ref.key},s.ref));}catch{}}}
     async send(payload){await this.connect();return new Promise((resolve,reject)=>{const id=String(++this.next);this.pending.set(id,{resolve,reject});this.ws.send(JSON.stringify({...payload,id}));});}
     async op(action,path,value){if(path==='.info/connected')return this.connected;if(path==='.info/serverTimeOffset')return this.offset;return this.send({type:'op',action,path,value});}
-    async transaction(path,fn){for(let i=0;i<8;i++){const current=await this.op('get',path);const next=fn(current);if(next===undefined)return {committed:false,snapshot:new Snap({value:current},this.ref(path))};const r=await this.send({type:'op',action:'cas',path,expected:current,value:next});if(r.committed)return {committed:true,snapshot:new Snap({value:r.current},this.ref(path))};}throw new Error('Transaction conflicted repeatedly; try again.');}
+    async transaction(path,fn){for(let i=0;i<8;i++){const current=await this.op('get',path);const copy=(current&&typeof current==='object')?JSON.parse(JSON.stringify(current)):current;const next=fn(copy);if(next===undefined)return {committed:false,snapshot:new Snap({value:current},this.ref(path))};const r=await this.send({type:'op',action:'cas',path,expected:current,value:next});if(r.committed)return {committed:true,snapshot:new Snap({value:r.current},this.ref(path))};}throw new Error('Transaction conflicted repeatedly; try again.');}
     async control(type,path){return this.send({type,path});}
     subscribe(ref,event,callback,errorCallback){
       if(ref.path.startsWith('.info/')){const sid='info'+(++this.next);this.subs.set(sid,{ref,event,callback,sid});this.notifyInfo();return callback;}
