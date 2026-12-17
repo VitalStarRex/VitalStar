@@ -215,7 +215,7 @@ export class GameDatabase extends DurableObject {
       throw new Error("Unknown database command.");
     } catch(e) { this.send(ws,{type:"error",id:m.id,error:e.message||"Database request failed."}); }
   }
-  subscribe(ws,m,attachment) {
+subscribe(ws,m,_attachment) {
     const sid=String(m.sid), path=this.cleanPath(m.path||""), event=String(m.event||"value");
     this.authorizeRead(path);
     if (!sid || sid.length>40 || !["value","child_added","child_changed","child_removed"].includes(event)) throw new Error("Invalid subscription.");
