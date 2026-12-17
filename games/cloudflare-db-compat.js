@@ -46,7 +46,7 @@
       setTimeout(()=>this.probe(),300);
     }
     ref(path=''){return new Ref(this,String(path));}
-    status(t){try{console.log('[cf-db]',t);let b=document.getElementById('cfdbg');if(!b){b=document.createElement('div');b.id='cfdbg';b.style.cssText='position:fixed;left:6px;top:6px;z-index:99999;max-width:80vw;background:rgba(0,0,0,.85);color:#7cff7c;font:12px/1.35 monospace;padding:6px 8px;border-radius:6px;pointer-events:none;white-space:pre-wrap;word-break:break-word';(document.body||document.documentElement).appendChild(b);}const L=(b._l=b._l||[]);L.push(new Date().toLocaleTimeString()+' '+t);while(L.length>8)L.shift();b.textContent='cf-db v5\n'+L.join('\n');}catch{}}
+    status(t){try{console.log('[cf-db]',t);let b=document.getElementById('cfdbg');if(!b){b=document.createElement('div');b.id='cfdbg';b.style.cssText='position:fixed;left:6px;top:6px;z-index:99999;max-width:80vw;background:rgba(0,0,0,.3);color:#7cff7c;font:12px/1.35 monospace;padding:6px 8px;border-radius:6px;pointer-events:none;white-space:pre-wrap;word-break:break-word';(document.body||document.documentElement).appendChild(b);}const L=(b._l=b._l||[]);L.push(new Date().toLocaleTimeString()+' '+t);while(L.length>8)L.shift();b.textContent='cf-db v6\n'+L.join('\n');}catch{}}
     probe(){this.status('Checking Worker /health ...');fetch(new URL('/health',this.endpoint)).then(r=>r.text().then(t=>this.status('Worker /health: HTTP '+r.status+' '+t.slice(0,80)))).catch(e=>this.status('Worker /health FAILED: '+(e&&e.message||e)+' (network blocked or wrong URL)'));}
     waitUser(){
       const a=this.auth;
