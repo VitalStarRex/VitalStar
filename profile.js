@@ -254,13 +254,8 @@ function createFriendButton() {
         button.className = "friend-add";
         button.innerHTML = "👥 Add Friend";
 
-        const actions =
-            document.querySelector(".buttons") ||
-            followButton?.parentElement ||
-            messageButton?.parentElement;
-
-        if (actions)
-            actions.appendChild(button);
+        // The Add Friend button was removed from the page, so this
+        // element stays detached (it is never shown).
     }
 
     return button;
@@ -341,35 +336,84 @@ function showPrivateProfileMessage() {
 // ADMIN CHECK
 // ============================================================
 
-async function checkViewerIsAdmin(viewerUid) {
+// PRIVILEGE LOGIC: admins can open any profile, even private or
+// friends-only ones (see canViewProfile).
+// Admin records live in their own Firestore collection:
+// document fields -> User ID, Role, Admin
+const ADMIN_COLLECTION = "admin";
 
-    if (!viewerUid)
+const adminCache = {};
+
+async function isUserAdmin(uid) {
+
+    if (!uid)
         return false;
 
-    if (viewerUid === VITALSTAR_OWNER_UID)
+    if (uid === VITALSTAR_OWNER_UID)
         return true;
+
+    if (uid in adminCache)
+        return adminCache[uid];
+
+    let result = false;
+
+    const isAdminRecord = data =>
+        [data.admin, data.Admin, data.isAdmin].some(
+            v => v === true || String(v).toLowerCase() === "true"
+        ) ||
+        String(data.role || data.Role || "").toLowerCase() === "admin";
 
     try {
 
-        const snap = await getDoc(doc(db, "users", viewerUid));
+        // 1) document id is the user's id
+        const byId = await getDoc(doc(db, ADMIN_COLLECTION, uid));
 
-        if (!snap.exists())
-            return false;
+        if (byId.exists() && isAdminRecord(byId.data()))
+            result = true;
 
-        const data = snap.data();
+        // 2) document stores the user's id in a field
+        if (!result) {
 
-        return (
-            data.isAdmin === true ||
-            data.admin === true ||
-            data.role === "admin"
-        );
+            for (const field of ["userId", "userID", "uid", "UserID", "User ID"]) {
+
+                const found = await getDocs(
+                    query(
+                        collection(db, ADMIN_COLLECTION),
+                        where(field, "==", uid)
+                    )
+                );
+
+                if (found.docs.some(d => isAdminRecord(d.data()))) {
+
+                    result = true;
+
+                    break;
+                }
+            }
+        }
+
+        // 3) fallback: flags on the user's own document
+        if (!result) {
+
+            const snap = await getDoc(doc(db, "users", uid));
+
+            if (snap.exists())
+                result = isAdminRecord(snap.data());
+        }
 
     } catch (error) {
 
         console.error("Admin check failed:", error);
-
-        return false;
     }
+
+    adminCache[uid] = result;
+
+    return result;
+}
+
+async function checkViewerIsAdmin(viewerUid) {
+
+    return isUserAdmin(viewerUid);
 }
 
 
@@ -955,11 +999,6 @@ function fillAbout(data, viewingOwn) {
         relationship: pick(data, ["relationship", "relationshipStatus"]),
         zodiac: pick(data, ["zodiac", "zodiacSign"]) || zodiac(birthday),
 
-        occupation: pick(data, ["occupation", "job", "profession"]),
-        company: pick(data, ["company", "workplace", "employer"]),
-        school: pick(data, ["school", "university", "college", "education"]),
-        study: pick(data, ["study", "fieldOfStudy", "major"]),
-
         interests: interestList(data),
         favMusic: pick(data, ["favoriteMusic", "favMusic", "music"]),
         favMovies: pick(data, ["favoriteMovies", "favMovies", "movies"]),
@@ -976,8 +1015,6 @@ function fillAbout(data, viewingOwn) {
         email: (viewingOwn || data.showEmail === true)
             ? pick(data, ["email"])
             : "",
-
-        joined: formatDate(data.createdAt || data.joinedAt || data.joined),
         coins: typeof coinsRaw === "number"
             ? coinsRaw.toLocaleString()
             : pick(data, ["coins"]),
@@ -1118,11 +1155,16 @@ async function loadProfile() {
                 coverURL || "https://via.placeholder.com/1200x350?text=VitalStar";
         }
 
-        if (rank)
-            rank.textContent =
-                profileUid === VITALSTAR_OWNER_UID
-                    ? "👑 Owner"
-                    : (data.rank ? `🏅 ${data.rank}` : "🏅 Member");
+        if (rank) {
+
+            // Owner > Admin > normal rank (Newbie, Legend, ...)
+            if (profileUid === VITALSTAR_OWNER_UID)
+                rank.textContent = "👑 Owner";
+            else if (await isUserAdmin(profileUid))
+                rank.textContent = "🛡️ Admin";
+            else
+                rank.textContent = data.rank ? `🏅 ${data.rank}` : "🏅 Member";
+        }
 
         if (viewingOwnProfile) {
 
