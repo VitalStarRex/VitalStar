@@ -81,10 +81,28 @@ body{background:var(--vs-bg);color:var(--vs-text);min-height:100dvh;overflow-x:h
 .view-more-btn{display:flex;align-items:center;justify-content:center;width:100%;max-width:420px;margin:12px auto 20px;padding:12px 20px;border:1px solid var(--vs-card-border);border-radius:999px;background:var(--vs-card);color:var(--vs-text);font-size:15px;font-weight:600;cursor:pointer}
 .view-more-btn:disabled{opacity:.7;cursor:default}
 .vs-note,.tab-empty{width:100%;padding:36px 16px;text-align:center;color:var(--vs-dim)}
-.about-panel{display:none;background:var(--vs-card);border:1px solid var(--vs-card-border);border-radius:20px;padding:6px 18px}
-.about-panel p{padding:14px 0;border-bottom:1px solid var(--vs-line);color:var(--vs-text-soft);font-size:16px}
-.about-panel p:last-child{border-bottom:0}
-.about-panel p span{margin-right:8px}
+.about-panel{display:none;flex-direction:column;gap:12px}
+.a-card{background:var(--vs-card);border:1px solid var(--vs-card-border);border-radius:20px;padding:16px 18px}
+.a-card h3{font-size:17px;font-weight:800;margin-bottom:4px;letter-spacing:-.01em}
+.a-card .a-sub{color:var(--vs-dim);font-size:13px;margin-bottom:8px}
+.a-facts{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.a-facts p{padding:8px 14px;border-radius:999px;background:var(--vs-chip);color:var(--vs-text-soft);font-size:14px}
+.a-bio{color:var(--vs-text-soft);line-height:1.6;overflow-wrap:anywhere;white-space:pre-wrap}
+.a-row{display:flex;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid var(--vs-line)}
+.a-row:last-child{border-bottom:0;padding-bottom:2px}
+.a-ic{flex:0 0 36px;width:36px;height:36px;border-radius:12px;background:var(--vs-chip);display:grid;place-items:center;font-size:17px}
+.a-row div{min-width:0}
+.a-row small{display:block;color:var(--vs-dim);font-size:12px;margin-bottom:1px}
+.a-row strong,.a-row a{font-size:15px;font-weight:600;color:var(--vs-text);overflow-wrap:anywhere;text-decoration:none}
+.a-row a{color:var(--vs-pri)}
+.a-row .na{color:var(--vs-dim);font-weight:400}
+.a-tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.a-tile{padding:12px 6px;border-radius:14px;background:var(--vs-chip);text-align:center}
+.a-tile b{display:block;font-size:19px}
+.a-tile span{color:var(--vs-dim);font-size:12px}
+.a-chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.a-chips span{padding:7px 13px;border-radius:999px;background:var(--vs-chip);color:var(--vs-text-soft);font-size:14px}
+.a-chips .na{background:none;padding:0;color:var(--vs-dim)}
 .tab-empty{display:none;background:var(--vs-card);border:1px solid var(--vs-card-border);border-radius:20px}
 .vs-private{width:100%;max-width:500px;margin:20px auto;padding:32px 20px;text-align:center;border-radius:20px;background:var(--vs-card);border:1px solid var(--vs-card-border);color:var(--vs-text)}
 .vs-private .lock{font-size:48px;margin-bottom:12px}
@@ -179,10 +197,76 @@ body{background:var(--vs-bg);color:var(--vs-text);min-height:100dvh;overflow-x:h
         <div id="gallery"></div>
     </div>
     <div class="about-panel" id="tab-about">
-        <p id="country"><span aria-hidden="true">🌍</span> Country</p>
-        <p id="dob"><span aria-hidden="true">🎂</span> Birthday</p>
-        <p id="gender"><span aria-hidden="true">🚻</span> Gender</p>
-        <p id="rank"><span aria-hidden="true">🏅</span> Member</p>
+
+        <section class="a-card">
+            <h3>About me</h3>
+            <p class="a-bio" id="aboutBio">No bio yet.</p>
+            <div class="a-facts">
+                <p id="country"><span aria-hidden="true">🌍</span> Country</p>
+                <p id="dob"><span aria-hidden="true">🎂</span> Birthday</p>
+                <p id="gender"><span aria-hidden="true">🚻</span> Gender</p>
+                <p id="rank"><span aria-hidden="true">🏅</span> Member</p>
+            </div>
+        </section>
+
+        <section class="a-card">
+            <h3>Basic info</h3>
+            <div class="a-row"><span class="a-ic" aria-hidden="true">👤</span><div><small>Full name</small><strong data-about="fullName" class="na">Not added</strong></div></div>
+            <div class="a-row"><span class="a-ic" aria-hidden="true">@</span><div><small>Username</small><strong data-about="username" class="na">Not added</strong></div></div>
+            <div class="a-row"><span class="a-ic" aria-hidden="true">📍</span><div><small>City</small><strong data-about="city" class="na">Not added</strong></div></div>
+            <div class="a-row"><span class="a-ic" aria-hidden="true">🏠</span><div><small>Hometown</small><strong data-about="hometown" class="na">Not added</strong></div></div>
+            <div class="a-row"><span class="a-ic" aria-hidden="true">🗣️</span><div><small>Languages</small><strong data-about="languages" class="na">Not added</strong></div></div>
+            <div class="a-row"><span class="a-ic" aria-hidden="true">💞</span><div><small>Relationship status</small><strong data-about="relationship" class="na">Not added</strong></div></div>
+            <div class="a-row"><span class="a-ic" aria-hidden="true">✨</span><div><small>Zodiac sign</small><strong data-about="zodiac" class="na">Not added</strong></div></div>
+        </section>
+
+        <section class="a-card">
+            <h3>Work and education</h3>
+            <div class="a-row"><span class="a-ic" aria-hidden="true">💼</span><div><small>Occupation</small><strong data-about="occupation" class="na">Not added</strong></div></div>
+            <div class="a-row"><span class="a-ic" aria-hidden="true">🏢</span><div><small>Company</small><strong data-about="company" class="na">Not added</strong></div></div>
+            <div class="a-row"><span class="a-ic" aria-hidden="true">🎓</span><div><small>School or university</small><strong data-about="school" class="na">Not added</strong></div></div>
+            <div class="a-row"><span class="a-ic" aria-hidden="true">📚</span><div><small>Field of study</small><strong data-about="study" class="na">Not added</strong></div></div>
+        </section>
+
+        <section class="a-card">
+            <h3>Interests</h3>
+            <div class="a-chips" id="aboutInterests"><span class="na">No interests added yet.</span></div>
+            <h3 style="margin-top:16px">Favorites</h3>
+            <div class="a-row"><span class="a-ic" aria-hidden="true">🎵</span><div><small>Music</small><strong data-about="favMusic" class="na">Not added</strong></div></div>
+            <div class="a-row"><span class="a-ic" aria-hidden="true">🎬</span><div><small>Movies and shows</small><strong data-about="favMovies" class="na">Not added</strong></div></div>
+            <div class="a-row"><span class="a-ic" aria-hidden="true">⚽</span><div><small>Sports and teams</small><strong data-about="favSports" class="na">Not added</strong></div></div>
+            <div class="a-row"><span class="a-ic" aria-hidden="true">🎮</span><div><small>Games</small><strong data-about="favGames" class="na">Not added</strong></div></div>
+        </section>
+
+        <section class="a-card">
+            <h3>Contact and links</h3>
+            <div class="a-row"><span class="a-ic" aria-hidden="true">🌐</span><div><small>Website</small><a data-about="website" class="na">Not added</a></div></div>
+            <div class="a-row"><span class="a-ic" aria-hidden="true">📸</span><div><small>Instagram</small><strong data-about="instagram" class="na">Not added</strong></div></div>
+            <div class="a-row"><span class="a-ic" aria-hidden="true">▶️</span><div><small>YouTube</small><strong data-about="youtube" class="na">Not added</strong></div></div>
+            <div class="a-row"><span class="a-ic" aria-hidden="true">🎶</span><div><small>TikTok</small><strong data-about="tiktok" class="na">Not added</strong></div></div>
+            <div class="a-row"><span class="a-ic" aria-hidden="true">🐦</span><div><small>X (Twitter)</small><strong data-about="twitter" class="na">Not added</strong></div></div>
+            <div class="a-row"><span class="a-ic" aria-hidden="true">✉️</span><div><small>Email</small><strong data-about="email" class="na">Not added</strong></div></div>
+        </section>
+
+        <section class="a-card">
+            <h3>VitalStar activity</h3>
+            <div class="a-tiles">
+                <div class="a-tile"><b id="aPosts">0</b><span>Posts</span></div>
+                <div class="a-tile"><b id="aFollowers">0</b><span>Followers</span></div>
+                <div class="a-tile"><b id="aFollowing">0</b><span>Following</span></div>
+            </div>
+            <div style="margin-top:6px">
+            <div class="a-row"><span class="a-ic" aria-hidden="true">📅</span><div><small>Joined</small><strong data-about="joined" class="na">Not added</strong></div></div>
+            <div class="a-row"><span class="a-ic" aria-hidden="true">🟢</span><div><small>Last seen</small><strong data-about="aLastSeen" class="na">Not added</strong></div></div>
+            <div class="a-row"><span class="a-ic" aria-hidden="true">🪙</span><div><small>Coins</small><strong data-about="coins" class="na">Not added</strong></div></div>
+            <div class="a-row"><span class="a-ic" aria-hidden="true">⭐</span><div><small>Level</small><strong data-about="level" class="na">Not added</strong></div></div>
+            <div class="a-row"><span class="a-ic" aria-hidden="true">✅</span><div><small>Verification</small><strong data-about="verified" class="na">Not added</strong></div></div>
+            <div class="a-row"><span class="a-ic" aria-hidden="true">💎</span><div><small>VitalStar Plus</small><strong data-about="plus" class="na">Not added</strong></div></div>
+            <div class="a-row"><span class="a-ic" aria-hidden="true">👥</span><div><small>Communities joined</small><strong data-about="communities" class="na">Not added</strong></div></div>
+            <div class="a-row"><span class="a-ic" aria-hidden="true">🎁</span><div><small>Badges</small><strong data-about="badges" class="na">Not added</strong></div></div>
+            </div>
+        </section>
+
     </div>
     <div class="tab-empty" id="tab-other"></div>
 
@@ -219,10 +303,50 @@ body{background:var(--vs-bg);color:var(--vs-text);min-height:100dvh;overflow-x:h
             document.querySelectorAll('.tabs button').forEach(function(x){x.setAttribute('aria-selected',x===b)});
             var t=b.dataset.tab;
             posts.style.display=t==='posts'?'':'none';
-            about.style.display=t==='about'?'block':'none';
+            about.style.display=t==='about'?'flex':'none';
             other.style.display=(t==='posts'||t==='about')?'none':'block';
             if(msgs[t])other.textContent=msgs[t];
         });
+    });
+})();
+</script>
+
+<script>
+/* About tab: fill extra fields from anywhere, e.g. in profile.js:
+   window.vsFillAbout({city:"Lagos", occupation:"Designer", interests:["Music","Football"], website:"https://example.com"}) */
+(function(){
+    function setField(key,val){
+        var el=document.querySelector('[data-about="'+key+'"]');
+        if(!el||val===undefined||val===null||val==='')return;
+        el.textContent=Array.isArray(val)?val.join(', '):val;
+        el.classList.remove('na');
+        if(el.tagName==='A')el.href=/^https?:/.test(val)?val:'https://'+val;
+    }
+    window.vsFillAbout=function(d){
+        if(!d)return;
+        Object.keys(d).forEach(function(k){
+            if(k==='interests'){
+                var box=document.getElementById('aboutInterests');
+                if(Array.isArray(d[k])&&d[k].length){
+                    box.innerHTML='';
+                    d[k].forEach(function(t){var sp=document.createElement('span');sp.textContent=t;box.appendChild(sp)});
+                }
+            }else setField(k,d[k]);
+        });
+    };
+    /* mirror values profile.js already puts in the header */
+    var map=[['bio','aboutBio'],['posts','aPosts'],['followers','aFollowers'],['following','aFollowing']];
+    function sync(){
+        map.forEach(function(p){var a=document.getElementById(p[0]),b=document.getElementById(p[1]);if(a&&b)b.textContent=a.textContent});
+        setField('fullName',txt('fullName'));
+        setField('username',txt('username'));
+        var ls=txt('lastSeen');if(ls)setField('aLastSeen',ls.replace(/^\S+\s*/,''));
+    }
+    function txt(id){var e=document.getElementById(id);var t=e?e.textContent.trim():'';return(t==='Loading...'||t==='@username')?'':t}
+    sync();
+    ['bio','posts','followers','following','fullName','username','lastSeen'].forEach(function(id){
+        var e=document.getElementById(id);
+        if(e)new MutationObserver(sync).observe(e,{childList:true,characterData:true,subtree:true});
     });
 })();
 </script>
