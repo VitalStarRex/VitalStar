@@ -223,7 +223,7 @@ input::placeholder{color:rgba(255,241,210,.4)}
 <div id="rotPop" class="ov" hidden style="z-index:30;background:rgba(18,10,4,.88)" role="alertdialog" aria-modal="true" aria-labelledby="rotT"><div class="card" style="text-align:center"><p class="kick">SCREEN</p><h1 id="rotT" style="font-size:clamp(30px,9vw,44px)">LANDSCAPE VIEW</h1><p>This game plays in landscape. Tap OK to switch the screen to landscape view.</p><button class="go" id="rotOk">OK</button></div></div>
 <div id="toast" class="panel" style="position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:60" hidden></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script><script src="cloudflare-db-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script><script src="cloudflare-db-compat.js?v=4"></script>
 <script>
 (function(){
 'use strict';
@@ -231,7 +231,7 @@ const $=i=>document.getElementById(i),clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),T
 const angDiff=(a,b)=>{let d=a-b;while(d>Math.PI)d-=TAU;while(d<-Math.PI)d+=TAU;return d};
 const hx=n=>'#'+((n>>>0)&0xffffff).toString(16).padStart(6,'0');
 if(typeof THREE==='undefined'){$('home').innerHTML='<p>The 3D engine could not load. Check your connection and reload.</p>';return}
-const CF_WORKER_URL='https://vitalstar-games.amehchristian.workers.dev';
+const CF_WORKER_URL='https://vitalstar-games.amehchristianc.workers.dev';
 const CFG={apiKey:'AIzaSyAvkpeMcgoJ6k7n_VergJnqvDNjgi681lc',authDomain:'vitalstargames.firebaseapp.com',databaseURL:'https://vitalstargames-default-rtdb.firebaseio.com',projectId:'vitalstargames',storageBucket:'vitalstargames.firebasestorage.app',messagingSenderId:'969606402370',appId:'1:969606402370:web:503ca884ac1b01f355b8db'};
 const TC=[0x667f3c,0xb4532a,0x3f5878,0x7a45b0,0xffffff],SPD=8.5,BS=64,DMG=20,RL=.65,TR=2.4;
 const ls={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
