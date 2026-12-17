@@ -80,6 +80,7 @@ export class GameDatabase extends DurableObject {
   pathParts(path) { return String(path || "").split("/").filter(Boolean); }
   room(tree,code) { return tree?.nxTankRooms?.[code] || null; }
   isMember(tree,code,uid) { const r=this.room(tree,code); return !!r && (r.host===uid || !!r.players?.[uid]); }
+  hostOfRoom(r) { const ids=Object.keys(r?.players||{}).sort(); return r && r.host && r.players?.[r.host] ? r.host : (ids[0]||null); }
   isOwnPlayerPath(path,uid) { const p=this.pathParts(path); return p.length>=4 && p[0]==="nxTankRooms" && p[2]==="players" && p[3]===uid; }
   authorizeRead(path) {
     const p=this.pathParts(path);
@@ -129,7 +130,7 @@ export class GameDatabase extends DurableObject {
         if (!this.validObject(v,5000) || v.host!==uid || v.status!=="waiting" || v.players || typeof v.name!=="string" || v.name.length>24 || !Number.isFinite(v.created)) throw new Error("Invalid room creation request.");
         return;
       }
-      if (action==="remove" && old?.host===uid) return;
+      if (action==="remove" && old && (old.host===uid || !Object.keys(old.players||{}).length)) return;
       if (action==="cas" && old && this.isMember(tree,p[1],uid)) {
         this.authorizeRoomTransaction(old,v,uid); return;
       }
@@ -146,22 +147,22 @@ export class GameDatabase extends DurableObject {
     if (p.length===4 && ["shots","grens","mines","kills","chat"].includes(p[2]) && this.isMember(tree,p[1],uid) && action==="set") {
       if (!this.validObject(v,3000)) throw new Error("Invalid room event.");
       const owner=v.o || v.pid || v.playerId || v.k;
-      if (p[2]==="chat" ? v.pid!==uid : p[2]==="kills" ? v.k!==uid : owner!==uid) throw new Error("Room events must belong to your player.");
+      if (p[2]==="chat" ? v.pid!==uid : p[2]==="kills" ? (v.v!==uid || v.k===uid || !this.isMember(tree,p[1],v.k)) : owner!==uid) throw new Error("Room events must belong to your player.");
       if (p[2]==="chat" && (typeof v.text!=="string" || v.text.length>180)) throw new Error("Invalid room chat message.");
       return;
     }
     if (p.length===4 && ["shots","grens","mines","kills","chat"].includes(p[2]) && this.isMember(tree,p[1],uid) && action==="remove") return;
-    if (p.length===3 && ["duration","map","status"].includes(p[2]) && this.room(tree,p[1])?.host===uid && action==="set") return;
+    if (p.length===3 && ["duration","map","status"].includes(p[2]) && this.hostOfRoom(this.room(tree,p[1]))===uid && action==="set") return;
     throw new Error("You do not have permission to change this room data.");
   }
   authorizeRoomTransaction(old,next,uid) {
     if (!this.validObject(next,50000) || next.host!==old.host || next.host!==uid && !old.players?.[uid]) throw new Error("Invalid room transaction.");
     const oldPlayers=old.players||{}, newPlayers=next.players||{};
     if (JSON.stringify(Object.keys(oldPlayers).sort())!==JSON.stringify(Object.keys(newPlayers).sort())) throw new Error("Room membership must be changed through player records.");
-    const host=old.host===uid;
+    const host=this.hostOfRoom(old)===uid, reset=old.status==="finished"&&next.status==="waiting", back=old.status==="countdown"&&next.status==="waiting"&&Object.keys(newPlayers).length<2, loose=host||reset||back;
     for (const id of Object.keys(oldPlayers)) {
-      if (id!==uid && !host && JSON.stringify(oldPlayers[id])!==JSON.stringify(newPlayers[id])) throw new Error("You can only change your own player record.");
-      if (id!==uid && host && JSON.stringify(oldPlayers[id])!==JSON.stringify(newPlayers[id])) {
+      if (id!==uid && !loose && JSON.stringify(oldPlayers[id])!==JSON.stringify(newPlayers[id])) throw new Error("You can only change your own player record.");
+      if (id!==uid && loose && JSON.stringify(oldPlayers[id])!==JSON.stringify(newPlayers[id])) {
         const a={...oldPlayers[id]},b={...newPlayers[id]};
         for (const k of ["ready","inn","k","d","hp","dead"]) { delete a[k]; delete b[k]; }
         if (JSON.stringify(a)!==JSON.stringify(b)) throw new Error("Host transaction changed protected player data.");
@@ -170,10 +171,10 @@ export class GameDatabase extends DurableObject {
     for (const k of Object.keys(old)) if (!["status","startAt","go","players","duration","map"].includes(k) && JSON.stringify(old[k])!==JSON.stringify(next[k])) throw new Error("Protected room settings cannot be changed.");
     if (!host && (next.duration!==old.duration || next.map!==old.map)) throw new Error("Only the host can change room settings.");
     if (next.status!==old.status) {
-      const valid=(old.status==="waiting" && next.status==="countdown" && Object.keys(newPlayers).length>=2 && Object.values(newPlayers).every(x=>x.ready===true)) || (old.status==="countdown" && next.status==="waiting" && Object.keys(newPlayers).length<2) || (host && ((old.status==="countdown"&&next.status==="live") || (old.status==="live"&&next.status==="finished") || (old.status==="finished"&&next.status==="waiting")));
+      const valid=(old.status==="waiting" && next.status==="countdown" && Object.keys(newPlayers).length>=2 && Object.values(newPlayers).every(x=>x.ready===true)) || (old.status==="countdown" && next.status==="waiting" && Object.keys(newPlayers).length<2) || (host && ((old.status==="countdown"&&next.status==="live") || (old.status==="live"&&next.status==="finished"))) || reset;
       if (!valid) throw new Error("Invalid room status transition.");
     }
-    if (!host && (next.go!==old.go) ) throw new Error("Only the host can start the match.");
+    if (!loose && next.go!==old.go) throw new Error("Only the host can start the match.");
   }
   getAt(tree, path) { let v = tree; for (const k of this.pathParts(path)) { if (v == null || typeof v !== "object") return null; v = v[k]; } return v === undefined ? null : v; }
   setAt(tree, path, value) {
