@@ -61,8 +61,25 @@ export class GameDatabase extends DurableObject {
     this.ctx.storage.sql.exec("CREATE TABLE IF NOT EXISTS app_state (id INTEGER PRIMARY KEY CHECK(id=1), tree TEXT NOT NULL)");
     this.ctx.storage.sql.exec("INSERT OR IGNORE INTO app_state (id, tree) VALUES (1, '{}')");
   }
-  readTree() { const row = this.ctx.storage.sql.exec("SELECT tree FROM app_state WHERE id=1").one(); try { return JSON.parse(row.tree); } catch { return {}; } }
-  writeTree(tree) { this.ctx.storage.sql.exec("UPDATE app_state SET tree=? WHERE id=1", JSON.stringify(tree)); }
+  /* The tree is cached in memory. Callers must clone it before changing it (positions are the one exception). */
+  readTree() { if (!this.tree) { const row = this.ctx.storage.sql.exec("SELECT tree FROM app_state WHERE id=1").one(); try { this.tree = JSON.parse(row.tree); } catch { this.tree = {}; } } return this.tree; }
+  writeTree(tree) { this.ctx.storage.sql.exec("UPDATE app_state SET tree=? WHERE id=1", JSON.stringify(tree)); this.tree = tree; }
+  /* Fast path for tank movement: no storage write and no whole-room events, only the moving player's record. */
+  movePlayer(ws,m,uid,path) {
+    const p=this.pathParts(path), v=m.value;
+    if (m.action!=="update" || p.length!==4 || p[0]!=="nxTankRooms" || p[2]!=="players" || p[3]!==uid) return false;
+    const keys=v && typeof v==="object" ? Object.keys(v) : [];
+    if (!keys.includes("x") || !keys.every(k=>["x","z","h","a","t"].includes(k) && Number.isFinite(v[k]))) return false;
+    const player=this.readTree().nxTankRooms?.[p[1]]?.players?.[uid];
+    if (!player) return false;
+    Object.assign(player,v);
+    const parent=p.slice(0,3).join("/");
+    for (const w of this.allWatchers()) {
+      if (w.ws!==ws && w.ws.readyState===1 && w.path===parent && w.event==="child_changed") this.send(w.ws,{type:"event",sid:w.sid,event:"child_changed",snapshot:this.snapshot(player,uid,path)});
+    }
+    this.send(ws,{type:"result",id:m.id,result:true});
+    return true;
+  }
   async fetch(request) {
     if (request.headers.get("Upgrade")?.toLowerCase() !== "websocket") return new Response("WebSocket required", { status: 426 });
     const pair = new WebSocketPair(), client = pair[0], server = pair[1];
@@ -231,7 +248,9 @@ subscribe(ws,m,_attachment) {
   unsubscribe(ws,sid) { const a=ws.deserializeAttachment()||{}; a.watchers=(a.watchers||[]).filter(x=>x.sid!==sid); ws.serializeAttachment(a); }
   allWatchers() { const out=[]; for(const ws of this.ctx.getWebSockets()){ const a=ws.deserializeAttachment()||{}; for(const w of a.watchers||[]) out.push({...w,ws}); } return out; }
   async operation(ws,m,attachment) {
-    const id=m.id, path=this.cleanPath(m.path||""), before=this.readTree(); let result;
+    const id=m.id, path=this.cleanPath(m.path||"");
+    if (this.movePlayer(ws,m,attachment.uid,path)) return;
+    const before=this.readTree(); let result;
     if (m.action === "get") { this.authorizeRead(path); result=this.getAt(before,path); }
     else if (m.action === "set" || m.action === "remove") {
       const value=m.action==="remove"?null:this.resolveValues(m.value); this.authorizeWrite(before,attachment.uid,m.action,path,value);
