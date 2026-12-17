@@ -44,7 +44,7 @@ body{background:var(--vs-bg);color:var(--vs-text);min-height:100dvh;overflow-x:h
 #fullName{font-size:26px;font-weight:800;letter-spacing:-.02em;overflow-wrap:anywhere}
 .username{margin:2px 0 12px;color:var(--vs-dim);font-weight:500}
 
-.details{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.details{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin:10px 0}
 .details p{padding:6px 12px;border-radius:999px;background:var(--vs-chip);color:var(--vs-text-soft);font-size:13px}
 .bio{margin:12px 0;color:var(--vs-text-soft);line-height:1.55;overflow-wrap:anywhere}
 
@@ -166,6 +166,7 @@ body{background:var(--vs-bg);color:var(--vs-text);min-height:100dvh;overflow-x:h
 
         <div class="details">
             <p id="lastSeen"><span aria-hidden="true">🟢</span> Online</p>
+            <p id="rank"><span aria-hidden="true">🏅</span> Member</p>
         </div>
 
         <p id="bio" class="bio">No bio yet.</p>
@@ -178,7 +179,6 @@ body{background:var(--vs-bg);color:var(--vs-text);min-height:100dvh;overflow-x:h
 
         <div class="buttons">
             <button id="editProfileBtn" type="button">✏ Edit Profile</button>
-            <button id="friendBtn" type="button" class="friend-add">👥 Add Friend</button>
             <button id="followBtn" type="button">➕ Follow</button>
             <button id="messageBtn" type="button">💬 Message</button>
         </div>
@@ -205,7 +205,6 @@ body{background:var(--vs-bg);color:var(--vs-text);min-height:100dvh;overflow-x:h
                 <p id="country"><span aria-hidden="true">🌍</span> Country</p>
                 <p id="dob"><span aria-hidden="true">🎂</span> Birthday</p>
                 <p id="gender"><span aria-hidden="true">🚻</span> Gender</p>
-                <p id="rank"><span aria-hidden="true">🏅</span> Member</p>
             </div>
         </section>
 
@@ -218,14 +217,6 @@ body{background:var(--vs-bg);color:var(--vs-text);min-height:100dvh;overflow-x:h
             <div class="a-row"><span class="a-ic" aria-hidden="true">🗣️</span><div><small>Languages</small><strong data-about="languages" class="na">Not added</strong></div></div>
             <div class="a-row"><span class="a-ic" aria-hidden="true">💞</span><div><small>Relationship status</small><strong data-about="relationship" class="na">Not added</strong></div></div>
             <div class="a-row"><span class="a-ic" aria-hidden="true">✨</span><div><small>Zodiac sign</small><strong data-about="zodiac" class="na">Not added</strong></div></div>
-        </section>
-
-        <section class="a-card">
-            <h3>Work and education</h3>
-            <div class="a-row"><span class="a-ic" aria-hidden="true">💼</span><div><small>Occupation</small><strong data-about="occupation" class="na">Not added</strong></div></div>
-            <div class="a-row"><span class="a-ic" aria-hidden="true">🏢</span><div><small>Company</small><strong data-about="company" class="na">Not added</strong></div></div>
-            <div class="a-row"><span class="a-ic" aria-hidden="true">🎓</span><div><small>School or university</small><strong data-about="school" class="na">Not added</strong></div></div>
-            <div class="a-row"><span class="a-ic" aria-hidden="true">📚</span><div><small>Field of study</small><strong data-about="study" class="na">Not added</strong></div></div>
         </section>
 
         <section class="a-card">
@@ -256,7 +247,6 @@ body{background:var(--vs-bg);color:var(--vs-text);min-height:100dvh;overflow-x:h
                 <div class="a-tile"><b id="aFollowing">0</b><span>Following</span></div>
             </div>
             <div style="margin-top:6px">
-            <div class="a-row"><span class="a-ic" aria-hidden="true">📅</span><div><small>Joined</small><strong data-about="joined" class="na">Not added</strong></div></div>
             <div class="a-row"><span class="a-ic" aria-hidden="true">🟢</span><div><small>Last seen</small><strong data-about="aLastSeen" class="na">Not added</strong></div></div>
             <div class="a-row"><span class="a-ic" aria-hidden="true">🪙</span><div><small>Coins</small><strong data-about="coins" class="na">Not added</strong></div></div>
             <div class="a-row"><span class="a-ic" aria-hidden="true">⭐</span><div><small>Level</small><strong data-about="level" class="na">Not added</strong></div></div>
