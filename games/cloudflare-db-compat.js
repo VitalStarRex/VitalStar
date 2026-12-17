@@ -1,6 +1,5 @@
 /* VitalStar Star Tank: Firebase Realtime Database-compatible client backed by
-   an authenticated Cloudflare Durable Object WebSocket. This is intentionally
-   scoped to the RTDB methods used by star-tank.html. */
+   an authenticated Cloudflare Durable Object WebSocket. (v2, with visible status) */
 (function (global) {
   'use strict';
   const TIMESTAMP = { '.sv': 'timestamp' };
@@ -43,14 +42,14 @@
       this.ref('.info/serverTimeOffset').on('value',s=>{this.offset=+s.val()||0;});
     }
     ref(path=''){return new Ref(this,String(path));}
-    /* wait until Firebase has a signed-in user (up to 20 s) */
+    status(t){try{console.log('[cf-db]',t);const n=document.getElementById('net');if(n&&!this.connected)n.textContent=t+' (v2)';}catch{}}
     waitUser(){
       const a=this.auth;
       if(!a) return Promise.reject(new Error('Auth is not available.'));
       if(a.currentUser) return Promise.resolve(a.currentUser);
       return new Promise((resolve,reject)=>{
         let off=null;
-        const t=setTimeout(()=>{try{off&&off()}catch{}reject(new Error('Sign-in did not finish.'));},20000);
+        const t=setTimeout(()=>{try{off&&off()}catch{}reject(new Error('Firebase sign-in did not finish in 20 s'));},20000);
         off=a.onAuthStateChanged(u=>{if(u){clearTimeout(t);try{off&&off()}catch{}resolve(u);}});
       });
     }
@@ -70,13 +69,16 @@
       if(this.connecting)return this.connecting;
       this.connecting=new Promise(async(resolve,reject)=>{
         try{
+          this.status('Connecting: waiting for sign-in');
           const user=await this.waitUser();
+          this.status('Connecting: getting token');
           const token=await user.getIdToken();
           const u=new URL('/db',this.endpoint);u.searchParams.set('game','star-tank');
+          this.status('Connecting: opening socket');
           const ws=new WebSocket(u);this.ws=ws;let done=false;
-          const fail=err=>{if(!done){done=true;clearTimeout(timer);reject(err);}};
-          const timer=setTimeout(()=>{fail(new Error('Cloudflare connection timed out.'));try{ws.close()}catch{}},12000);
-          ws.onopen=()=>ws.send(JSON.stringify({type:'auth',token,name:user.displayName||'Player'}));
+          const fail=err=>{if(!done){done=true;clearTimeout(timer);this.status('Cloudflare error: '+err.message);reject(err);}};
+          const timer=setTimeout(()=>{fail(new Error('timed out waiting for the Worker'));try{ws.close()}catch{}},12000);
+          ws.onopen=()=>{this.status('Connecting: authenticating');ws.send(JSON.stringify({type:'auth',token,name:user.displayName||'Player'}));};
           ws.onmessage=e=>{
             let m;try{m=JSON.parse(e.data)}catch{return}
             if(m.type==='ready'){
@@ -85,20 +87,21 @@
               for(const s of this.subs.values())if(!isInfo(s))this.sendSub(s);
               this.notifyInfo();return;
             }
-            if(m.type==='error'&&!m.id&&!done){fail(new Error(m.error||'Cloudflare rejected the connection.'));try{ws.close()}catch{}return;}
+            if(m.type==='error'&&!m.id&&!done){fail(new Error(m.error||'Worker rejected the connection'));try{ws.close()}catch{}return;}
             if(m.type==='result'||(m.type==='error'&&m.id)){const p=this.pending.get(m.id);if(p){this.pending.delete(m.id);m.type==='error'?p.reject(new Error(m.error)):p.resolve(m.result);}return;}
             if(m.type==='event'){const s=this.subs.get(m.sid);if(s){const snap=new Snap(m.snapshot,s.ref);try{s.callback(snap)}catch(err){console.error(err)}}}
           };
-          ws.onerror=()=>fail(new Error('Cloudflare WebSocket connection failed.'));
-          ws.onclose=()=>{
-            fail(new Error('Cloudflare connection closed.'));
-            if(this.ws!==ws)return;
-            this.connected=false;this.ws=null;this.connecting=null;this.notifyInfo();
-            for(const [id,p] of this.pending){p.reject(new Error('Cloudflare connection closed.'));this.pending.delete(id);}
-            for(const s of this.subs.values())s.sent=false; /* keep subscriptions; they are re-sent on reconnect */
-            this.scheduleRetry();
+          ws.onerror=()=>fail(new Error('socket could not open (blocked, offline or wrong URL)'));
+          ws.onclose=ev=>{
+            if(this.ws===ws){
+              this.connected=false;this.ws=null;this.connecting=null;this.notifyInfo();
+              for(const [id,p] of this.pending){p.reject(new Error('Cloudflare connection closed.'));this.pending.delete(id);}
+              for(const s of this.subs.values())s.sent=false;
+            }
+            fail(new Error('socket closed (code '+(ev&&ev.code)+')'));
+            if(this.ws===null)this.scheduleRetry();
           };
-        }catch(e){this.connecting=null;reject(e);}
+        }catch(e){this.connecting=null;this.status('Cloudflare error: '+(e&&e.message||e));reject(e);}
       });
       return this.connecting;
     }
