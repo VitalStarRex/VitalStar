@@ -1,5 +1,5 @@
 /* VitalStar Star Tank: Firebase Realtime Database-compatible client backed by
-   an authenticated Cloudflare Durable Object WebSocket. (v2, with visible status) */
+   an authenticated Cloudflare Durable Object WebSocket. (v3, on-screen debug box) */
 (function (global) {
   'use strict';
   const TIMESTAMP = { '.sv': 'timestamp' };
@@ -40,9 +40,13 @@
       this.connected=false;this.offset=0;this.retryT=null;this.retryMs=1000;
       this.ref('.info/connected').on('value',s=>{this.connected=!!s.val();});
       this.ref('.info/serverTimeOffset').on('value',s=>{this.offset=+s.val()||0;});
+      this.status('file loaded; auth='+(auth?'yes':'MISSING'));
+      window.addEventListener('error',e=>this.status('JS error: '+e.message));window.addEventListener('unhandledrejection',e=>this.status('Promise error: '+(e.reason&&e.reason.message||e.reason)));
+      setTimeout(()=>this.probe(),300);
     }
     ref(path=''){return new Ref(this,String(path));}
-    status(t){try{console.log('[cf-db]',t);const n=document.getElementById('net');if(n&&!this.connected)n.textContent=t+' (v2)';}catch{}}
+    status(t){try{console.log('[cf-db]',t);let b=document.getElementById('cfdbg');if(!b){b=document.createElement('div');b.id='cfdbg';b.style.cssText='position:fixed;left:6px;top:6px;z-index:99999;max-width:80vw;background:rgba(0,0,0,.85);color:#7cff7c;font:12px/1.35 monospace;padding:6px 8px;border-radius:6px;pointer-events:none;white-space:pre-wrap;word-break:break-word';(document.body||document.documentElement).appendChild(b);}const L=(b._l=b._l||[]);L.push(new Date().toLocaleTimeString()+' '+t);while(L.length>8)L.shift();b.textContent='cf-db v3\n'+L.join('\n');}catch{}}
+    probe(){this.status('Checking Worker /health ...');fetch(new URL('/health',this.endpoint)).then(r=>r.text().then(t=>this.status('Worker /health: HTTP '+r.status+' '+t.slice(0,80)))).catch(e=>this.status('Worker /health FAILED: '+(e&&e.message||e)+' (network blocked or wrong URL)'));}
     waitUser(){
       const a=this.auth;
       if(!a) return Promise.reject(new Error('Auth is not available.'));
