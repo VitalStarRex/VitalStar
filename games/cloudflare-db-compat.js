@@ -34,17 +34,87 @@
     off(event,callback){this.db.unsubscribe(this,event,callback);}
     applyQuery(value){if(!value||typeof value!=='object'||!this.query)return value;let entries=Object.entries(value);if(this.query.orderByChild){const k=this.query.orderByChild;entries.sort((a,b)=>{const x=a[1]?.[k],y=b[1]?.[k];return x===y?a[0].localeCompare(b[0]):x==null?-1:y==null?1:x<y?-1:1;});}else entries.sort((a,b)=>a[0].localeCompare(b[0]));if(this.query.limitToLast)entries=entries.slice(-this.query.limitToLast);if(this.query.limitToFirst)entries=entries.slice(0,this.query.limitToFirst);return Object.fromEntries(entries);}
   }
+  const isInfo = s => s.ref.path.startsWith('.info/');
   class Database {
-    constructor({endpoint,auth}){this.endpoint=endpoint;this.auth=auth;this.ws=null;this.connecting=null;this.pending=new Map();this.subs=new Map();this.next=0;this.connected=false;this.offset=0;this.connectionListeners=[];this.ref('.info/connected').on('value',s=>{this.connected=!!s.val();});this.ref('.info/serverTimeOffset').on('value',s=>{this.offset=+s.val()||0;});}
+    constructor({endpoint,auth}){
+      this.endpoint=endpoint;this.auth=auth;this.ws=null;this.connecting=null;this.pending=new Map();this.subs=new Map();this.next=0;
+      this.connected=false;this.offset=0;this.retryT=null;this.retryMs=1000;
+      this.ref('.info/connected').on('value',s=>{this.connected=!!s.val();});
+      this.ref('.info/serverTimeOffset').on('value',s=>{this.offset=+s.val()||0;});
+    }
     ref(path=''){return new Ref(this,String(path));}
-    async connect(){if(this.ws?.readyState===WebSocket.OPEN)return;if(this.connecting)return this.connecting;this.connecting=new Promise(async(resolve,reject)=>{try{const user=this.auth?.currentUser;if(!user)throw new Error('Sign in before connecting to multiplayer.');const token=await user.getIdToken();const u=new URL('/db',this.endpoint);u.searchParams.set('game','star-tank');const ws=new WebSocket(u);this.ws=ws;let done=false;const timer=setTimeout(()=>{if(!done){done=true;reject(new Error('Cloudflare connection timed out.'));ws.close();}},12000);ws.onopen=()=>ws.send(JSON.stringify({type:'auth',token,name:user.displayName||'Player'}));ws.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch{return}if(m.type==='ready'){this.connected=true;this.offset=(m.serverTime||Date.now())-Date.now();this.notifyInfo();if(!done){done=true;clearTimeout(timer);resolve();}return;}if(m.type==='result'||(m.type==='error'&&m.id)){const p=this.pending.get(m.id);if(p){this.pending.delete(m.id);m.type==='error'?p.reject(new Error(m.error)):p.resolve(m.result);}return;}if(m.type==='event'){const s=this.subs.get(m.sid);if(s){const snap=new Snap(m.snapshot,s.ref);try{s.callback(snap)}catch(err){console.error(err)}}}};ws.onerror=()=>{if(!done){done=true;clearTimeout(timer);reject(new Error('Cloudflare WebSocket connection failed.'));}};ws.onclose=()=>{this.connected=false;this.notifyInfo();this.ws=null;this.connecting=null;for(const [id,p] of this.pending){p.reject(new Error('Cloudflare connection closed.'));this.pending.delete(id);}for(const [sid,s] of this.subs){s.ref.db=this;this.subs.delete(sid);}};}catch(e){this.connecting=null;reject(e);}});return this.connecting;}
+    /* wait until Firebase has a signed-in user (up to 20 s) */
+    waitUser(){
+      const a=this.auth;
+      if(!a) return Promise.reject(new Error('Auth is not available.'));
+      if(a.currentUser) return Promise.resolve(a.currentUser);
+      return new Promise((resolve,reject)=>{
+        let off=null;
+        const t=setTimeout(()=>{try{off&&off()}catch{}reject(new Error('Sign-in did not finish.'));},20000);
+        off=a.onAuthStateChanged(u=>{if(u){clearTimeout(t);try{off&&off()}catch{}resolve(u);}});
+      });
+    }
+    hasLiveSubs(){for(const s of this.subs.values())if(!isInfo(s))return true;return false;}
+    scheduleRetry(){
+      if(this.retryT||!this.hasLiveSubs())return;
+      const d=this.retryMs;this.retryMs=Math.min(15000,this.retryMs*2);
+      this.retryT=setTimeout(()=>{this.retryT=null;this.connect().catch(()=>this.scheduleRetry());},d);
+    }
+    sendSub(s){
+      if(!this.ws||this.ws.readyState!==WebSocket.OPEN)return;
+      s.sent=true;
+      this.ws.send(JSON.stringify({type:'subscribe',sid:s.sid,path:s.ref.path,event:s.event,query:s.ref.query}));
+    }
+    async connect(){
+      if(this.ws?.readyState===WebSocket.OPEN)return;
+      if(this.connecting)return this.connecting;
+      this.connecting=new Promise(async(resolve,reject)=>{
+        try{
+          const user=await this.waitUser();
+          const token=await user.getIdToken();
+          const u=new URL('/db',this.endpoint);u.searchParams.set('game','star-tank');
+          const ws=new WebSocket(u);this.ws=ws;let done=false;
+          const fail=err=>{if(!done){done=true;clearTimeout(timer);reject(err);}};
+          const timer=setTimeout(()=>{fail(new Error('Cloudflare connection timed out.'));try{ws.close()}catch{}},12000);
+          ws.onopen=()=>ws.send(JSON.stringify({type:'auth',token,name:user.displayName||'Player'}));
+          ws.onmessage=e=>{
+            let m;try{m=JSON.parse(e.data)}catch{return}
+            if(m.type==='ready'){
+              this.connected=true;this.retryMs=1000;this.offset=(m.serverTime||Date.now())-Date.now();
+              if(!done){done=true;clearTimeout(timer);resolve();}
+              for(const s of this.subs.values())if(!isInfo(s))this.sendSub(s);
+              this.notifyInfo();return;
+            }
+            if(m.type==='error'&&!m.id&&!done){fail(new Error(m.error||'Cloudflare rejected the connection.'));try{ws.close()}catch{}return;}
+            if(m.type==='result'||(m.type==='error'&&m.id)){const p=this.pending.get(m.id);if(p){this.pending.delete(m.id);m.type==='error'?p.reject(new Error(m.error)):p.resolve(m.result);}return;}
+            if(m.type==='event'){const s=this.subs.get(m.sid);if(s){const snap=new Snap(m.snapshot,s.ref);try{s.callback(snap)}catch(err){console.error(err)}}}
+          };
+          ws.onerror=()=>fail(new Error('Cloudflare WebSocket connection failed.'));
+          ws.onclose=()=>{
+            fail(new Error('Cloudflare connection closed.'));
+            if(this.ws!==ws)return;
+            this.connected=false;this.ws=null;this.connecting=null;this.notifyInfo();
+            for(const [id,p] of this.pending){p.reject(new Error('Cloudflare connection closed.'));this.pending.delete(id);}
+            for(const s of this.subs.values())s.sent=false; /* keep subscriptions; they are re-sent on reconnect */
+            this.scheduleRetry();
+          };
+        }catch(e){this.connecting=null;reject(e);}
+      });
+      return this.connecting;
+    }
     notifyInfo(){for(const s of this.subs.values())if(s.ref.path==='.info/connected'||s.ref.path==='.info/serverTimeOffset'){try{s.callback(new Snap({value:s.ref.path.endsWith('connected')?this.connected:this.offset,key:s.ref.key},s.ref));}catch{}}}
     async send(payload){await this.connect();return new Promise((resolve,reject)=>{const id=String(++this.next);this.pending.set(id,{resolve,reject});this.ws.send(JSON.stringify({...payload,id}));});}
     async op(action,path,value){if(path==='.info/connected')return this.connected;if(path==='.info/serverTimeOffset')return this.offset;return this.send({type:'op',action,path,value});}
     async transaction(path,fn){for(let i=0;i<8;i++){const current=await this.op('get',path);const next=fn(current);if(next===undefined)return {committed:false,snapshot:new Snap({value:current},this.ref(path))};const r=await this.send({type:'op',action:'cas',path,expected:current,value:next});if(r.committed)return {committed:true,snapshot:new Snap({value:r.current},this.ref(path))};}throw new Error('Transaction conflicted repeatedly; try again.');}
     async control(type,path){return this.send({type,path});}
-    subscribe(ref,event,callback,errorCallback){if(ref.path.startsWith('.info/')){const sid='info'+(++this.next);this.subs.set(sid,{ref,event,callback});this.notifyInfo();return callback;}const sid=String(++this.next),sub={ref,event,callback,errorCallback,sid};this.subs.set(sid,sub);this.connect().then(()=>this.ws.send(JSON.stringify({type:'subscribe',sid,path:ref.path,event,query:ref.query}))).catch(e=>errorCallback?.(e));return callback;}
-    unsubscribe(ref,event,callback){for(const [sid,s] of this.subs){if(s.ref.path===ref.path&&(!event||s.event===event)&&(!callback||s.callback===callback)){this.subs.delete(sid);if(this.ws?.readyState===WebSocket.OPEN)this.ws.send(JSON.stringify({type:'unsubscribe',sid}));}}}
+    subscribe(ref,event,callback,errorCallback){
+      if(ref.path.startsWith('.info/')){const sid='info'+(++this.next);this.subs.set(sid,{ref,event,callback,sid});this.notifyInfo();return callback;}
+      const sid=String(++this.next),sub={ref,event,callback,errorCallback,sid,sent:false};
+      this.subs.set(sid,sub);
+      this.connect().then(()=>{if(this.subs.get(sid)===sub&&!sub.sent)this.sendSub(sub);}).catch(()=>this.scheduleRetry());
+      return callback;
+    }
+    unsubscribe(ref,event,callback){for(const [sid,s] of this.subs){if(s.ref.path===ref.path&&(!event||s.event===event)&&(!callback||s.callback===callback)){this.subs.delete(sid);if(this.ws?.readyState===WebSocket.OPEN&&!isInfo(s))this.ws.send(JSON.stringify({type:'unsubscribe',sid}));}}}
   }
   global.VitalStarDatabase={create(options){return new Database(options);},ServerValue:{TIMESTAMP}};
 })(window);
