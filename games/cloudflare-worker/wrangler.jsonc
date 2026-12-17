@@ -1,22 +1,14 @@
 {
   "$schema": "./node_modules/wrangler/config-schema.json",
-  "name": "vitalstar-games-realtime",
+  "name": "vitalstar-games",
   "main": "src/index.js",
   "compatibility_date": "2026-12-16",
   "durable_objects": {
     "bindings": [
-      {
-        "name": "GAME_ROOM",
-        "class_name": "GameRoom"
-      }
+      { "name": "GAME_DATABASE", "class_name": "GameDatabase" }
     ]
   },
   "migrations": [
-    {
-      "tag": "v1",
-      "new_sqlite_classes": [
-        "GameRoom"
-      ]
-    }
+    { "tag": "v1", "new_sqlite_classes": ["GameDatabase"] }
   ]
 }
