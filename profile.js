@@ -1,6 +1,6 @@
 // ============================================================
 // VITALSTAR — PROFILE PAGE
-// Theme-aware (Dark/Light) + Friends + Privacy Protection
+// Theme-aware + Friends + Privacy + About tab
 // VITALSTAR Loading Indicator + View More Posts
 // Footer + Button Control
 // Firebase v10.12.2
@@ -13,142 +13,72 @@ import {
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 
 import {
-    doc,
-    getDoc,
-    setDoc,
-    deleteDoc,
-    collection,
-    query,
-    where,
-    getDocs
+    doc, getDoc, setDoc, deleteDoc, collection, query, where, getDocs
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 import {
-    ref,
-    onValue
+    ref, onValue
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 
 
-// ============================================================
-// OWNER
-// ============================================================
+const VITALSTAR_OWNER_UID = "FvbfTXi65VgpuPtBxr8kGzBRLRr1";
 
-const VITALSTAR_OWNER_UID =
-    "FvbfTXi65VgpuPtBxr8kGzBRLRr1";
-
-
-// ============================================================
-// THEME
-// The page background and text colors now come from the CSS
-// theme (profile.html / theme.css). Nothing is forced here, so
-// the light theme can turn the whole page white.
-// ============================================================
+const $ = id => document.getElementById(id);
 
 
 // ============================================================
 // ELEMENTS
 // ============================================================
 
-const loader =
-    document.getElementById("loader");
-
-const profileName =
-    document.getElementById("fullName");
-
-const username =
-    document.getElementById("username");
-
-const profileImage =
-    document.getElementById("profilePicture");
-
-const coverImage =
-    document.getElementById("coverPhoto");
-
-const bio =
-    document.getElementById("bio");
-
-const country =
-    document.getElementById("country");
-
-const dob =
-    document.getElementById("dob");
-
-const gender =
-    document.getElementById("gender");
-
-const rank =
-    document.getElementById("rank");
-
-const lastSeen =
-    document.getElementById("lastSeen");
-
-const followersCount =
-    document.getElementById("followers");
-
-const followingCount =
-    document.getElementById("following");
-
-const postsCount =
-    document.getElementById("posts");
-
-const gallery =
-    document.getElementById("gallery");
-
-const editButton =
-    document.getElementById("editProfileBtn");
-
-const followButton =
-    document.getElementById("followBtn");
-
-const messageButton =
-    document.getElementById("messageBtn");
+const loader = $("loader");
+const profileName = $("fullName");
+const username = $("username");
+const profileImage = $("profilePicture");
+const coverImage = $("coverPhoto");
+const bio = $("bio");
+const country = $("country");
+const dob = $("dob");
+const gender = $("gender");
+const rank = $("rank");
+const lastSeen = $("lastSeen");
+const followersCount = $("followers");
+const followingCount = $("following");
+const postsCount = $("posts");
+const gallery = $("gallery");
+const editButton = $("editProfileBtn");
+const followButton = $("followBtn");
+const messageButton = $("messageBtn");
 
 
 // ============================================================
-// PROFILE UID
+// PROFILE UID + STATE
 // ============================================================
 
-const params =
-    new URLSearchParams(
-        window.location.search
-    );
+const params = new URLSearchParams(window.location.search);
 
-let profileUid =
-    params.get("uid") ||
-    params.get("id");
-
-
-// ============================================================
-// STATE
-// ============================================================
+let profileUid = params.get("uid") || params.get("id");
 
 let currentUser = null;
-
 let isFriend = false;
-
 let requestSent = false;
-
 let requestReceived = false;
-
 let allProfilePosts = [];
-
 let postsLoading = false;
 
 
 // ============================================================
-// FOOTER + BUTTON
+// FOOTER + BUTTON  (styles live in profile.html)
 // ============================================================
 
 function getFooterCreatePostButton() {
 
     const byId =
-        document.getElementById("createPostBtn") ||
-        document.getElementById("footerCreatePost") ||
-        document.getElementById("createPost");
+        $("createPostBtn") ||
+        $("footerCreatePost") ||
+        $("createPost");
 
     if (byId)
         return byId;
-
 
     const footer =
         document.querySelector("footer") ||
@@ -159,623 +89,72 @@ function getFooterCreatePostButton() {
     if (!footer)
         return null;
 
-
     return (
-        footer.querySelector(
-            'button[data-action="create-post"]'
-        ) ||
-        footer.querySelector(
-            'button[href*="create-post"]'
-        ) ||
-        footer.querySelector(
-            'button'
-        )
+        footer.querySelector('button[data-action="create-post"]') ||
+        footer.querySelector('button[href*="create-post"]') ||
+        footer.querySelector("button")
     );
 }
-
-
-// ============================================================
-// FOOTER + STYLES
-// ============================================================
-
-function injectFooterPlusStyles() {
-
-    if (
-        document.getElementById(
-            "vitalstarFooterPlusStyles"
-        )
-    ) {
-        return;
-    }
-
-
-    const style =
-        document.createElement("style");
-
-
-    style.id =
-        "vitalstarFooterPlusStyles";
-
-
-    style.textContent = `
-
-        .vitalstar-plus-locked {
-
-            opacity:.45 !important;
-
-            pointer-events:none !important;
-
-            filter:grayscale(.7) !important;
-
-            cursor:not-allowed !important;
-        }
-
-
-        .vitalstar-plus-unlocked {
-
-            opacity:1 !important;
-
-            pointer-events:auto !important;
-
-            filter:none !important;
-
-            cursor:pointer !important;
-
-            transition:
-                transform .18s ease,
-                box-shadow .18s ease,
-                opacity .18s ease;
-        }
-
-
-        .vitalstar-plus-unlocked:active {
-
-            transform:scale(.9);
-        }
-
-    `;
-
-
-    document.head.appendChild(style);
-}
-
-
-// ============================================================
-// LOCK FOOTER +
-// ============================================================
 
 function lockFooterPlus() {
 
-    const plus =
-        getFooterCreatePostButton();
+    const plus = getFooterCreatePostButton();
 
     if (!plus)
         return;
 
-
-    plus.classList.add(
-        "vitalstar-plus-locked"
-    );
-
-    plus.classList.remove(
-        "vitalstar-plus-unlocked"
-    );
-
-
-    plus.style.opacity =
-        "0.45";
-
-    plus.style.pointerEvents =
-        "none";
-
-    plus.style.cursor =
-        "not-allowed";
-
-    plus.style.filter =
-        "grayscale(.7)";
-
-    plus.setAttribute(
-        "aria-disabled",
-        "true"
-    );
+    plus.classList.add("vitalstar-plus-locked");
+    plus.classList.remove("vitalstar-plus-unlocked");
+    plus.setAttribute("aria-disabled", "true");
 }
-
-
-// ============================================================
-// UNLOCK FOOTER +
-// ============================================================
 
 function unlockFooterPlus() {
 
-    const plus =
-        getFooterCreatePostButton();
+    const plus = getFooterCreatePostButton();
 
     if (!plus)
         return;
 
-
-    plus.classList.remove(
-        "vitalstar-plus-locked"
-    );
-
-    plus.classList.add(
-        "vitalstar-plus-unlocked"
-    );
-
-
-    plus.style.opacity =
-        "1";
-
-    plus.style.pointerEvents =
-        "auto";
-
-    plus.style.cursor =
-        "pointer";
-
-    plus.style.filter =
-        "none";
-
-    plus.style.boxShadow = `
-        0 0 10px rgba(22,140,255,.55),
-        0 0 22px rgba(124,58,237,.35)
-    `;
-
-
-    plus.removeAttribute(
-        "aria-disabled"
-    );
+    plus.classList.remove("vitalstar-plus-locked");
+    plus.classList.add("vitalstar-plus-unlocked");
+    plus.removeAttribute("aria-disabled");
 }
-
-
-// ============================================================
-// PREPARE FOOTER +
-// ============================================================
 
 function setupFooterPlus() {
 
-    injectFooterPlusStyles();
-
     lockFooterPlus();
 
-
-    const plus =
-        getFooterCreatePostButton();
+    const plus = getFooterCreatePostButton();
 
     if (!plus)
         return;
 
+    if (plus.tagName.toLowerCase() === "button")
+        plus.type = "button";
 
-    // Make sure it behaves as a BUTTON
-    if (
-        plus.tagName.toLowerCase() ===
-        "button"
-    ) {
-
-        plus.type =
-            "button";
-    }
-
-
-    // Remove old inline navigation if any
     plus.removeAttribute("href");
 
-
-    if (
-        plus.dataset.vitalstarCreatePostBound ===
-        "true"
-    ) {
+    if (plus.dataset.vitalstarCreatePostBound === "true")
         return;
-    }
 
+    plus.dataset.vitalstarCreatePostBound = "true";
 
-    plus.dataset.vitalstarCreatePostBound =
-        "true";
+    plus.addEventListener("click", event => {
 
+        event.preventDefault();
 
-    plus.addEventListener(
-        "click",
-        event => {
+        if (plus.classList.contains("vitalstar-plus-locked"))
+            return;
 
-            event.preventDefault();
-
-            if (
-                plus.classList.contains(
-                    "vitalstar-plus-locked"
-                )
-            ) {
-                return;
-            }
-
-
-            window.location.href =
-                "create-post.html";
-        }
-    );
+        window.location.href = "create-post.html";
+    });
 }
 
-
-// Run as soon as possible
 setupFooterPlus();
 
 
 // ============================================================
-// VITALSTAR INDICATOR STYLES
-// ============================================================
-
-function injectVitalStarIndicatorStyles() {
-
-    if (
-        document.getElementById(
-            "vitalStarIndicatorStyles"
-        )
-    ) {
-        return;
-    }
-
-
-    const style =
-        document.createElement("style");
-
-
-    style.id =
-        "vitalStarIndicatorStyles";
-
-
-    style.textContent = `
-
-        @keyframes vitalStarRingSpin {
-
-            0% {
-                transform:
-                    translate(-50%, -50%)
-                    rotate(0deg);
-            }
-
-            100% {
-                transform:
-                    translate(-50%, -50%)
-                    rotate(360deg);
-            }
-        }
-
-
-        @keyframes vitalStarRingSpinReverse {
-
-            0% {
-                transform:
-                    translate(-50%, -50%)
-                    rotate(360deg);
-            }
-
-            100% {
-                transform:
-                    translate(-50%, -50%)
-                    rotate(0deg);
-            }
-        }
-
-
-        @keyframes vitalStarPulse {
-
-            0%,
-            100% {
-
-                transform:scale(1);
-
-                text-shadow:
-                    0 0 8px #00ff88,
-                    0 0 18px #00ff88,
-                    0 0 35px #00ff88;
-            }
-
-
-            50% {
-
-                transform:scale(1.08);
-
-                text-shadow:
-                    0 0 12px #00ff88,
-                    0 0 25px #00ff88,
-                    0 0 50px #00ff88;
-            }
-        }
-
-
-        @keyframes vitalStarGlow {
-
-            0%,
-            100% {
-
-                opacity:.55;
-
-                transform:
-                    translate(-50%, -50%)
-                    scale(.96);
-            }
-
-
-            50% {
-
-                opacity:.9;
-
-                transform:
-                    translate(-50%, -50%)
-                    scale(1.04);
-            }
-        }
-
-
-        .vitalstar-fullscreen {
-
-            position:fixed;
-
-            inset:0;
-
-            width:100vw;
-            height:100vh;
-
-            min-height:100vh;
-
-            z-index:999999;
-
-            display:flex;
-
-            flex-direction:column;
-
-            align-items:center;
-
-            justify-content:center;
-
-            text-align:center;
-
-            box-sizing:border-box;
-
-            padding:20px;
-
-            background:
-                radial-gradient(
-                    circle at center,
-                    rgba(0,255,136,.13) 0%,
-                    rgba(3,25,17,.97) 32%,
-                    #020807 72%,
-                    #010304 100%
-                );
-
-            overflow:hidden;
-        }
-
-
-        .vitalstar-fullscreen::before {
-
-            content:"";
-
-            position:absolute;
-
-            inset:-30%;
-
-            background:
-                radial-gradient(
-                    circle,
-                    rgba(0,255,136,.13),
-                    transparent 55%
-                );
-
-            animation:
-                vitalStarGlow
-                1.2s
-                ease-in-out
-                infinite;
-
-            pointer-events:none;
-        }
-
-
-        .vitalstar-indicator {
-
-            position:relative;
-
-            width:96px;
-            height:96px;
-
-            margin:0 auto 20px;
-
-            display:flex;
-
-            align-items:center;
-            justify-content:center;
-
-            border-radius:50%;
-
-            background:
-                radial-gradient(
-                    circle,
-                    rgba(0,255,136,.22) 0%,
-                    rgba(0,180,100,.12) 42%,
-                    rgba(0,60,35,.08) 65%,
-                    transparent 72%
-                );
-
-            box-shadow:
-                0 0 18px
-                rgba(0,255,136,.28),
-
-                0 0 40px
-                rgba(0,255,136,.18),
-
-                inset 0 0 22px
-                rgba(0,255,136,.12);
-        }
-
-
-        .vitalstar-indicator::before {
-
-            content:"";
-
-            position:absolute;
-
-            left:50%;
-            top:50%;
-
-            width:78px;
-            height:78px;
-
-            border-radius:50%;
-
-            border:4px solid transparent;
-
-            border-top-color:#00ff88;
-            border-right-color:#00d9ff;
-            border-bottom-color:#a855f7;
-            border-left-color:#ff3cac;
-
-            animation:
-                vitalStarRingSpin
-                .65s
-                linear
-                infinite;
-
-            filter:
-                drop-shadow(
-                    0 0 5px
-                    rgba(0,255,136,.9)
-                )
-                drop-shadow(
-                    0 0 10px
-                    rgba(168,85,247,.65)
-                );
-
-            box-sizing:border-box;
-        }
-
-
-        .vitalstar-indicator::after {
-
-            content:"";
-
-            position:absolute;
-
-            left:50%;
-            top:50%;
-
-            width:66px;
-            height:66px;
-
-            border-radius:50%;
-
-            border:
-                2px dashed
-                rgba(255,255,255,.28);
-
-            animation:
-                vitalStarRingSpinReverse
-                1.1s
-                linear
-                infinite;
-
-            box-sizing:border-box;
-        }
-
-
-        .vitalstar-vs {
-
-            position:relative;
-
-            z-index:5;
-
-            font-size:27px;
-
-            font-weight:1000;
-
-            letter-spacing:1px;
-
-            color:#ffffff;
-
-            animation:
-                vitalStarPulse
-                1s
-                ease-in-out
-                infinite;
-        }
-
-
-        .vitalstar-glow {
-
-            position:absolute;
-
-            left:50%;
-            top:50%;
-
-            width:120px;
-            height:120px;
-
-            transform:
-                translate(-50%, -50%);
-
-            border-radius:50%;
-
-            background:
-                radial-gradient(
-                    circle,
-                    rgba(0,255,136,.22),
-                    transparent 68%
-                );
-
-            filter:blur(8px);
-
-            animation:
-                vitalStarGlow
-                1.2s
-                ease-in-out
-                infinite;
-
-            pointer-events:none;
-        }
-
-
-        .vitalstar-loading-text {
-
-            position:relative;
-
-            z-index:5;
-
-            font-size:15px;
-
-            font-weight:800;
-
-            color:#eafff5;
-
-            letter-spacing:.4px;
-
-            text-shadow:
-                0 0 8px
-                rgba(0,255,136,.3);
-        }
-
-
-        .vitalstar-loading-subtext {
-
-            position:relative;
-
-            z-index:5;
-
-            margin-top:8px;
-
-            color:#6fae91;
-
-            font-size:12px;
-        }
-    `;
-
-
-    document.head.appendChild(style);
-}
-
-injectVitalStarIndicatorStyles();
-
-
-// ============================================================
-// NORMAL MINI LOADING INDICATOR
-// Uses the profile page's existing #profileLoading slot.
+// LOADING INDICATOR
 // ============================================================
 
 function createVitalStarIndicator(text = "Loading...") {
@@ -795,14 +174,9 @@ function createVitalStarIndicator(text = "Loading...") {
     return wrapper;
 }
 
-
-// ============================================================
-// SHOW NORMAL INLINE LOADING
-// ============================================================
-
 function showLoadingIndicator(text = "Loading profile...") {
 
-    const slot = document.getElementById("profileLoading");
+    const slot = $("profileLoading");
 
     if (!slot)
         return;
@@ -811,325 +185,152 @@ function showLoadingIndicator(text = "Loading profile...") {
     slot.appendChild(createVitalStarIndicator(text));
 }
 
-
-// ============================================================
-// REMOVE NORMAL INLINE LOADING
-// ============================================================
-
 function removeLoadingIndicator() {
 
-    const slot = document.getElementById("profileLoading");
+    const slot = $("profileLoading");
 
     if (slot)
         slot.innerHTML = "";
 }
-
-
-// ============================================================
-// POSTS LOADING
-// ============================================================
 
 function showPostsLoadingIndicator() {
 
     if (!gallery)
         return;
 
+    $("postsLoadingIndicator")?.remove();
 
-    const existing =
-        document.getElementById(
-            "postsLoadingIndicator"
-        );
+    const indicator = document.createElement("div");
 
+    indicator.id = "postsLoadingIndicator";
+    indicator.style.cssText = "width:100%;padding:25px 20px 35px;text-align:center;";
 
-    if (existing)
-        existing.remove();
+    indicator.appendChild(createVitalStarIndicator("Loading posts..."));
 
-
-    const indicator =
-        document.createElement("div");
-
-
-    indicator.id =
-        "postsLoadingIndicator";
-
-
-    indicator.style.cssText = `
-        width:100%;
-        padding:25px 20px 35px;
-        box-sizing:border-box;
-        text-align:center;
-    `;
-
-
-    indicator.appendChild(
-        createVitalStarIndicator(
-            "Loading posts..."
-        )
-    );
-
-
-    gallery.appendChild(
-        indicator
-    );
+    gallery.appendChild(indicator);
 }
-
-
-// ============================================================
-// HIDE MAIN LOADER
-// ============================================================
 
 function hideLoader() {
 
     removeLoadingIndicator();
 
-
     if (!loader)
         return;
 
-
-    loader.style.opacity =
-        "0";
-
-    loader.style.pointerEvents =
-        "none";
-
+    loader.style.opacity = "0";
+    loader.style.pointerEvents = "none";
 
     setTimeout(() => {
-
-        loader.style.display =
-            "none";
-
+        loader.style.display = "none";
     }, 180);
 }
 
 
 // ============================================================
-// BUTTON STYLE
+// FRIEND BUTTON  (look is controlled by classes in profile.html)
 // ============================================================
 
-function styleButton(button) {
+const FRIEND_STATES = ["add", "remove", "pending", "accept"];
 
-    if (!button)
-        return;
+function setFriendState(button, state, label) {
 
+    FRIEND_STATES.forEach(name =>
+        button.classList.toggle("friend-" + name, name === state)
+    );
 
-    button.style.color =
-        "#ffffff";
-
-    button.style.border =
-        "1px solid #168cff";
-
-    button.style.borderRadius =
-        "12px";
-
-    button.style.cursor =
-        "pointer";
-
-    button.style.transition =
-        "all .2s ease";
-
-    button.style.textAlign =
-        "center";
-
-    button.style.justifyContent =
-        "center";
-
-    button.style.alignItems =
-        "center";
-
-    button.style.display =
-        button.style.display === "none"
-            ? "none"
-            : "inline-flex";
-
-    button.style.minHeight =
-        "42px";
-
-    button.style.padding =
-        "10px 18px";
-
-    button.style.fontWeight =
-        "700";
+    button.innerHTML = label;
 }
-
-
-// ============================================================
-// FRIEND BUTTON
-// ============================================================
 
 function createFriendButton() {
 
-    let button =
-        document.getElementById(
-            "friendBtn"
-        );
-
+    let button = $("friendBtn");
 
     if (!button) {
 
-        button =
-            document.createElement(
-                "button"
-            );
+        button = document.createElement("button");
 
-
-        button.id =
-            "friendBtn";
-
-
-        button.type =
-            "button";
-
-
-        button.innerHTML =
-            "👥 Add Friend";
-
+        button.id = "friendBtn";
+        button.type = "button";
+        button.className = "friend-add";
+        button.innerHTML = "👥 Add Friend";
 
         const actions =
-            document.querySelector(
-                ".buttons"
-            ) ||
+            document.querySelector(".buttons") ||
             followButton?.parentElement ||
             messageButton?.parentElement;
 
-
-        if (actions) {
-
-            actions.appendChild(
-                button
-            );
-        }
+        if (actions)
+            actions.appendChild(button);
     }
-
-
-    styleButton(button);
-
 
     return button;
 }
 
 
 // ============================================================
-// SHOW PROFILE ELEMENTS
+// SHOW / HIDE PROFILE PARTS
 // ============================================================
+
+const PROFILE_PARTS = [
+    profileName, username, bio, country, dob,
+    gender, rank, lastSeen, profileImage, coverImage
+];
 
 function showProfileElements() {
 
-    if (profileName)
-        profileName.style.display = "";
+    PROFILE_PARTS.forEach(el => {
+        if (el)
+            el.style.display = "";
+    });
 
-    if (username)
-        username.style.display = "";
+    const tabs = document.querySelector(".tabs");
 
-    if (bio)
-        bio.style.display = "";
-
-    if (country)
-        country.style.display = "";
-
-    if (dob)
-        dob.style.display = "";
-
-    if (gender)
-        gender.style.display = "";
-
-    if (rank)
-        rank.style.display = "";
-
-    if (lastSeen)
-        lastSeen.style.display = "";
-
-    if (profileImage)
-        profileImage.style.display = "";
-
-    if (coverImage)
-        coverImage.style.display = "";
+    if (tabs)
+        tabs.style.display = "";
 }
-
-
-// ============================================================
-// PRIVATE PROFILE
-// ============================================================
 
 function showPrivateProfileMessage() {
 
-    if (editButton)
-        editButton.style.display = "none";
+    PROFILE_PARTS.forEach(el => {
+        if (el)
+            el.style.display = "none";
+    });
 
-    if (profileName)
-        profileName.style.display = "none";
+    [editButton, followButton, messageButton].forEach(el => {
+        if (el)
+            el.style.display = "none";
+    });
 
-    if (username)
-        username.style.display = "none";
+    // Hide tabs + About so nothing leaks on a private profile
+    const tabs = document.querySelector(".tabs");
 
-    if (bio)
-        bio.style.display = "none";
+    if (tabs)
+        tabs.style.display = "none";
 
-    if (country)
-        country.style.display = "none";
+    ["tab-about", "tab-other"].forEach(id => {
+        const el = $(id);
+        if (el)
+            el.style.display = "none";
+    });
 
-    if (dob)
-        dob.style.display = "none";
+    const posts = $("tab-posts");
 
-    if (gender)
-        gender.style.display = "none";
+    if (posts)
+        posts.style.display = "";
 
-    if (rank)
-        rank.style.display = "none";
+    const friendBtn = createFriendButton();
 
-    if (lastSeen)
-        lastSeen.style.display = "none";
-
-    if (profileImage)
-        profileImage.style.display = "none";
-
-    if (coverImage)
-        coverImage.style.display = "none";
-
-    if (followButton)
-        followButton.style.display = "none";
-
-    if (messageButton)
-        messageButton.style.display = "none";
-
-
-    const friendBtn =
-        createFriendButton();
-
-
-    if (
-        currentUser &&
-        currentUser.uid !== profileUid
-    ) {
-
-        friendBtn.style.display =
-            "inline-flex";
-
-    } else {
-
-        friendBtn.style.display =
-            "none";
-    }
-
+    friendBtn.style.display =
+        currentUser && currentUser.uid !== profileUid ? "" : "none";
 
     if (gallery) {
 
         gallery.innerHTML = `
             <div class="vs-private">
-
                 <div class="lock">🔒</div>
-
                 <h2>Private Profile</h2>
-
-                <p>
-                    This profile is visible only
-                    to friends.
-                </p>
-
-                <p class="small">
-                    Send a friend request to connect.
-                </p>
-
+                <p>This profile is visible only to friends.</p>
+                <p class="small">Send a friend request to connect.</p>
             </div>
         `;
     }
@@ -1140,42 +341,22 @@ function showPrivateProfileMessage() {
 // ADMIN CHECK
 // ============================================================
 
-async function checkViewerIsAdmin(
-    viewerUid
-) {
+async function checkViewerIsAdmin(viewerUid) {
 
     if (!viewerUid)
         return false;
 
-
-    if (
-        viewerUid ===
-        VITALSTAR_OWNER_UID
-    ) {
-
+    if (viewerUid === VITALSTAR_OWNER_UID)
         return true;
-    }
-
 
     try {
 
-        const snap =
-            await getDoc(
-                doc(
-                    db,
-                    "users",
-                    viewerUid
-                )
-            );
-
+        const snap = await getDoc(doc(db, "users", viewerUid));
 
         if (!snap.exists())
             return false;
 
-
-        const data =
-            snap.data();
-
+        const data = snap.data();
 
         return (
             data.isAdmin === true ||
@@ -1185,11 +366,7 @@ async function checkViewerIsAdmin(
 
     } catch (error) {
 
-        console.error(
-            "Admin check failed:",
-            error
-        );
-
+        console.error("Admin check failed:", error);
 
         return false;
     }
@@ -1197,745 +374,239 @@ async function checkViewerIsAdmin(
 
 
 // ============================================================
-// FRIEND KEY
+// FRIENDS
 // ============================================================
 
-function friendKey(
-    uid1,
-    uid2
-) {
+function friendKey(uid1, uid2) {
 
-    return [
-        uid1,
-        uid2
-    ]
-        .sort()
-        .join("_");
+    return [uid1, uid2].sort().join("_");
 }
 
+function hasBoth(data, a, b) {
 
-// ============================================================
-// FRIEND CHECK — ROBUST
-// ============================================================
+    return (
+        Array.isArray(data.users) &&
+        data.users.includes(a) &&
+        data.users.includes(b)
+    );
+}
 
-async function checkIfFriends(
-    viewerUid,
-    targetUid
-) {
+async function checkIfFriends(viewerUid, targetUid) {
 
     if (!viewerUid || !targetUid)
         return false;
 
-
-    if (
-        viewerUid === targetUid
-    ) {
+    if (viewerUid === targetUid)
         return true;
-    }
-
 
     try {
 
-        const friendshipId =
-            friendKey(
-                viewerUid,
-                targetUid
-            );
+        const snap = await getDoc(
+            doc(db, "friends", friendKey(viewerUid, targetUid))
+        );
 
+        if (snap.exists() && hasBoth(snap.data(), viewerUid, targetUid))
+            return true;
 
-        const friendshipRef =
-            doc(
-                db,
-                "friends",
-                friendshipId
-            );
-
-
-        const friendshipSnap =
-            await getDoc(
-                friendshipRef
-            );
-
-
-        if (friendshipSnap.exists()) {
-
-            const data =
-                friendshipSnap.data();
-
-
-            if (
-                Array.isArray(data.users) &&
-                data.users.includes(viewerUid) &&
-                data.users.includes(targetUid)
-            ) {
-
-                return true;
-            }
-        }
-
-
-        const friendsQuery =
+        const result = await getDocs(
             query(
-                collection(
-                    db,
-                    "friends"
-                ),
-                where(
-                    "users",
-                    "array-contains",
-                    viewerUid
-                )
-            );
+                collection(db, "friends"),
+                where("users", "array-contains", viewerUid)
+            )
+        );
 
-
-        const friendsSnapshot =
-            await getDocs(
-                friendsQuery
-            );
-
-
-        for (
-            const friendDoc
-            of friendsSnapshot.docs
-        ) {
-
-            const data =
-                friendDoc.data();
-
-
-            if (
-                Array.isArray(data.users) &&
-                data.users.includes(viewerUid) &&
-                data.users.includes(targetUid)
-            ) {
-
-                return true;
-            }
-        }
-
-
-        return false;
+        return result.docs.some(d =>
+            hasBoth(d.data(), viewerUid, targetUid)
+        );
 
     } catch (error) {
 
-        console.error(
-            "Friend check failed:",
-            error
-        );
-
+        console.error("Friend check failed:", error);
 
         return false;
     }
 }
 
+async function findPendingRequest(fromUid, toUid) {
 
-// ============================================================
-// FRIEND REQUEST STATUS
-// ============================================================
+    const snapshot = await getDocs(
+        query(
+            collection(db, "friendRequests"),
+            where("from", "==", fromUid)
+        )
+    );
 
-async function checkFriendRequestStatus(
-    viewerUid,
-    targetUid
-) {
+    return (
+        snapshot.docs.find(d => {
+            const data = d.data();
+            return data.to === toUid && data.status === "pending";
+        }) || null
+    );
+}
 
-    requestSent =
-        false;
+async function checkFriendRequestStatus(viewerUid, targetUid) {
 
-    requestReceived =
-        false;
-
+    requestSent = false;
+    requestReceived = false;
 
     try {
 
-        const sentQuery =
-            query(
-                collection(
-                    db,
-                    "friendRequests"
-                ),
-                where(
-                    "from",
-                    "==",
-                    viewerUid
-                )
-            );
+        requestSent =
+            !!(await findPendingRequest(viewerUid, targetUid));
 
-
-        const sentSnapshot =
-            await getDocs(
-                sentQuery
-            );
-
-
-        for (
-            const requestDoc
-            of sentSnapshot.docs
-        ) {
-
-            const data =
-                requestDoc.data();
-
-
-            if (
-                data.to === targetUid &&
-                data.status === "pending"
-            ) {
-
-                requestSent =
-                    true;
-
-                break;
-            }
-        }
-
-
-        const receivedQuery =
-            query(
-                collection(
-                    db,
-                    "friendRequests"
-                ),
-                where(
-                    "to",
-                    "==",
-                    viewerUid
-                )
-            );
-
-
-        const receivedSnapshot =
-            await getDocs(
-                receivedQuery
-            );
-
-
-        for (
-            const requestDoc
-            of receivedSnapshot.docs
-        ) {
-
-            const data =
-                requestDoc.data();
-
-
-            if (
-                data.from === targetUid &&
-                data.status === "pending"
-            ) {
-
-                requestReceived =
-                    true;
-
-                break;
-            }
-        }
+        requestReceived =
+            !!(await findPendingRequest(targetUid, viewerUid));
 
     } catch (error) {
 
-        console.error(
-            "Friend request check failed:",
-            error
-        );
+        console.error("Friend request check failed:", error);
     }
 }
 
-
-// ============================================================
-// FIND SENT REQUEST
-// ============================================================
-
-async function findSentFriendRequest() {
-
-    if (
-        !currentUser ||
-        !profileUid
-    ) {
-        return null;
-    }
-
-
-    try {
-
-        const q =
-            query(
-                collection(
-                    db,
-                    "friendRequests"
-                ),
-                where(
-                    "from",
-                    "==",
-                    currentUser.uid
-                )
-            );
-
-
-        const snapshot =
-            await getDocs(q);
-
-
-        for (
-            const requestDoc
-            of snapshot.docs
-        ) {
-
-            const data =
-                requestDoc.data();
-
-
-            if (
-                data.to === profileUid &&
-                data.status === "pending"
-            ) {
-
-                return requestDoc;
-            }
-        }
-
-    } catch (error) {
-
-        console.error(
-            "Find request error:",
-            error
-        );
-    }
-
-
-    return null;
-}
-
-
-// ============================================================
-// NOTIFICATION
-// ============================================================
-
-async function createFriendNotification(
-    targetUid,
-    type,
-    extra = {}
-) {
+async function createFriendNotification(targetUid, type, extra = {}) {
 
     if (!currentUser)
         return;
 
-
     try {
 
-        const notificationId =
-            `${type}_${currentUser.uid}_${targetUid}_${Date.now()}`;
+        const id = `${type}_${currentUser.uid}_${targetUid}_${Date.now()}`;
 
-
-        await setDoc(
-            doc(
-                db,
-                "notifications",
-                notificationId
-            ),
-            {
-                uid:
-                    targetUid,
-
-                fromUid:
-                    currentUser.uid,
-
-                type,
-
-                read:
-                    false,
-
-                createdAt:
-                    Date.now(),
-
-                ...extra
-            }
-        );
+        await setDoc(doc(db, "notifications", id), {
+            uid: targetUid,
+            fromUid: currentUser.uid,
+            type,
+            read: false,
+            createdAt: Date.now(),
+            ...extra
+        });
 
     } catch (error) {
 
-        console.error(
-            "Notification error:",
-            error
-        );
+        console.error("Notification error:", error);
     }
 }
-
-
-// ============================================================
-// UPDATE FRIEND BUTTON
-// ============================================================
 
 async function updateFriendButton() {
 
-    const button =
-        createFriendButton();
-
-
-    if (!button)
-        return;
-
+    const button = createFriendButton();
 
     if (
         !currentUser ||
         !profileUid ||
         currentUser.uid === profileUid
     ) {
-
-        button.style.display =
-            "none";
-
+        button.style.display = "none";
         return;
     }
 
+    button.style.display = "";
+    button.disabled = false;
 
-    button.style.display =
-        "inline-flex";
+    isFriend = await checkIfFriends(currentUser.uid, profileUid);
 
-    button.disabled =
-        false;
+    if (!isFriend)
+        await checkFriendRequestStatus(currentUser.uid, profileUid);
 
-    button.style.opacity =
-        "1";
-
-
-    isFriend =
-        await checkIfFriends(
-            currentUser.uid,
-            profileUid
-        );
-
-
-    if (!isFriend) {
-
-        await checkFriendRequestStatus(
-            currentUser.uid,
-            profileUid
-        );
-    }
-
-
-    if (isFriend) {
-
-        button.innerHTML =
-            "❌ Remove Friend";
-
-        button.style.borderColor =
-            "#ff4d6d";
-
-        button.style.background =
-            "linear-gradient(135deg,#3b0b19,#66152b)";
-
-        button.style.boxShadow =
-            "0 0 12px rgba(255,77,109,.3)";
-
-        return;
-    }
-
-
-    if (requestSent) {
-
-        button.innerHTML =
-            "⏳ Cancel Request";
-
-        button.style.borderColor =
-            "#ffc107";
-
-        button.style.background =
-            "linear-gradient(135deg,#3d2a00,#664800)";
-
-        button.style.boxShadow =
-            "0 0 12px rgba(255,193,7,.25)";
-
-        return;
-    }
-
-
-    if (requestReceived) {
-
-        button.innerHTML =
-            "✅ Accept Friend";
-
-        button.style.borderColor =
-            "#00ff88";
-
-        button.style.background =
-            "linear-gradient(135deg,#063d25,#087044)";
-
-        button.style.boxShadow =
-            "0 0 12px rgba(0,255,136,.25)";
-
-        return;
-    }
-
-
-    button.innerHTML =
-        "👥 Add Friend";
-
-    button.style.borderColor =
-        "#168cff";
-
-    button.style.background =
-        "linear-gradient(135deg,#071a38,#102f66)";
-
-    button.style.boxShadow =
-        "0 0 12px rgba(22,140,255,.18)";
+    if (isFriend)
+        setFriendState(button, "remove", "❌ Remove Friend");
+    else if (requestSent)
+        setFriendState(button, "pending", "⏳ Cancel Request");
+    else if (requestReceived)
+        setFriendState(button, "accept", "✅ Accept Friend");
+    else
+        setFriendState(button, "add", "👥 Add Friend");
 }
-
-
-// ============================================================
-// SEND FRIEND REQUEST
-// ============================================================
 
 async function sendFriendRequest() {
 
-    if (
-        !currentUser ||
-        !profileUid ||
-        currentUser.uid === profileUid
-    ) {
+    if (!currentUser || !profileUid || currentUser.uid === profileUid)
         return;
-    }
 
+    const button = createFriendButton();
 
-    const button =
-        createFriendButton();
-
-
-    button.disabled =
-        true;
-
-    button.innerHTML =
-        "⏳ Sending...";
-
+    button.disabled = true;
+    button.innerHTML = "⏳ Sending...";
 
     try {
 
-        const existingQuery =
-            query(
-                collection(
-                    db,
-                    "friendRequests"
-                ),
-                where(
-                    "from",
-                    "==",
-                    currentUser.uid
-                )
-            );
+        if (await findPendingRequest(currentUser.uid, profileUid)) {
 
+            requestSent = true;
 
-        const existing =
-            await getDocs(
-                existingQuery
-            );
+            await updateFriendButton();
 
-
-        for (
-            const requestDoc
-            of existing.docs
-        ) {
-
-            const data =
-                requestDoc.data();
-
-
-            if (
-                data.to === profileUid &&
-                data.status === "pending"
-            ) {
-
-                requestSent =
-                    true;
-
-                await updateFriendButton();
-
-                return;
-            }
+            return;
         }
 
+        const requestRef = doc(collection(db, "friendRequests"));
 
-        const requestRef =
-            doc(
-                collection(
-                    db,
-                    "friendRequests"
-                )
-            );
+        await setDoc(requestRef, {
+            from: currentUser.uid,
+            to: profileUid,
+            status: "pending",
+            createdAt: Date.now()
+        });
 
+        await createFriendNotification(profileUid, "friend_request", {
+            requestId: requestRef.id
+        });
 
-        await setDoc(
-            requestRef,
-            {
-                from:
-                    currentUser.uid,
-
-                to:
-                    profileUid,
-
-                status:
-                    "pending",
-
-                createdAt:
-                    Date.now()
-            }
-        );
-
-
-        await createFriendNotification(
-            profileUid,
-            "friend_request",
-            {
-                requestId:
-                    requestRef.id
-            }
-        );
-
-
-        requestSent =
-            true;
-
+        requestSent = true;
 
         await updateFriendButton();
 
     } catch (error) {
 
-        console.error(
-            "Send friend request error:",
-            error
-        );
+        console.error("Send friend request error:", error);
 
-
-        alert(
-            "Unable to send friend request."
-        );
-
+        alert("Unable to send friend request.");
 
         await updateFriendButton();
     }
 }
 
-
-// ============================================================
-// CANCEL FRIEND REQUEST
-// ============================================================
-
 async function cancelFriendRequest() {
 
-    if (
-        !currentUser ||
-        !profileUid
-    ) {
+    if (!currentUser || !profileUid)
         return;
-    }
 
+    const button = createFriendButton();
 
-    const button =
-        createFriendButton();
-
-
-    button.disabled =
-        true;
-
-    button.innerHTML =
-        "⏳ Cancelling...";
-
+    button.disabled = true;
+    button.innerHTML = "⏳ Cancelling...";
 
     try {
 
         const requestDoc =
-            await findSentFriendRequest();
+            await findPendingRequest(currentUser.uid, profileUid);
 
+        if (requestDoc)
+            await deleteDoc(requestDoc.ref);
 
-        if (requestDoc) {
-
-            await deleteDoc(
-                requestDoc.ref
-            );
-        }
-
-
-        requestSent =
-            false;
-
+        requestSent = false;
 
         await updateFriendButton();
 
     } catch (error) {
 
-        console.error(
-            "Cancel friend request error:",
-            error
-        );
+        console.error("Cancel friend request error:", error);
 
-
-        alert(
-            "Unable to cancel friend request."
-        );
-
+        alert("Unable to cancel friend request.");
 
         await updateFriendButton();
     }
 }
 
-
-// ============================================================
-// ACCEPT FRIEND REQUEST
-// ============================================================
-
 async function acceptFriendRequest() {
 
-    if (
-        !currentUser ||
-        !profileUid
-    ) {
+    if (!currentUser || !profileUid)
         return;
-    }
-
 
     try {
 
-        const q =
-            query(
-                collection(
-                    db,
-                    "friendRequests"
-                ),
-                where(
-                    "to",
-                    "==",
-                    currentUser.uid
-                )
-            );
-
-
-        const snapshot =
-            await getDocs(q);
-
-
-        let requestDoc =
-            null;
-
-
-        for (
-            const item
-            of snapshot.docs
-        ) {
-
-            const data =
-                item.data();
-
-
-            if (
-                data.from === profileUid &&
-                data.status === "pending"
-            ) {
-
-                requestDoc =
-                    item;
-
-                break;
-            }
-        }
-
+        const requestDoc =
+            await findPendingRequest(profileUid, currentUser.uid);
 
         if (!requestDoc) {
 
@@ -1944,66 +615,26 @@ async function acceptFriendRequest() {
             return;
         }
 
+        const friendshipId = friendKey(currentUser.uid, profileUid);
 
-        const friendshipId =
-            friendKey(
-                currentUser.uid,
-                profileUid
-            );
-
-
-        await setDoc(
-            doc(
-                db,
-                "friends",
-                friendshipId
-            ),
-            {
-                users: [
-                    currentUser.uid,
-                    profileUid
-                ],
-
-                key:
-                    friendshipId,
-
-                createdAt:
-                    Date.now()
-            }
-        );
-
+        await setDoc(doc(db, "friends", friendshipId), {
+            users: [currentUser.uid, profileUid],
+            key: friendshipId,
+            createdAt: Date.now()
+        });
 
         await setDoc(
             requestDoc.ref,
-            {
-                status:
-                    "accepted",
-
-                acceptedAt:
-                    Date.now()
-            },
-            {
-                merge: true
-            }
+            { status: "accepted", acceptedAt: Date.now() },
+            { merge: true }
         );
 
+        await createFriendNotification(profileUid, "friend_accepted", {
+            friendId: currentUser.uid
+        });
 
-        await createFriendNotification(
-            profileUid,
-            "friend_accepted",
-            {
-                friendId:
-                    currentUser.uid
-            }
-        );
-
-
-        isFriend =
-            true;
-
-        requestReceived =
-            false;
-
+        isFriend = true;
+        requestReceived = false;
 
         await updateFriendButton();
 
@@ -2011,524 +642,357 @@ async function acceptFriendRequest() {
 
     } catch (error) {
 
-        console.error(
-            "Accept friend request error:",
-            error
-        );
+        console.error("Accept friend request error:", error);
 
-
-        alert(
-            "Unable to accept friend request."
-        );
+        alert("Unable to accept friend request.");
     }
 }
 
-
-// ============================================================
-// REMOVE FRIEND
-// ============================================================
-
 async function removeFriend() {
 
-    if (
-        !currentUser ||
-        !profileUid ||
-        currentUser.uid === profileUid
-    ) {
-        return;
-    }
-
-
-    const confirmed =
-        confirm(
-            "Remove this person from your friends?"
-        );
-
-
-    if (!confirmed)
+    if (!currentUser || !profileUid || currentUser.uid === profileUid)
         return;
 
+    if (!confirm("Remove this person from your friends?"))
+        return;
 
-    const button =
-        createFriendButton();
+    const button = createFriendButton();
 
-
-    button.disabled =
-        true;
-
-    button.innerHTML =
-        "⏳ Removing...";
-
+    button.disabled = true;
+    button.innerHTML = "⏳ Removing...";
 
     try {
 
-        let removed =
-            false;
-
-
-        const friendshipId =
-            friendKey(
-                currentUser.uid,
-                profileUid
-            );
-
+        let removed = false;
 
         const friendshipRef =
-            doc(
-                db,
-                "friends",
-                friendshipId
-            );
+            doc(db, "friends", friendKey(currentUser.uid, profileUid));
 
-
-        const friendshipSnap =
-            await getDoc(
-                friendshipRef
-            );
-
+        const friendshipSnap = await getDoc(friendshipRef);
 
         if (
-            friendshipSnap.exists()
+            friendshipSnap.exists() &&
+            hasBoth(friendshipSnap.data(), currentUser.uid, profileUid)
         ) {
 
-            const data =
-                friendshipSnap.data();
+            await deleteDoc(friendshipRef);
 
-
-            if (
-                Array.isArray(data.users) &&
-                data.users.includes(
-                    currentUser.uid
-                ) &&
-                data.users.includes(
-                    profileUid
-                )
-            ) {
-
-                await deleteDoc(
-                    friendshipRef
-                );
-
-                removed =
-                    true;
-            }
+            removed = true;
         }
-
 
         if (!removed) {
 
-            const friendsQuery =
+            const result = await getDocs(
                 query(
-                    collection(
-                        db,
-                        "friends"
-                    ),
-                    where(
-                        "users",
-                        "array-contains",
-                        currentUser.uid
-                    )
-                );
+                    collection(db, "friends"),
+                    where("users", "array-contains", currentUser.uid)
+                )
+            );
 
+            for (const friendDoc of result.docs) {
 
-            const friendsSnapshot =
-                await getDocs(
-                    friendsQuery
-                );
+                if (hasBoth(friendDoc.data(), currentUser.uid, profileUid)) {
 
+                    await deleteDoc(friendDoc.ref);
 
-            for (
-                const friendDoc
-                of friendsSnapshot.docs
-            ) {
-
-                const data =
-                    friendDoc.data();
-
-
-                if (
-                    Array.isArray(data.users) &&
-                    data.users.includes(
-                        currentUser.uid
-                    ) &&
-                    data.users.includes(
-                        profileUid
-                    )
-                ) {
-
-                    await deleteDoc(
-                        friendDoc.ref
-                    );
-
-                    removed =
-                        true;
+                    removed = true;
 
                     break;
                 }
             }
         }
 
-
-        isFriend =
-            false;
-
-        requestSent =
-            false;
-
-        requestReceived =
-            false;
-
+        isFriend = false;
+        requestSent = false;
+        requestReceived = false;
 
         await updateFriendButton();
 
-
-        if (!removed) {
-
-            alert(
-                "The friendship could not be found."
-            );
-        }
+        if (!removed)
+            alert("The friendship could not be found.");
 
     } catch (error) {
 
-        console.error(
-            "Remove friend error:",
-            error
-        );
+        console.error("Remove friend error:", error);
 
-
-        alert(
-            "Unable to remove friend. Check your Firestore permissions."
-        );
-
+        alert("Unable to remove friend. Check your Firestore permissions.");
 
         await updateFriendButton();
     }
 }
 
+document.addEventListener("click", async event => {
 
-// ============================================================
-// FRIEND BUTTON CLICK
-// ============================================================
+    const button = event.target.closest("#friendBtn");
 
-document.addEventListener(
-    "click",
-    async event => {
+    if (!button || button.disabled)
+        return;
 
-        const button =
-            event.target.closest(
-                "#friendBtn"
-            );
+    if (!currentUser || currentUser.uid === profileUid)
+        return;
 
+    if (isFriend)
+        return removeFriend();
 
-        if (!button)
-            return;
+    if (requestReceived)
+        return acceptFriendRequest();
 
+    if (requestSent)
+        return cancelFriendRequest();
 
-        if (button.disabled)
-            return;
-
-
-        if (
-            !currentUser ||
-            currentUser.uid === profileUid
-        ) {
-            return;
-        }
-
-
-        if (isFriend) {
-
-            await removeFriend();
-
-            return;
-        }
-
-
-        if (requestReceived) {
-
-            await acceptFriendRequest();
-
-            return;
-        }
-
-
-        if (requestSent) {
-
-            await cancelFriendRequest();
-
-            return;
-        }
-
-
-        await sendFriendRequest();
-    }
-);
+    await sendFriendRequest();
+});
 
 
 // ============================================================
-// PRIVACY SYSTEM
+// PRIVACY
 // ============================================================
 
-async function canViewProfile(
-    viewerUid,
-    targetUid,
-    profileData
-) {
+async function canViewProfile(viewerUid, targetUid, profileData) {
 
-    if (
-        viewerUid === targetUid
-    ) {
+    if (viewerUid === targetUid)
         return true;
-    }
 
-
-    const isAdmin =
-        await checkViewerIsAdmin(
-            viewerUid
-        );
-
-
-    if (isAdmin) {
+    if (await checkViewerIsAdmin(viewerUid))
         return true;
-    }
 
-
-    let privacy =
-        profileData?.profilePrivacy;
-
+    let privacy = profileData?.profilePrivacy;
 
     if (
         privacy === undefined ||
         privacy === null ||
         String(privacy).trim() === ""
     ) {
-
-        privacy =
-            "public";
+        privacy = "public";
     }
 
+    privacy = String(privacy).trim().toLowerCase();
 
-    privacy =
-        String(privacy)
-            .trim()
-            .toLowerCase();
+    if (privacy === "friends")
+        return await checkIfFriends(viewerUid, targetUid);
 
-
-    if (
-        privacy === "public"
-    ) {
-
-        return true;
-    }
-
-
-    if (
-        privacy === "friends"
-    ) {
-
-        return await checkIfFriends(
-            viewerUid,
-            targetUid
-        );
-    }
-
-    if (privacy === "private") {
+    if (privacy === "private")
         return false;
-    }
 
     return true;
 }
 
 
 // ============================================================
-// GET NUMERIC COUNT
+// COUNTS
 // ============================================================
 
-function getStoredCount(
-    data,
-    possibleNames
-) {
+function getStoredCount(data, names) {
 
-    for (
-        const name
-        of possibleNames
-    ) {
+    for (const name of names) {
 
-        const value =
-            data[name];
+        const value = data[name];
 
-
-        if (
-            typeof value === "number"
-        ) {
-
+        if (typeof value === "number")
             return value;
-        }
 
+        if (typeof value === "string" && value.trim() !== "") {
 
-        if (
-            typeof value === "string" &&
-            value.trim() !== ""
-        ) {
+            const number = Number(value);
 
-            const number =
-                Number(value);
-
-
-            if (
-                Number.isFinite(number)
-            ) {
-
+            if (Number.isFinite(number))
                 return number;
-            }
         }
 
-
-        if (
-            Array.isArray(value)
-        ) {
-
+        if (Array.isArray(value))
             return value.length;
-        }
     }
-
 
     return null;
 }
 
+async function loadCount(element, uid, subCollection, data, names) {
 
-// ============================================================
-// LOAD FOLLOWERS COUNT
-// ============================================================
-
-async function loadFollowersCount(
-    uid,
-    profileData
-) {
-
-    if (!followersCount)
+    if (!element)
         return;
 
-
-    const stored =
-        getStoredCount(
-            profileData,
-            [
-                "followersCount",
-                "followerCount",
-                "followers"
-            ]
-        );
-
+    const stored = getStoredCount(data, names);
 
     if (stored !== null) {
 
-        followersCount.textContent =
-            stored;
+        element.textContent = stored;
 
         return;
     }
 
-
     try {
 
-        const followersRef =
-            collection(
-                db,
-                "users",
-                uid,
-                "followers"
-            );
+        const snapshot = await getDocs(
+            collection(db, "users", uid, subCollection)
+        );
 
-
-        const snapshot =
-            await getDocs(
-                followersRef
-            );
-
-
-        followersCount.textContent =
-            snapshot.size;
+        element.textContent = snapshot.size;
 
     } catch (error) {
 
-        console.error(
-            "Followers count error:",
-            error
-        );
+        console.error(`${subCollection} count error:`, error);
 
-
-        followersCount.textContent =
-            "0";
+        element.textContent = "0";
     }
 }
 
 
 // ============================================================
-// LOAD FOLLOWING COUNT
+// ABOUT TAB
 // ============================================================
 
-async function loadFollowingCount(
-    uid,
-    profileData
-) {
+function pick(data, names) {
 
-    if (!followingCount)
-        return;
+    for (const name of names) {
 
+        const value = data[name];
 
-    const stored =
-        getStoredCount(
-            profileData,
-            [
-                "followingCount",
-                "followingsCount",
-                "following"
-            ]
-        );
+        if (Array.isArray(value) && value.length)
+            return value.join(", ");
 
+        if (typeof value === "number")
+            return String(value);
 
-    if (stored !== null) {
-
-        followingCount.textContent =
-            stored;
-
-        return;
+        if (typeof value === "string" && value.trim() !== "")
+            return value.trim();
     }
 
+    return "";
+}
 
-    try {
+function toMillis(value) {
 
-        const followingRef =
-            collection(
-                db,
-                "users",
-                uid,
-                "following"
-            );
+    if (!value)
+        return 0;
 
+    if (typeof value === "object" && typeof value.toMillis === "function")
+        return value.toMillis();
 
-        const snapshot =
-            await getDocs(
-                followingRef
-            );
+    if (typeof value === "number")
+        return value;
 
+    const parsed = Date.parse(value);
 
-        followingCount.textContent =
-            snapshot.size;
+    return Number.isNaN(parsed) ? 0 : parsed;
+}
 
-    } catch (error) {
+function formatDate(value) {
 
-        console.error(
-            "Following count error:",
-            error
-        );
+    const time = toMillis(value);
 
+    return time
+        ? new Date(time).toLocaleDateString(undefined, {
+            year: "numeric",
+            month: "long",
+            day: "numeric"
+        })
+        : "";
+}
 
-        followingCount.textContent =
-            "0";
-    }
+function countOf(data, listName, countName) {
+
+    if (Array.isArray(data[listName]))
+        return String(data[listName].length);
+
+    if (typeof data[countName] === "number")
+        return String(data[countName]);
+
+    return "";
+}
+
+function zodiac(birthday) {
+
+    const time = Date.parse(birthday);
+
+    if (Number.isNaN(time))
+        return "";
+
+    const date = new Date(time);
+    const m = date.getMonth() + 1;
+    const d = date.getDate();
+
+    const signs = [
+        [1, 20, "Capricorn"], [2, 19, "Aquarius"], [3, 21, "Pisces"],
+        [4, 20, "Aries"], [5, 21, "Taurus"], [6, 21, "Gemini"],
+        [7, 23, "Cancer"], [8, 23, "Leo"], [9, 23, "Virgo"],
+        [10, 23, "Libra"], [11, 22, "Scorpio"], [12, 22, "Sagittarius"]
+    ];
+
+    for (const [month, day, name] of signs)
+        if (m < month || (m === month && d < day))
+            return name;
+
+    return "Capricorn";
+}
+
+function interestList(data) {
+
+    const value = data.interests || data.hobbies;
+
+    if (Array.isArray(value))
+        return value.filter(Boolean);
+
+    if (typeof value === "string")
+        return value.split(",").map(x => x.trim()).filter(Boolean);
+
+    return [];
+}
+
+function fillAbout(data, viewingOwn) {
+
+    if (typeof window.vsFillAbout !== "function")
+        return;
+
+    const birthday = pick(data, ["dob", "dateOfBirth"]);
+
+    const coinsRaw = data.coins ?? data.coinBalance ?? data.balance;
+
+    window.vsFillAbout({
+
+        city: pick(data, ["city", "currentCity", "location"]),
+        hometown: pick(data, ["hometown", "homeTown", "from"]),
+        languages: pick(data, ["languages", "language"]),
+        relationship: pick(data, ["relationship", "relationshipStatus"]),
+        zodiac: pick(data, ["zodiac", "zodiacSign"]) || zodiac(birthday),
+
+        occupation: pick(data, ["occupation", "job", "profession"]),
+        company: pick(data, ["company", "workplace", "employer"]),
+        school: pick(data, ["school", "university", "college", "education"]),
+        study: pick(data, ["study", "fieldOfStudy", "major"]),
+
+        interests: interestList(data),
+        favMusic: pick(data, ["favoriteMusic", "favMusic", "music"]),
+        favMovies: pick(data, ["favoriteMovies", "favMovies", "movies"]),
+        favSports: pick(data, ["favoriteSports", "favSports", "sports"]),
+        favGames: pick(data, ["favoriteGames", "favGames", "games"]),
+
+        website: pick(data, ["website", "site"]),
+        instagram: pick(data, ["instagram"]),
+        youtube: pick(data, ["youtube"]),
+        tiktok: pick(data, ["tiktok"]),
+        twitter: pick(data, ["twitter", "x"]),
+
+        // Email only on your own profile, or if the user chose to show it
+        email: (viewingOwn || data.showEmail === true)
+            ? pick(data, ["email"])
+            : "",
+
+        joined: formatDate(data.createdAt || data.joinedAt || data.joined),
+        coins: typeof coinsRaw === "number"
+            ? coinsRaw.toLocaleString()
+            : pick(data, ["coins"]),
+        level: pick(data, ["level"]),
+        verified:
+            data.verified === true || data.isVerified === true
+                ? "Verified"
+                : "Not verified",
+        plus:
+            data.vitalstarPlus === true || data.isPlus === true || data.plus === true
+                ? "Active"
+                : "Not active",
+        communities: countOf(data, "communities", "communitiesCount"),
+        badges: pick(data, ["badges"]) || countOf(data, "", "badgesCount")
+    });
 }
 
 
@@ -2538,10 +1002,7 @@ async function loadFollowingCount(
 
 async function loadProfile() {
 
-    if (
-        !currentUser ||
-        !profileUid
-    ) {
+    if (!currentUser || !profileUid) {
 
         hideLoader();
 
@@ -2550,44 +1011,18 @@ async function loadProfile() {
         return;
     }
 
-
     lockFooterPlus();
 
-
-    showLoadingIndicator(
-        "Loading profile..."
-    );
-
+    showLoadingIndicator("Loading profile...");
 
     try {
 
-        const profileRef =
-            doc(
-                db,
-                "users",
-                profileUid
-            );
-
-
-        const profileSnap =
-            await getDoc(
-                profileRef
-            );
-
+        const profileSnap = await getDoc(doc(db, "users", profileUid));
 
         if (!profileSnap.exists()) {
 
-            if (gallery) {
-
-                gallery.innerHTML = `
-                    <div class="vs-note">
-                        <h2>
-                            Profile Not Found
-                        </h2>
-                    </div>
-                `;
-            }
-
+            if (gallery)
+                gallery.innerHTML = `<div class="vs-note"><h2>Profile Not Found</h2></div>`;
 
             unlockFooterPlus();
 
@@ -2596,25 +1031,15 @@ async function loadProfile() {
             return;
         }
 
+        const data = profileSnap.data();
 
-        const data =
-            profileSnap.data();
+        const viewingOwnProfile = currentUser.uid === profileUid;
 
-
-        // Edit Profile is only available to the profile owner.
-        if (editButton) {
-            editButton.style.display =
-                currentUser.uid === profileUid ? "" : "none";
-        }
-
+        if (editButton)
+            editButton.style.display = viewingOwnProfile ? "" : "none";
 
         const allowed =
-            await canViewProfile(
-                currentUser.uid,
-                profileUid,
-                data
-            );
-
+            await canViewProfile(currentUser.uid, profileUid, data);
 
         if (!allowed) {
 
@@ -2629,343 +1054,158 @@ async function loadProfile() {
             return;
         }
 
-
         showProfileElements();
 
-
-        if (profileName) {
-
+        if (profileName)
             profileName.textContent =
-                data.fullName ||
-                data.name ||
-                "VitalStar User";
-        }
+                data.fullName || data.name || "VitalStar User";
 
+        if (username)
+            username.textContent = data.username
+                ? (data.username.startsWith("@") ? data.username : "@" + data.username)
+                : "@username";
 
-        if (username) {
+        if (bio)
+            bio.textContent = data.bio || "No bio yet.";
 
-            if (data.username) {
-
-                username.textContent =
-                    data.username.startsWith("@")
-                        ? data.username
-                        : "@" + data.username;
-
-            } else {
-
-                username.textContent =
-                    "@username";
-            }
-        }
-
-
-        if (bio) {
-
-            bio.textContent =
-                data.bio ||
-                "No bio yet.";
-        }
-
-
-        if (country) {
-
+        if (country)
             country.textContent =
-                data.country
-                    ? `🌍 ${data.country}`
-                    : "🌍 Country";
-        }
-
+                data.country ? `🌍 ${data.country}` : "🌍 Country";
 
         if (dob) {
 
-            const birthday =
-                data.dob ||
-                data.dateOfBirth ||
-                "";
+            const birthday = data.dob || data.dateOfBirth || "";
 
-
-            dob.textContent =
-                birthday
-                    ? `🎂 ${birthday}`
-                    : "🎂 Birthday";
+            dob.textContent = birthday ? `🎂 ${birthday}` : "🎂 Birthday";
         }
 
-
-        if (gender) {
-
+        if (gender)
             gender.textContent =
-                data.gender
-                    ? `🚻 ${data.gender}`
-                    : "🚻 Gender";
-        }
-
+                data.gender ? `🚻 ${data.gender}` : "🚻 Gender";
 
         if (profileImage) {
 
             const imageURL =
-                data.profilePicture ||
-                data.photoURL ||
-                data.profileImage ||
-                data.avatar ||
-                data.photo ||
-                "";
+                data.profilePicture || data.photoURL || data.profileImage ||
+                data.avatar || data.photo || "";
 
+            profileImage.onerror = () => {
+
+                profileImage.onerror = null;
+
+                profileImage.src = "https://via.placeholder.com/300?text=VS";
+            };
 
             profileImage.src =
-                imageURL ||
-                "https://via.placeholder.com/300?text=VS";
-
-
-            profileImage.style.display =
-                "";
-
-
-            profileImage.onerror =
-                () => {
-
-                    profileImage.onerror =
-                        null;
-
-                    profileImage.src =
-                        "https://via.placeholder.com/300?text=VS";
-                };
+                imageURL || "https://via.placeholder.com/300?text=VS";
         }
-
 
         if (coverImage) {
 
             const coverURL =
-                data.coverPicture ||
-                data.coverPhoto ||
-                data.coverImage ||
-                data.coverURL ||
-                "";
+                data.coverPicture || data.coverPhoto ||
+                data.coverImage || data.coverURL || "";
 
+            coverImage.onerror = () => {
+
+                coverImage.onerror = null;
+
+                coverImage.src =
+                    "https://via.placeholder.com/1200x350?text=VitalStar";
+            };
 
             coverImage.src =
-                coverURL ||
-                "https://via.placeholder.com/1200x350?text=VitalStar";
-
-
-            coverImage.style.display =
-                "";
-
-
-            coverImage.onerror =
-                () => {
-
-                    coverImage.onerror =
-                        null;
-
-                    coverImage.src =
-                        "https://via.placeholder.com/1200x350?text=VitalStar";
-                };
+                coverURL || "https://via.placeholder.com/1200x350?text=VitalStar";
         }
 
-
-        if (rank) {
-
-            if (
-                profileUid ===
-                VITALSTAR_OWNER_UID
-            ) {
-
-                rank.textContent =
-                    "👑 Owner";
-
-            } else {
-
-                rank.textContent =
-                    data.rank
-                        ? `🏅 ${data.rank}`
-                        : "🏅 Member";
-            }
-        }
-
-
-        const viewingOwnProfile =
-            currentUser.uid === profileUid;
-
+        if (rank)
+            rank.textContent =
+                profileUid === VITALSTAR_OWNER_UID
+                    ? "👑 Owner"
+                    : (data.rank ? `🏅 ${data.rank}` : "🏅 Member");
 
         if (viewingOwnProfile) {
 
-            const friendBtn =
-                createFriendButton();
-
-
-            friendBtn.style.display =
-                "none";
-
-
-            if (editButton)
-                editButton.style.display =
-                    "";
-
+            createFriendButton().style.display = "none";
 
             if (followButton)
-                followButton.style.display =
-                    "none";
-
+                followButton.style.display = "none";
 
             if (messageButton)
-                messageButton.style.display =
-                    "none";
+                messageButton.style.display = "none";
 
         } else {
 
-            if (editButton)
-                editButton.style.display =
-                    "none";
-
-
             if (followButton)
-                followButton.style.display =
-                    "";
-
+                followButton.style.display = "";
 
             if (messageButton)
-                messageButton.style.display =
-                    "";
-
+                messageButton.style.display = "";
 
             await updateFriendButton();
-        }
 
+            if (followButton) {
 
-        if (
-            !viewingOwnProfile &&
-            followButton
-        ) {
+                try {
 
-            try {
-
-                const followingRef =
-                    doc(
-                        db,
-                        "users",
-                        currentUser.uid,
-                        "following",
-                        profileUid
+                    const followingSnap = await getDoc(
+                        doc(db, "users", currentUser.uid, "following", profileUid)
                     );
 
+                    followButton.textContent =
+                        followingSnap.exists() ? "Following" : "Follow";
 
-                const followingSnap =
-                    await getDoc(
-                        followingRef
-                    );
+                } catch (error) {
 
-
-                followButton.textContent =
-                    followingSnap.exists()
-                        ? "Following"
-                        : "Follow";
-
-            } catch (error) {
-
-                console.error(
-                    "Follow status error:",
-                    error
-                );
+                    console.error("Follow status error:", error);
+                }
             }
         }
 
-
         await Promise.allSettled([
-
-            loadFollowersCount(
-                profileUid,
-                data
-            ),
-
-            loadFollowingCount(
-                profileUid,
-                data
-            )
-
+            loadCount(followersCount, profileUid, "followers", data,
+                ["followersCount", "followerCount", "followers"]),
+            loadCount(followingCount, profileUid, "following", data,
+                ["followingCount", "followingsCount", "following"])
         ]);
 
+        fillAbout(data, viewingOwnProfile);
 
         if (lastSeen) {
 
-            const statusRef =
-                ref(
-                    rtdb,
-                    `status/${profileUid}`
-                );
+            onValue(ref(rtdb, `status/${profileUid}`), snapshot => {
 
+                const status = snapshot.val();
 
-            onValue(
-                statusRef,
-                snapshot => {
+                if (status && status.online === true) {
 
-                    const status =
-                        snapshot.val();
+                    lastSeen.textContent = "🟢 Online";
+                    lastSeen.style.color = "var(--vs-green)";
 
+                } else if (status && status.lastSeen) {
 
-                    if (
-                        status &&
-                        status.online === true
-                    ) {
+                    lastSeen.textContent = formatLastSeen(status.lastSeen);
+                    lastSeen.style.color = "var(--vs-dim)";
 
-                        lastSeen.textContent =
-                            "🟢 Online";
+                } else {
 
-                        lastSeen.style.color =
-                            "var(--vs-green)";
-
-                    } else if (
-                        status &&
-                        status.lastSeen
-                    ) {
-
-                        lastSeen.textContent =
-                            formatLastSeen(
-                                status.lastSeen
-                            );
-
-                        lastSeen.style.color =
-                            "var(--vs-dim)";
-
-                    } else {
-
-                        lastSeen.textContent =
-                            "⚪ Offline";
-
-                        lastSeen.style.color =
-                            "var(--vs-dim)";
-                    }
+                    lastSeen.textContent = "⚪ Offline";
+                    lastSeen.style.color = "var(--vs-dim)";
                 }
-            );
+            });
         }
 
-
-        await loadProfilePosts(
-            profileUid
-        );
-
+        await loadProfilePosts(profileUid);
 
         unlockFooterPlus();
 
     } catch (error) {
 
-        console.error(
-            "Profile loading error:",
-            error
-        );
+        console.error("Profile loading error:", error);
 
+        if (gallery)
+            gallery.innerHTML = `<div class="vs-note">Unable to load profile.</div>`;
 
-        if (gallery) {
-
-            gallery.innerHTML = `
-                <div class="vs-note">
-                    Unable to load profile.
-                </div>
-            `;
-        }
-
-
-        // Still unlock the + button after
-        // the profile loading attempt finishes.
         unlockFooterPlus();
 
     } finally {
@@ -2979,573 +1219,211 @@ async function loadProfile() {
 // LAST SEEN
 // ============================================================
 
-function formatLastSeen(
-    timestamp
-) {
+function formatLastSeen(timestamp) {
 
-    if (!timestamp)
+    const time = toMillis(timestamp);
+
+    if (!time)
         return "⚪ Offline";
 
+    const seconds = Math.floor((Date.now() - time) / 1000);
+    const minutes = Math.floor(seconds / 60);
+    const hours = Math.floor(minutes / 60);
+    const days = Math.floor(hours / 24);
+    const weeks = Math.floor(days / 7);
 
-    let time =
-        timestamp;
-
-
-    if (
-        typeof timestamp === "object" &&
-        typeof timestamp.toMillis === "function"
-    ) {
-
-        time =
-            timestamp.toMillis();
-    }
-
-
-    const diff =
-        Date.now() -
-        time;
-
-
-    const seconds =
-        Math.floor(
-            diff / 1000
-        );
-
-
-    const minutes =
-        Math.floor(
-            seconds / 60
-        );
-
-
-    const hours =
-        Math.floor(
-            minutes / 60
-        );
-
-
-    const days =
-        Math.floor(
-            hours / 24
-        );
-
-
-    const weeks =
-        Math.floor(
-            days / 7
-        );
-
-
-    if (seconds < 60)
-        return "🟢 Last seen just now";
-
-
-    if (minutes < 60)
-        return `⚪ Last seen ${minutes}m ago`;
-
-
-    if (hours < 24)
-        return `⚪ Last seen ${hours}h ago`;
-
-
-    if (days < 7)
-        return `⚪ Last seen ${days}d ago`;
-
+    if (seconds < 60) return "🟢 Last seen just now";
+    if (minutes < 60) return `⚪ Last seen ${minutes}m ago`;
+    if (hours < 24) return `⚪ Last seen ${hours}h ago`;
+    if (days < 7) return `⚪ Last seen ${days}d ago`;
 
     return `⚪ Last seen ${weeks}w ago`;
 }
 
 
 // ============================================================
-// LOAD POSTS
+// POSTS
 // ============================================================
 
-async function loadProfilePosts(
-    uid
-) {
+async function loadProfilePosts(uid) {
 
-    if (!gallery)
+    if (!gallery || postsLoading)
         return;
 
-
-    if (postsLoading)
-        return;
-
-
-    postsLoading =
-        true;
-
+    postsLoading = true;
 
     try {
 
         showPostsLoadingIndicator();
 
+        const snapshot = await getDocs(
+            query(collection(db, "posts"), where("uid", "==", uid))
+        );
 
-        const postsQuery =
-            query(
-                collection(
-                    db,
-                    "posts"
-                ),
-                where(
-                    "uid",
-                    "==",
-                    uid
-                )
-            );
+        if (postsCount)
+            postsCount.textContent = snapshot.size;
 
-
-        const snapshot =
-            await getDocs(
-                postsQuery
-            );
-
-
-        if (postsCount) {
-
-            postsCount.textContent =
-                snapshot.size;
-        }
-
-
-        allProfilePosts =
-            snapshot.docs.sort(
-                (a, b) => {
-
-                    const aTime =
-                        getPostTime(
-                            a.data().createdAt
-                        );
-
-
-                    const bTime =
-                        getPostTime(
-                            b.data().createdAt
-                        );
-
-
-                    return bTime - aTime;
-                }
-            );
-
+        allProfilePosts = snapshot.docs.sort(
+            (a, b) =>
+                toMillis(b.data().createdAt) - toMillis(a.data().createdAt)
+        );
 
         renderVisiblePosts();
 
     } catch (error) {
 
-        console.error(
-            "Posts loading error:",
-            error
-        );
-
+        console.error("Posts loading error:", error);
 
         if (postsCount)
-            postsCount.textContent =
-                "0";
+            postsCount.textContent = "0";
 
-
-        gallery.innerHTML = `
-            <div class="vs-note">
-                Unable to load posts.
-            </div>
-        `;
+        gallery.innerHTML = `<div class="vs-note">Unable to load posts.</div>`;
 
     } finally {
 
-        postsLoading =
-            false;
+        postsLoading = false;
     }
 }
-
-
-// ============================================================
-// RENDER POSTS
-// ============================================================
 
 function renderVisiblePosts() {
 
     if (!gallery)
         return;
 
+    gallery.innerHTML = "";
 
-    gallery.innerHTML =
-        "";
+    if (allProfilePosts.length === 0) {
 
-
-    if (
-        allProfilePosts.length ===
-        0
-    ) {
-
-        gallery.innerHTML = `
-            <div class="vs-note">
-                No posts yet.
-            </div>
-        `;
+        gallery.innerHTML = `<div class="vs-note">No posts yet.</div>`;
 
         return;
     }
 
+    allProfilePosts.slice(0, 10).forEach(renderPostCard);
 
-    // Show only the first 10 posts
-    const visiblePosts =
-        allProfilePosts.slice(
-            0,
-            10
-        );
+    if (allProfilePosts.length > 10) {
 
+        const seeMore = document.createElement("button");
 
-    visiblePosts.forEach(
-        postDoc => {
+        seeMore.type = "button";
+        seeMore.id = "seeMorePostsBtn";
+        seeMore.className = "view-more-btn";
+        seeMore.innerHTML = "View More Posts";
 
-            renderPostCard(
-                postDoc
-            );
-        }
-    );
-
-
-    // ========================================================
-    // VIEW MORE BUTTON
-    // Redirects to user-posts.html
-    // ========================================================
-
-    if (
-        allProfilePosts.length > 10
-    ) {
-
-        const seeMore =
-            document.createElement(
-                "button"
-            );
-
-
-        seeMore.type =
-            "button";
-
-
-        seeMore.id =
-            "seeMorePostsBtn";
-
-
-        seeMore.className =
-            "view-more-btn";
-
-
-        seeMore.innerHTML =
-            "View More Posts";
-
-
-        seeMore.addEventListener(
-            "click",
-            () => {
-
-                if (!profileUid)
-                    return;
-
-
-                seeMore.disabled =
-                    true;
-
-
-                seeMore.innerHTML =
-                    "Opening...";
-
-
-                window.location.href =
-                    `user-posts.html?uid=${encodeURIComponent(
-                        profileUid
-                    )}`;
-            }
-        );
-
-
-        gallery.appendChild(
-            seeMore
-        );
-    }
-}
-
-
-// ============================================================
-// RENDER SINGLE POST
-// ============================================================
-
-function renderPostCard(
-    postDoc
-) {
-
-    const post =
-        postDoc.data();
-
-
-    const card =
-        document.createElement(
-            "div"
-        );
-
-
-    card.className =
-        "post-card";
-
-
-    const text =
-        post.text ||
-        post.content ||
-        "";
-
-
-    let mediaHTML =
-        "";
-
-
-    if (post.image) {
-
-        mediaHTML += `
-            <img
-                src="${escapeAttribute(
-                    post.image
-                )}"
-                alt="Post image"
-                style="
-                    width:100%;
-                    max-height:450px;
-                    object-fit:cover;
-                    border-radius:14px;
-                    margin-top:12px;
-                    display:block;
-                "
-            >
-        `;
-    }
-
-
-    if (post.video) {
-
-        mediaHTML += `
-            <video
-                src="${escapeAttribute(
-                    post.video
-                )}"
-                controls
-                style="
-                    width:100%;
-                    max-height:450px;
-                    border-radius:14px;
-                    margin-top:12px;
-                    display:block;
-                "
-            ></video>
-        `;
-    }
-
-
-    card.innerHTML = `
-        <div class="post-text">${escapeHTML(text)}</div>
-
-        ${mediaHTML}
-    `;
-
-
-    gallery.appendChild(
-        card
-    );
-}
-
-
-// ============================================================
-// POST TIME
-// ============================================================
-
-function getPostTime(
-    timestamp
-) {
-
-    if (!timestamp)
-        return 0;
-
-
-    if (
-        typeof timestamp === "object" &&
-        typeof timestamp.toMillis === "function"
-    ) {
-
-        return timestamp.toMillis();
-    }
-
-
-    if (
-        typeof timestamp === "number"
-    ) {
-
-        return timestamp;
-    }
-
-
-    if (
-        typeof timestamp === "string"
-    ) {
-
-        const parsed =
-            Date.parse(timestamp);
-
-
-        return Number.isNaN(parsed)
-            ? 0
-            : parsed;
-    }
-
-
-    return 0;
-}
-
-
-// ============================================================
-// HTML ESCAPE
-// ============================================================
-
-function escapeHTML(
-    value
-) {
-
-    const div =
-        document.createElement(
-            "div"
-        );
-
-
-    div.textContent =
-        value || "";
-
-
-    return div.innerHTML;
-}
-
-
-// ============================================================
-// ATTRIBUTE ESCAPE
-// ============================================================
-
-function escapeAttribute(
-    value
-) {
-
-    return String(
-        value || ""
-    )
-        .replace(
-            /&/g,
-            "&amp;"
-        )
-        .replace(
-            /"/g,
-            "&quot;"
-        )
-        .replace(
-            /'/g,
-            "&#039;"
-        )
-        .replace(
-            /</g,
-            "&lt;"
-        )
-        .replace(
-            />/g,
-            "&gt;"
-        );
-}
-
-
-// ============================================================
-// EDIT PROFILE
-// ============================================================
-
-if (editButton) {
-
-    editButton.addEventListener(
-        "click",
-        () => {
-
-            window.location.href =
-                "edit-profile.html";
-        }
-    );
-}
-
-
-// ============================================================
-// MESSAGE
-// ============================================================
-
-if (messageButton) {
-
-    messageButton.addEventListener(
-        "click",
-        () => {
+        seeMore.addEventListener("click", () => {
 
             if (!profileUid)
                 return;
 
+            seeMore.disabled = true;
+            seeMore.innerHTML = "Opening...";
 
             window.location.href =
-                `chat.html?uid=${encodeURIComponent(
-                    profileUid
-                )}`;
-        }
-    );
+                `user-posts.html?uid=${encodeURIComponent(profileUid)}`;
+        });
+
+        gallery.appendChild(seeMore);
+    }
 }
+
+function renderPostCard(postDoc) {
+
+    const post = postDoc.data();
+
+    const card = document.createElement("div");
+
+    card.className = "post-card";
+
+    const text = post.text || post.content || "";
+
+    let mediaHTML = "";
+
+    if (post.image)
+        mediaHTML += `<img src="${escapeAttribute(post.image)}" alt="Post image">`;
+
+    if (post.video)
+        mediaHTML += `<video src="${escapeAttribute(post.video)}" controls></video>`;
+
+    card.innerHTML = `
+        <div class="post-text">${escapeHTML(text)}</div>
+        ${mediaHTML}
+    `;
+
+    gallery.appendChild(card);
+}
+
+
+// ============================================================
+// ESCAPING
+// ============================================================
+
+function escapeHTML(value) {
+
+    const div = document.createElement("div");
+
+    div.textContent = value || "";
+
+    return div.innerHTML;
+}
+
+function escapeAttribute(value) {
+
+    return String(value || "")
+        .replace(/&/g, "&amp;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;");
+}
+
+
+// ============================================================
+// EDIT + MESSAGE
+// ============================================================
+
+if (editButton)
+    editButton.addEventListener("click", () => {
+        window.location.href = "edit-profile.html";
+    });
+
+if (messageButton)
+    messageButton.addEventListener("click", () => {
+
+        if (!profileUid)
+            return;
+
+        window.location.href =
+            `chat.html?uid=${encodeURIComponent(profileUid)}`;
+    });
 
 
 // ============================================================
 // AUTH
 // ============================================================
 
-onAuthStateChanged(
-    auth,
-    async user => {
+onAuthStateChanged(auth, async user => {
 
-        if (!user) {
+    if (!user) {
 
-            window.location.href =
-                "login.html";
+        window.location.href = "login.html";
 
-            return;
-        }
-
-
-        currentUser =
-            user;
-
-
-        if (!profileUid) {
-
-            profileUid =
-                user.uid;
-        }
-
-
-        setupFooterPlus();
-
-
-        if (
-            currentUser.uid ===
-            profileUid
-        ) {
-
-            const friendBtn =
-                document.getElementById(
-                    "friendBtn"
-                );
-
-
-            if (friendBtn) {
-
-                friendBtn.style.display =
-                    "none";
-            }
-        }
-
-
-        await loadProfile();
+        return;
     }
-);
+
+    currentUser = user;
+
+    if (!profileUid)
+        profileUid = user.uid;
+
+    setupFooterPlus();
+
+    if (currentUser.uid === profileUid) {
+
+        const friendBtn = $("friendBtn");
+
+        if (friendBtn)
+            friendBtn.style.display = "none";
+    }
+
+    await loadProfile();
+});
