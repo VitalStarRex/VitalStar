@@ -1,11 +1,11 @@
 {
-  "name": "vitalstar-games-realtime",
+  "name": "vitalstar-games",
   "private": true,
+  "version": "1.0.0",
   "type": "module",
   "scripts": {
     "dev": "wrangler dev",
-    "deploy": "wrangler deploy",
-    "types": "wrangler types"
+    "deploy": "wrangler deploy"
   },
   "devDependencies": {
     "wrangler": "^4.0.0"
