@@ -1,0 +1,7 @@
+import {showToast} from './app.js';
+const rewards=[['🎧','Music subscription','2,500 points'],['📶','Data bundle','1,200 points'],['🎁','Mystery gift','3,000 points'],['🛍️','Shopping voucher','5,000 points']];
+export function renderRewards(){return `<div class="eyebrow">Your milestones</div><h1 class="page-heading">Rewards</h1><p class="subheading">Turn your progress into exciting perks.</p>
+ <div class="panel" style="margin:19px 0"><div class="stat-top">Your reward points <span class="stat-icon">♜</span></div><div class="stat-value">1,850 <span style="font-size:12px;color:#8fa4c7">pts</span></div><div class="progress-track"><div class="progress-fill" style="width:62%"></div></div><div class="progress-row"><span>650 points to your next reward</span><span>62%</span></div></div>
+ <div class="section-head"><h2 class="section-title">Reward store</h2><span class="pill">4 rewards</span></div><div class="reward-grid">${rewards.map(r=>`<article class="reward-card"><div class="reward-art">${r[0]}</div><div class="reward-body"><div class="reward-name">${r[1]}</div><div class="reward-cost">${r[2]}</div><button class="btn btn-outline" data-redeem="${r[1]}">Redeem</button></div></article>`).join('')}</div>
+ <p class="muted-note" style="margin-top:15px">Rewards and point balances are sample demo content. Redemptions are not processed.</p>`;}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-redeem]');if(b)showToast(`${b.dataset.redeem}: demo redemption only.`);});
