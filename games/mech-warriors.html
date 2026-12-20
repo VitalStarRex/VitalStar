@@ -114,6 +114,7 @@ button.ld::after{content:"";display:inline-block;width:.8em;height:.8em;margin-l
 @media (orientation:portrait){.hTop{flex-direction:column}.hPlayer{align-self:stretch;text-align:left}.hPlayCol{top:auto;transform:none;bottom:86px;width:46%}.hSide{top:auto;transform:none;bottom:86px;width:46%}}
 #tg{position:fixed;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:2}#bf{opacity:var(--fop,1)}
 </style>
+<style>#lockOv{z-index:90;background:rgba(5,9,20,.96)}#lockOv .card{max-width:420px}#lockIc{font-size:48px;margin-bottom:6px}</style>
 </head>
 <body>
 <canvas id="c"></canvas><canvas id="tg"></canvas><div id="hit"></div>
@@ -219,6 +220,7 @@ button.ld::after{content:"";display:inline-block;width:.8em;height:.8em;margin-l
 <div id="end" class="ov" hidden><div class="card" style="text-align:center"><p class="kick" id="eK">MISSION OVER</p><h1 id="eT"></h1><div id="eL"></div><p id="eR" style="color:var(--yl)"></p><div id="endChat" hidden><div class="rlog" id="endLog" style="height:110px;margin-top:10px"></div><form class="rform" id="endForm"><input id="endText" maxlength="180" placeholder="Say something…" autocomplete="off" aria-label="Chat message"><button type="submit">SEND</button></form></div><button class="go" id="again">PLAY AGAIN</button><button class="b" id="eLeave">Main menu</button></div></div>
 <div id="pauseOv" class="ov" hidden style="z-index:25"><div class="card" style="text-align:center"><p class="kick">PAUSED</p><h1>PAUSED</h1><button class="go" id="resume">RESUME</button><button class="b" id="quit">Quit to menu</button></div></div>
 <div id="rotPop" class="ov" hidden style="z-index:40;background:rgba(3,6,16,.9)" role="alertdialog" aria-modal="true" aria-labelledby="rotT"><div class="card" style="text-align:center"><p class="kick">SCREEN</p><h1 id="rotT" style="font-size:clamp(28px,8vw,42px)">LANDSCAPE VIEW</h1><p id="rotTxt">This game plays in landscape. Turn your phone sideways, or tap OK to switch the screen to landscape view. The game continues when your screen is landscape.</p><button class="go" id="rotOk">OK</button></div></div>
+<div id="lockOv" class="ov" role="alertdialog" aria-modal="true" aria-labelledby="lockT"><div class="card" style="text-align:center"><div id="lockIc" aria-hidden="true">⏳</div><h1 id="lockT" style="font-size:clamp(28px,8vw,42px)">CHECKING</h1><p id="lockTxt">Checking your subscription…</p><button class="go" id="lockBack" type="button" hidden>BACK</button><button class="b" id="lockRetry" type="button" hidden>Try again</button></div></div>
 <div id="toast" class="panel" hidden></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -293,7 +295,25 @@ if(!n&&fsdb){for(const c of ['users','profiles','userProfiles']){try{const s=awa
 let nameDone;const nameReady=new Promise(r=>{nameDone=r});
 function nameFin(){const a=$('autoName');a.classList.remove('sk');a.textContent=myName;nameDone();updHome()}
 $('autoName').classList.add('sk');$('autoName').textContent='Loading name';setTimeout(nameFin,5000);if(!auth)nameFin();
-if(auth)auth.onAuthStateChanged(u=>{if(u){loadShop(u.uid);loadProfile(u.uid);syncName(u).catch(()=>{}).finally(nameFin)}else auth.signInAnonymously().catch(e=>{$('net').textContent='Sign-in failed: '+e.message;nameFin()})});
+/* ---------- access gate: logged in + active subscription (same rules as Tank and the hub) ---------- */
+const FAR=8.64e15,tsM=v=>{if(!v)return 0;if(typeof v.toMillis==='function')return v.toMillis();if(v instanceof Date)return v.getTime();const n=Number(v);if(n)return n;return Date.parse(v)||0};
+let subEnd=0,lockLater='',gateUid='';
+const LOCKS={check:['⏳','CHECKING','Checking your subscription…',0],sub:['🔐','SUBSCRIPTION ENDED','Your subscription has ended. Renew it on the VitalStar hub to keep playing.',1],login:['🔐','LOGIN REQUIRED','Log in on the VitalStar hub to play Mech Warrior.',1],err:['🔐','COULD NOT VERIFY','We could not check your subscription. Check your connection and try again.',1]};
+function showLock(k){const L=LOCKS[k]||LOCKS.err;$('lockIc').textContent=L[0];$('lockT').textContent=L[1];$('lockTxt').textContent=L[2];$('lockBack').hidden=!L[3];$('lockRetry').hidden=k!=='err';$('lockOv').hidden=false;if(L[3])$('lockBack').focus()}
+function hideLock(){$('lockOv').hidden=true}
+/* never cut a running match: wait until it is over */
+function askLock(k){if(phase==='play'||phase==='count'||phase==='ending'){lockLater=k;return}showLock(k)}
+$('lockBack').onclick=()=>{location.href='index.html'};$('lockRetry').onclick=()=>location.reload();
+async function checkSub(u){if(!fsdb)return{ok:false,err:1};try{const[s,c]=await Promise.all([fsdb.doc('subscription/'+u.uid).get(),fsdb.doc('config/app').get().catch(()=>null)]);let end=0;if(s.exists){const d=s.data(),ms=tsM(d.expiresAt);if(d.status==='active'&&ms>Date.now())end=ms}if(c&&c.exists){const d=c.data(),fu=tsM(d.freeUntil);if(d.freeForAll===true&&(!fu||fu>Date.now()))end=Math.max(end,fu||FAR)}return{ok:end>Date.now(),end}}catch(e){return{ok:false,err:e}}}
+showLock('check');
+addEventListener('vs-locked',e=>{const c=e.detail&&e.detail.code;askLock(c==='login'?'login':'sub')});
+setInterval(()=>{if(subEnd&&Date.now()>=subEnd){subEnd=0;askLock('sub')}if(lockLater&&phase!=='play'&&phase!=='count'&&phase!=='ending'){const k=lockLater;lockLater='';showLock(k)}},2000);
+setTimeout(()=>{if(!$('lockOv').hidden&&!gateUid&&$('lockT').textContent==='CHECKING')showLock('err')},15000);
+if(!auth)showLock('err');
+else auth.onAuthStateChanged(async u=>{if(!u||u.isAnonymous){gateUid='';subEnd=0;askLock('login');nameFin();return}
+if(gateUid===u.uid)return;gateUid=u.uid;const r=await checkSub(u);if(gateUid!==u.uid)return;
+if(!r.ok){gateUid='';askLock(r.err?'err':'sub');nameFin();return}
+subEnd=r.end;lockLater='';hideLock();loadShop(u.uid);loadProfile(u.uid);syncName(u).catch(()=>{}).finally(nameFin)});
 function toast(s){const t=$('toast');t.textContent=s;t.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>{t.hidden=true},3200)}
 function authReady(){return new Promise(r=>{if(!auth||auth.currentUser)return r();const u=auth.onAuthStateChanged(x=>{if(x){u();r()}});setTimeout(r,6000)})}
 function withLoad(b,fn){return async(...a)=>{if(b.classList.contains('ld'))return;b.classList.add('ld');b.disabled=true;try{return await fn(...a)}finally{b.classList.remove('ld');b.disabled=false}}}
