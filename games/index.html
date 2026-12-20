@@ -461,6 +461,35 @@ header .actions{flex-wrap:nowrap;flex:none}
 .adm-grid div.wide{grid-column:1/-1}.adm-grid div.wide b{white-space:normal;overflow-wrap:anywhere}
 @media(max-width:600px){#adminPop{width:100%;max-width:100%;height:100%;height:100dvh;max-height:100dvh;margin:0;border:0!important;border-radius:0!important}}
 </style>
+
+<style id="vsAuthLoadingUpdate">
+/* VitalStar loading and access states */
+.card-loader{
+  display:flex!important;align-items:center;gap:8px;
+  top:12px;left:12px;right:auto;padding:7px 10px;
+  border:1px solid #21efff99;border-radius:22px;
+  background:#041329ed;color:#dffcff;font-weight:900;
+  letter-spacing:.7px;box-shadow:0 0 14px #00d9ff35;
+}
+.card-loader .spinner{
+  width:15px;height:15px;border:2px solid #3e8aa855;
+  border-top-color:#21efff;border-right-color:#bd42ff;
+  border-radius:50%;animation:cardSpin .55s linear infinite;
+}
+.vs-card-state{
+  display:inline-flex;align-self:center;align-items:center;justify-content:center;
+  margin:0 auto 7px;padding:4px 9px;border-radius:20px;
+  border:1px solid #21efff88;background:#041329e8;color:#c9fbff;
+  font-size:10px;font-weight:900;letter-spacing:.55px;text-align:center;
+}
+.vs-card-state.locked{border-color:#ffca4888;color:#ffe49a}
+.game .play.login-action{background:linear-gradient(90deg,#ffbd38,#ff7a35,#bd42ff)!important}
+.game .play:disabled{opacity:.7;cursor:wait}
+#loader{transition:opacity .18s ease,visibility .18s ease}
+#loader.off{opacity:0;visibility:hidden;pointer-events:none}
+@media(prefers-reduced-motion:reduce){.card-loader .spinner{animation:none}}
+</style>
+
 </head>
 <body data-tab="cls">
 <div class="loader" id="loader" role="status"><div class="ring"></div><span id="loaderText">Loading games…</span></div>
@@ -484,12 +513,14 @@ header .actions{flex-wrap:nowrap;flex:none}
  const rows=[
   {title:'VitalStar Classics',fx:'sparks',items:[
    {name:'Nexora Tank',emoji:'🪖',file:'star-tank.html',image:null,hue:30,type:'premium',fx:'dust'},
-   C('Mech Warriors','🤖','mech-warriors.html','photo-1593508512255-86ab42a8e620','premium'),C('Dragon Fury','🐉','dragon-fury.html','photo-1518709268805-4e9042af9f23','premium'),C('Galaxy Defender','🚀','galaxy-defender.html','photo-1446776811953-b23d57bd21aa','premium'),
-   {name:'Ninja Showdown',emoji:'🥷',file:'ninja-showdown.html',image:null,hue:265,players:'2-6 Players',type:'premium'},
-   {name:'Arena Blasters',emoji:'🔫',file:'arena-blasters.html',image:null,hue:8,players:'2-6 Players',type:'premium'},
+   C('Galaxy Defender','🚀','galaxy-defender.html','photo-1446776811953-b23d57bd21aa','premium'),
+   {name:'Treasure Hunters',emoji:'💰',file:'treasure-hunters.html',image:null,hue:42,players:'2-6 Players',type:'premium'},
+   C('Mech Warriors','🤖','mech-warriors.html','photo-1593508512255-86ab42a8e620','premium'),
    {name:'Last Tank Standing',emoji:'🛡️',file:'last-tank-standing.html',image:null,hue:95,players:'2-6 Players',type:'premium'},
-   {name:'Treasure Hunters',emoji:'💰',file:'treasure-hunters.html',image:null,hue:42,players:'2-6 Players',type:'premium'}]},
-  {title:'Offline Games',cat:'off',fx:'blocks',items:[['The Sniper','🎯',0],['Bubble Bash','🫧',195],['Car Race','🏎️',210],['Penalty Kick','⚽',120],['Dino Egg','🥚',95],['Neon Drift','🏁',300],['Space Salvage','🚀',230],['Rhythm Tap','🎵',320],['Gravity Runner','🌀',180],['Mini Golf','⛳',140],['Shadow Ninja','🥷',255],['Dodgeon','🗡️',20]].map(([n,e,h])=>({...N(n,e,h,'1 Player'),offline:true}))}
+   {name:'Arena Blasters',emoji:'🔫',file:'arena-blasters.html',image:null,hue:8,players:'2-6 Players',type:'premium'},
+   {name:'Ninja Showdown',emoji:'🥷',file:'ninja-showdown.html',image:null,hue:265,players:'2-6 Players',type:'premium'},
+   C('Dragon Fury','🐉','dragon-fury.html','photo-1518709268805-4e9042af9f23','premium')]},
+  {title:'Offline Games',cat:'off',fx:'blocks',items:[['The Sniper','🎯',0],['Bubble Bash','🫧',195],['Car Race','🏎️',210],['Dino Egg','🥚',95],['Neon Drift','🏁',300],['Space Salvage','🚀',230],['Rhythm Tap','🎵',320],['Gravity Runner','🌀',180],['Mini Golf','⛳',140],['Shadow Ninja','🥷',255],['Dodgeon','🗡️',20]].map(([n,e,h])=>({...N(n,e,h,'1 Player'),offline:true}))}
  ];
  /* coded, animated SVG scenes: every game gets its own unique picture (seeded by its name) */
  const rng=a=>()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
@@ -679,6 +710,36 @@ header .actions{flex-wrap:nowrap;flex:none}
  const SCENES={'Nexora Tank':'tank','Mech Warriors':'mech','Dragon Fury':'dragon','Galaxy Defender':'galaxy','Ninja Showdown':'ninja','Arena Blasters':'arena','Last Tank Standing':'lasttank','Treasure Hunters':'treasure'};
  rows.forEach(r=>r.items.forEach(g=>{if(SCENES[g.name])g.scene=SCENES[g.name]}));
  const calm=window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches;
+ let currentUser=null,authResolved=false;
+ const loginUrl='https://vitalstar.web.app/gamesreg.html';
+ const premium=g=>g.type==='premium'&&!g.offline;
+ const updateCardAccess=()=>{
+  document.querySelectorAll('.game[data-game-name]').forEach(card=>{
+   const g=rows.flatMap(r=>r.items).find(x=>x.name===card.dataset.gameName);
+   if(!g||!premium(g))return;
+   const btn=card.querySelector('.play'),state=card.querySelector('.vs-card-state');
+   const loggedIn=!!currentUser;
+   if(state){
+    state.textContent=authResolved?(loggedIn?'PREMIUM GAME · SIGNED IN':'LOGIN REQUIRED'):'CHECKING ACCOUNT…';
+    state.classList.toggle('locked',!loggedIn);
+   }
+   if(btn){
+    btn.textContent=authResolved?(loggedIn?'▶ PLAY NOW':'↗ LOGIN'):'◌ CHECKING…';
+    btn.classList.toggle('login-action',authResolved&&!loggedIn);
+    btn.disabled=!authResolved;
+    btn.setAttribute('aria-label',authResolved&&!loggedIn?'Login to access '+g.name:'Play '+g.name);
+   }
+  });
+ };
+ const setAuthState=user=>{currentUser=user||null;authResolved=true;updateCardAccess()};
+ const auth=window.auth||(window.firebase&&typeof window.firebase.auth==='function'?window.firebase.auth():null);
+ if(auth&&typeof auth.onAuthStateChanged==='function'){
+  try{auth.onAuthStateChanged(setAuthState)}catch(_){setAuthState(null)}
+ }else{
+  // No auth instance is exposed by the page: keep premium games safely behind Login.
+  setAuthState(null);
+ }
+ window.VitalStarGamesAuth={setUser:setAuthState};
  const gscene=g=>{let s=svgWrap(GS[g.scene]());return calm?s.replace(/<animate(?:Transform)?\b[^>]*\/>/g,''):s};
 
  const svgUrl=(g,kind)=>'data:image/svg+xml,'+encodeURIComponent(g.scene?gscene(g):scene(g,kind).replace(/<animate(?:Transform)?\b[^>]*\/>/g,''));
@@ -708,9 +769,26 @@ header .actions{flex-wrap:nowrap;flex:none}
     const icon=document.createElement('div');icon.className='emoji';icon.textContent=g.emoji;
     const title=document.createElement('h3');title.textContent=g.name;
     const tag=document.createElement('span');tag.className='tag';tag.textContent=tagText(g);
-    let play;if(onPlay){play=document.createElement('button');play.type='button';play.addEventListener('click',()=>onPlay(g))}else{play=document.createElement('span');play.tabIndex=0;play.setAttribute('role','button');play.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();play.click()}})}
-    play.className='play';play.textContent='▶ PLAY NOW';
-    card.append(icon,title,tag,play);row.appendChild(card);
+    const state=document.createElement('span');state.className='vs-card-state'+(premium(g)?' locked':'');
+    if(premium(g)){state.textContent=authResolved?(currentUser?'PREMIUM GAME · SIGNED IN':'LOGIN REQUIRED'):'CHECKING ACCOUNT…';}
+    const play=document.createElement('button');play.type='button';play.className='play';
+    if(premium(g)){
+     play.textContent=authResolved?(currentUser?'▶ PLAY NOW':'↗ LOGIN'):'◌ CHECKING…';
+     play.disabled=!authResolved;
+     play.classList.toggle('login-action',authResolved&&!currentUser);
+     play.addEventListener('click',()=>{
+      if(!authResolved)return;
+      if(!currentUser){location.href=loginUrl;return;}
+      if(onPlay)onPlay(g);else location.href=g.file;
+     });
+    }else{
+     play.textContent='▶ PLAY NOW';
+     play.addEventListener('click',()=>{if(onPlay)onPlay(g);else location.href=g.file});
+    }
+    card.dataset.gameName=g.name;
+    card.append(icon,title,tag);
+    if(premium(g))card.append(state);
+    card.append(play);row.appendChild(card);
    });
    block.append(head,row);frag.appendChild(block);
 
@@ -721,9 +799,11 @@ header .actions{flex-wrap:nowrap;flex:none}
    row.addEventListener('click',e=>{if(mv){e.preventDefault();e.stopPropagation()}},true)}
   });
   root.classList.add('vs-wait');root.replaceChildren(frag);
-  let shown=0;const show=()=>{if(shown)return;shown=1;root.classList.remove('vs-wait')};
-  Promise.all([...pre].map(u=>{const im=new Image();im.src=u;return im.decode?im.decode().catch(()=>{}):Promise.resolve()})).then(show);
-  setTimeout(show,2500);
+  // Cards use locally generated SVG art, so show them immediately instead of
+  // waiting for every image decode/network request.
+  const show=()=>root.classList.remove('vs-wait');
+  requestAnimationFrame(show);
+  updateCardAccess();
  }
  window.VS={rows,render,scene};
  const draw=()=>{const root=document.getElementById('gamesRows');if(root&&!root.children.length)render(root)};
@@ -734,7 +814,7 @@ header .actions{flex-wrap:nowrap;flex:none}
 /* loader and spotlight run without Firebase, so a slow network cannot freeze the page */
 (()=>{
  const loader=document.getElementById('loader'),hide=()=>loader.classList.add('off');
- setTimeout(hide,900);
+ requestAnimationFrame(()=>requestAnimationFrame(hide));
  addEventListener('pageshow',e=>{if(e.persisted)hide()}); // returning with the Back button
  if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;
  let last=-1;
@@ -787,556 +867,30 @@ header .actions{flex-wrap:nowrap;flex:none}
   poly(c,[[dx-10,dy],[dx-55,dy-45-f],[dx-62,dy-8-f*.4],[dx-34,dy-12],[dx-32,dy+4]]);
   x.strokeStyle=c;x.lineWidth=11;x.lineCap='round';x.beginPath();x.moveTo(dx-26,dy+4);x.quadraticCurveTo(dx-70,dy+22+f*.2,dx-104,dy-2);x.stroke();
   x.fillStyle=c;x.beginPath();x.ellipse(dx,dy+3,36,15,0,0,TAU);x.fill();
-  poly(c,[[dx+22,dy],[dx+46,dy-26],[dx+72,dy-22],[dx+72,dy-14],[dx+50,dy-12],[dx+34,dy+10]]);poly(c,[[dx+48,dy-24],[dx+40,dy-42],[dx+58,dy-26]]);dot(dx+58,dy-21,2.5,'#ffe34b');
-  poly('#241033',[[dx-4,dy],[dx+26,dy-62-f],[dx+4,dy-34-f*.6],[dx-14,dy-52-f*.8],[dx-18,dy-22-f*.3],[dx-36,dy-26-f*.4],[dx-20,dy+2]]);
-  if(t%3>1.4)for(let i=0;i<34;i++){const k=(rnd(i)+t*2.2)%1;x.globalAlpha=1-k;dot(dx+72+k*130,dy-18+k*70+(rnd(i+5)-.5)*k*60,3+k*13,k<.4?'#fff1a0':'#ff6a1f')}
-  x.globalAlpha=1;
-  for(let i=0;i<22;i++){const tx=((i*34-t*60)%480+480)%480-40,h=45+rnd(i)*50;poly('#12081c',[[tx-18,H-50],[tx,H-60-h],[tx+18,H-50]])}
-  x.fillStyle='#12081c';x.fillRect(-700,H-52,W+1400,300);
- }
- function tank(a,b,dir,col,fire){
-  x.save();x.translate(a-fire*7*dir,b);x.scale(dir,1);
-  x.fillStyle='#171a1f';x.beginPath();x.roundRect(-46,0,92,24,12);x.fill();for(let i=-32;i<=32;i+=16)dot(i,12,7,'#4b525c');
-  poly(col,[[-42,2],[-30,-14],[32,-14],[44,2]]);poly(col,[[-18,-14],[-12,-30],[14,-30],[22,-14]]);line(14,-23,58,-27,col,7);
-  if(fire>.4){glow(66,-28,30*fire,'#ffd25a');dot(62,-28,7*fire,'#fff')}x.restore();
- }
- function tanks(t){
-  sky('#35161a','#e07a3a');hills(250,34,'#8a3f2c',t*8);
-  for(let i=0;i<14;i++){x.globalAlpha=.18;dot((rnd(i)*500+t*18)%500-50,120+rnd(i+4)*170,22+rnd(i+8)*30,'#2b1d1d')}x.globalAlpha=1;
-  hills(318,8,'#4a2418',0);
-  const a=Math.min(95,-60+t*95),b=Math.max(305,460-t*95),f1=Math.max(0,1-((t+.2)%1.6)*5),f2=Math.max(0,1-((t+1)%1.6)*5);
-  tank(a,308,1,'#5d8a3a',t>1.6?f1:0);tank(b,308,-1,'#b9473a',t>1.6?f2:0);
-  if(t>1.6){const k=((t+.2)%1.6)/.8;if(k<1)dot(a+60+(b-a-90)*k,281-Math.sin(k*Math.PI)*36,5,'#ffe9a8');else boom(b,290,k-1,55)}
-  boom(200,350,(t-3)/1,70);boom(b,285,(t-4.6)/1.2,100);
- }
- function ninja(a,b,dir,col,step,slash){
-  x.save();x.translate(a,b);x.scale(dir,1);
-  line(0,-6,-14-step,26,col,9);line(0,-6,13+step,26,col,9);line(0,-6,6,-40,col,14);dot(9,-54,12,col);x.fillStyle='#ff4d6d';x.fillRect(0,-59,22,5);
-  line(0,-57,-24,-50+Math.sin(step)*6,'#ff4d6d',4);line(5,-34,24,-26,col,7);line(24,-26,24+Math.cos(slash)*46,-26+Math.sin(slash)*46,'#eefbff',3);x.restore();
- }
- function duel(t){
-  sky('#050a24','#274a7a');glow(200,150,160,'#bfe4ff77');dot(200,150,74,'#eaf6ff');
-  for(let i=0;i<9;i++){const bx=i*52-10;line(bx,H+140,bx+Math.sin(t+i)*7,120+rnd(i)*100,'#061a1c',6+rnd(i)*5)}
-  x.fillStyle='#050d14';x.fillRect(-700,320,W+1400,400);
-  const rush=Math.min(1,t/2),hit=t>2,w=hit?Math.sin(t*9)*14:0,jump=hit?Math.abs(Math.sin(t*4.5))*26:0,l=20+rush*148+w,r=380-rush*148+w;
-  ninja(l,294-jump,1,'#0b0f19',Math.sin(t*14)*(hit?3:12),hit?Math.sin(t*13)*1.3-.3:-1);
-  ninja(r,294-jump,-1,'#131a2b',Math.cos(t*14)*(hit?3:12),hit?Math.cos(t*13)*1.3-.3:-1);
-  if(hit){const k=(t*4.14)%1;x.globalAlpha=1-k;for(let i=0;i<10;i++){const g=i/10*TAU;line(200+w,260-jump,200+w+Math.cos(g)*(10+k*40),260-jump+Math.sin(g)*(10+k*40),'#fff2a8',2)}x.globalAlpha=1}
-  for(let i=0;i<26;i++)dot((rnd(i)*460+t*55)%440-20,(rnd(i+2)*H+t*38)%H,2.4,'#ff9ccf');
- }
- const box=(a,b,w,h,c)=>{x.fillStyle=c;x.fillRect(a,b,w,h)};
- function mechs(t){
-  sky('#071a2e','#1f6f78');for(let i=0;i<12;i++){const h=60+rnd(i)*130;box(i*36-10,320-h,30,h,'#0a1a26');box(i*36-2,330-h,5,7,'#7ff7ff')}
-  box(-700,320,W+1400,400,'#0b1218');
-  const bot=(a,dir,col)=>{const w=t<2?Math.sin(t*10)*9:0;x.save();x.translate(a,262);x.scale(dir,1);
-   line(-12,18,-18+w,56,'#39434f',12);line(12,18,18-w,56,'#39434f',12);box(-26,-30,52,50,col);box(-14,-52,28,20,col);box(0,-47,16,6,'#fff36b');box(14,-22,44,14,'#222a33');x.restore()};
-  const a=Math.min(90,-40+t*65),b=Math.max(310,440-t*65);bot(a,1,'#3f86ff');bot(b,-1,'#d9485f');
-  if(t>2){for(let i=0;i<3;i++){const k=(t*2+i/3)%1;line(a+60+k*130,246,a+80+k*130,246,'#4dfcff',4);line(b-60-k*130,254,b-80-k*130,254,'#ff5470',4)}
-   boom(b,240,(t-3.2)/.9,60);boom(a,250,(t-4.4)/.9,60)}
- }
- function arena(t){
-  sky('#14052b','#4b1366');for(let i=0;i<=10;i++){line(200,200,i*80-200,470,'#ff3dd755',2);line(-700,320+i*i*2,1100,320+i*i*2,'#21efff55',2)}
-  const man=(a,b,dir,col)=>{x.save();x.translate(a,b);x.scale(dir,1);const w=Math.sin(t*12+a*.01)*10;
-   line(0,0,-10-w,32,col,9);line(0,0,10+w,32,col,9);line(0,0,0,-30,col,18);dot(0,-46,13,col);box(2,-50,12,6,'#fff');box(6,-24,34,9,'#cfd8e3');
-   if((t*5+a*.02)%1<.25)glow(46,-20,20,'#ffe34b');x.restore()};
-  const a=75+Math.sin(t*1.8)*30,b=325+Math.cos(t*1.5)*30;man(a,285,1,'#21c8ff');man(b,285,-1,'#ff4d8d');
-  for(let i=0;i<4;i++){const k=(t*2.2+i/4)%1;dot(a+45+k*(b-a-80),265,4,'#4dfcff');dot(b-45-k*(b-a-80),272,4,'#ffe34b')}
-  boom(200,190,(t-2)/.8,45);boom(b,255,(t-4.5)/1,60);
- }
- function lastTank(t){
-  sky('#0b1023','#6b2b2b');hills(285,26,'#2b1a22',40);box(-700,320,W+1400,400,'#1c1114');
-  [[80,0],[320,1]].forEach(([a,i])=>{const dead=t>1.4+i*1.6;tank(a,306,i?-1:1,dead?'#3a3a3a':'#b9473a',0);
-   boom(a,292,(t-1.4-i*1.6)/1,75);if(dead)for(let k=0;k<6;k++){const p=(t*.6+k/6)%1;x.globalAlpha=.5*(1-p);dot(a+p*25,285-p*90,8+p*16,'#777');x.globalAlpha=1}});
-  tank(200,308,t<2.2?-1:1,'#d6a62e',Math.max(0,1-((t+.2)%1.6)*5));
-  if(t>3.8){x.fillStyle='#ffe34b';x.font='900 28px system-ui';x.textAlign='center';x.fillText('LAST ONE STANDING',200,250)}
- }
- function treasure(t){
-  sky('#120a05','#5a3a14');for(let i=0;i<12;i++)poly('#0d0703',[[i*38-12,-20],[i*38+30,-20],[i*38+9,80+rnd(i)*80]]);
-  box(-700,320,W+1400,400,'#2a1a0a');const open=Math.max(0,Math.min(1,(t-2.5)*1.5)),c=290;
-  if(open)glow(c,285,150*open,'#ffd84dcc');box(c-40,285,80,40,'#8a4b1f');box(c-44,271-open*34,88,16,'#a85d28');box(c-6,285,12,18,'#ffd23f');
-  const a=Math.min(215,-30+t*100),w=t<2.45?Math.sin(t*12)*11:0;
-  line(a,288,a-9-w,320,'#2e5d8a',9);line(a,288,a+9+w,320,'#2e5d8a',9);line(a,288,a,258,'#c9893a',17);dot(a,242,12,'#e8b98a');box(a-18,229,36,6,'#5a3217');box(a-10,218,20,12,'#5a3217');line(a,265,a+22,278,'#c9893a',7);
-  if(open)for(let i=0;i<24;i++){const k=(rnd(i)+t*.8)%1;dot(c+(rnd(i+4)-.5)*190*k,280-Math.sin(k*Math.PI)*120,4,'#ffd23f')}
- }
- const scenes=[[tanks,'Nexora Tank',[3,4.6]],[mechs,'Mech Warriors',[3.2,4.4]],[dragon,'Dragon Fury',[]],[space,'Galaxy Defender',[2,3.3,4.6]],
-  [duel,'Ninja Showdown',[2]],[arena,'Arena Blasters',[2,4.5]],[lastTank,'Last Tank Standing',[1.4,3]],[treasure,'Treasure Hunters',[]]];
-
- function frame(sec){
-  const i=Math.floor(sec/LEN)%scenes.length,t=sec%LEN,[draw,name,hits]=scenes[i];
-  // zoom so about 125 scene units fit above the title; the wider backgrounds fill the sides
-  const s=Math.min(cv.width/W,Math.max(free/125,cv.height/(H+120)));
-  x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,cv.width,cv.height);
-  // put this scene's action (focus) in the open space above the title
-  const fy=focus.get(draw)||230;
-  x.translate(cv.width/2,anchor);x.scale(s,s);x.translate(-W/2,-fy);
-  // slow camera zoom, plus a shake after explosions
-  const z=1+t*.012,shake=hits.some(h=>t>h&&t<h+.35)?5:0;
-  x.translate(W/2+Math.sin(sec*90)*shake,fy+Math.cos(sec*70)*shake);x.scale(z,z);x.translate(-W/2,-fy);
-  draw(t);
-  const fade=Math.max(0,1-t/.5,(t-(LEN-.5))/.5);
-  if(fade>0){x.setTransform(1,0,0,1,0,0);x.globalAlpha=Math.min(1,fade);x.fillStyle='#000';x.fillRect(0,0,cv.width,cv.height);x.globalAlpha=1}
-  if(cap.textContent!==name)cap.textContent=name;
- }
- // where each scene's action happens (scene y), so it stays visible in a short banner
- const focus=new Map([[tanks,285],[mechs,245],[arena,255],[lastTank,268],[treasure,262],[duel,235],[dragon,150],[space,190]]);
- const titleBox=cv.parentElement.querySelector('.title');let anchor=0,free=1;
- let clock=0,last=0,seen=true;
- const size=()=>{const d=Math.min(devicePixelRatio||1,1.5);cv.width=cv.clientWidth*d;cv.height=cv.clientHeight*d;free=Math.max(60,cv.clientHeight-titleBox.offsetHeight)*d;anchor=Math.max(40*d,free/2+14*d);frame(clock||3.2)};
- new ResizeObserver(size).observe(cv);
- return; // still picture only: no animation, smooth scrolling
- new IntersectionObserver(e=>seen=e[0].isIntersecting).observe(cv); // saves battery when off screen
- const tick=now=>{if(seen&&last){clock+=Math.min(.05,(now-last)/1000);frame(clock)}last=now;requestAnimationFrame(tick)};
- requestAnimationFrame(tick);
-})();
-</script>
-<!-- Firebase compat SDK, then the shared VitalStar setup (same file every page uses) -->
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-<script src="firebase.js"></script>
-<script>
-(()=>{
-const auth = firebase.auth(), db = firebase.firestore(), FV = firebase.firestore.FieldValue;
-auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(()=>{});
-// resolves once Firebase knows whether someone is signed in
-const authReady = new Promise(r=>{const off=auth.onAuthStateChanged(()=>{off();r()})});
-
-const games = window.VS.rows.flatMap(r=>r.items);
-const $ = id => document.getElementById(id);
-let filter='all', currentUser=null, playerName='Player', stats={played:0,wins:0,coins:0,best:0};
-let saving=false, subActive=false, subCheck=Promise.resolve(), checking=true, subMsg=null;
-let subInfo=null, freeAll=false, freeUntil=0, isAdmin=false, hb=null;
-function notice(message,error=false){$('firebaseNotice').textContent=message;$('firebaseNotice').style.color=error?'#ff8b9b':''}
-function setAuthUI(user){
- currentUser=user;
- $('authBtn').textContent=user?'Logout':'Login';
- const controls=$('gameAuthControls'); controls.replaceChildren();
- if(user){
-  /* signed in: the profile card already shows this */
- }else{
-  const hint=document.createElement('span');hint.className='muted';hint.textContent='Log in to play';controls.append(hint);
- }
- renderGames();
-}
-function watchCardImage(card,image){
- card.classList.add('game-loading');
- const loader=document.createElement('span');loader.className='card-loader';
- const spinner=document.createElement('span');spinner.className='spinner';
- const label=document.createElement('span');label.textContent='LOADING ART';loader.append(spinner,label);card.appendChild(loader);
- const probe=new Image();
- probe.onload=()=>{card.classList.add('image-ready');card.classList.remove('game-loading')};
- probe.onerror=()=>{card.classList.add('image-failed');card.classList.remove('game-loading');label.textContent='ART UNAVAILABLE';spinner.style.animation='none'};
- probe.src=`https://images.unsplash.com/${image}?auto=format&fit=crop&w=900&q=80`;
-}
-function renderGames(){}
-const TRIAL_MS=7*864e5;
-const tsMs=v=>{if(!v)return 0;if(typeof v.toMillis==='function')return v.toMillis();if(v instanceof Date)return v.getTime();const n=Number(v);if(n)return n;return Date.parse(v)||0};
-const fmtDate=ms=>new Date(ms).toLocaleString(undefined,{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'});
-async function checkSubscription(user){
- subActive=false;subMsg=null;subInfo=null;freeAll=false;freeUntil=0;isAdmin=false;
- if(user){
-  // 1) admin free-for-all switch and admin flag
-  try{const c=await db.doc('config/app').get();if(c.exists){const d=c.data();freeUntil=tsMs(d.freeUntil);freeAll=d.freeForAll===true&&(!freeUntil||freeUntil>Date.now())}}catch(e){console.warn('config/app',e)}
-  try{isAdmin=(await db.doc('admins/'+user.uid).get()).exists}catch(e){}
-  // 2) own subscription, or the 1-week free trial for newly registered accounts
-  try{
-   const ref=db.doc('subscription/'+user.uid),s=await ref.get();let d=null,fresh=false;
-   if(s.exists)d=s.data();
-   else{
-    const created=Date.parse(user.metadata&&user.metadata.creationTime)||0,end=created+TRIAL_MS;
-    if(created&&end>Date.now()){
-     d={status:'active',plan:'trial',startedAt:created,expiresAt:end};fresh=true;
-     try{await ref.set(d)}catch(e){console.warn('Could not save trial record (check Firestore rules).',e)}
-    }
-   }
-   if(d){
-    const ms=tsMs(d.expiresAt),valid=d.status==='active'&&ms>Date.now();
-    subInfo={plan:d.plan||'paid',status:d.status,ms,valid};
-    if(fresh)subMsg={t:'🎁 Welcome! Your 1-week free trial has started – all games are unlocked until '+fmtDate(ms)+'.',e:false};
-    else if(!valid)subMsg={t:'Subscription status: '+(d.status||'unknown')+(ms?', ended '+fmtDate(ms):', no expiry date saved')+'.',e:false};
-   }else subMsg={t:'No active subscription. Subscribe to unlock the premium games.',e:false};
-  }catch(e){
-   console.warn('Subscription check failed:',e);
-   subMsg={t:'Could not read your subscription ('+(e.code||e.message)+'). Check the Firestore rules for subscription/{uid}.',e:true};
+  poly(c,[[dx+22,dy],[dx+46,dy-26],[dx+72,dy-22],[dx+72,dy-14],[dx+50,dy-12],[dx+34,dy+10]]);poly(c,[[dx+48,dx+48,dy-18],[dx+66,dy-30],[dx+76,dy-24],[dx+62,dy-10],[dx+48,dy-6]]);
+  dot(dx+24,dy-2,3,'#ffcf55');
+  if(Math.sin(t*5)>.75){
+   const flame=[[dx+74,dy-8],[dx+105,dy-16],[dx+92,dy-4],[dx+110,dy+2],[dx+76,dy+4]];
+   poly('#ffb12e',flame);poly('#fff0a0',[[dx+75,dy-5],[dx+94,dy-7],[dx+84,dy],[dx+96,dy+2],[dx+76,dy+1]]);
   }
  }
- subActive=!!(subInfo&&subInfo.valid)||freeAll;
- applyLocks();
-}
-function renderSubBox(){
- const b=$('subBox');if(!b)return;
- if(!currentUser){b.hidden=true;return}
- const i=subInfo,now=Date.now(),valid=!!(i&&i.valid);
- const left=ms=>{const d=Math.ceil((ms-now)/864e5);return d<=0?'ends today':d===1?'1 day left':d+' days left'};
- let cls='sub-none',h='';
- if(valid){cls=i.plan==='trial'?'sub-trial':'sub-active';h='<b>'+(i.plan==='trial'?'🎁 Free trial active':'✅ Subscription active')+'</b><span>Ends '+esc(fmtDate(i.ms))+' · '+left(i.ms)+'</span>'}
- else if(i&&i.ms){cls='sub-expired';h='<b>⚠️ '+(i.plan==='trial'?'Your free trial has ended':'Your subscription has ended')+'</b><span>Ended '+esc(fmtDate(i.ms))+'</span>'}
- else h='<b>🔒 No active subscription</b><span>Subscribe to unlock all premium games.</span>';
- if(freeAll)h+='<span class="sub-free">🎉 All games are unlocked for everyone'+(freeUntil?' until '+esc(fmtDate(freeUntil)):' right now')+'!</span>';
- else if(!valid)h+='<a class="btn" href="subscription.html">'+(i&&i.ms?'Renew':'Subscribe')+'</a>';
- b.className='sub-box '+cls;b.innerHTML=h;b.hidden=false;
-}
-function showChecking(){
- $('authBtn').textContent='…';
- $('playerName').textContent='Loading…';
- $('playerLevel').hidden=true;
- ['gamesPlayed','wins','coins','bestScore','onlineWins','onlineKills'].forEach(id=>$(id).textContent='…');
- const c=$('gameAuthControls');c.replaceChildren();
- const h=document.createElement('span');h.className='muted';h.textContent='Checking sign-in…';c.append(h);
- $('lbNote').textContent='Loading…';
- $('subBox').hidden=true;$('adminBtn').hidden=true;
- notice('Checking your sign-in…');
- document.querySelectorAll('.row-block[data-cat="cls"] .game').forEach(card=>{
-  card.classList.remove('locked');card.classList.add('checking');
-  card.querySelector('.tag').textContent='⏳ CHECKING';
-  card.querySelector('.play').textContent='Loading…';
- });
-}
-function applyLocks(){
- if(checking)return;
- renderSubBox();$('adminBtn').hidden=!(currentUser&&isAdmin);
- document.querySelectorAll('.row-block[data-cat="cls"] .game').forEach(card=>{
-  const tag=card.querySelector('.tag'),play=card.querySelector('.play');
-  card.classList.remove('checking');card.classList.toggle('locked',!subActive);
-  tag.textContent=subActive?(freeAll&&!(subInfo&&subInfo.valid)?'🎁 FREE':'✦ PREMIUM'):'🔒 LOCKED';
-  play.textContent=subActive?'▶ PLAY NOW':'🔒 SUBSCRIBE';
- });
-}
-$('gamesRows').addEventListener('click',e=>{const a=e.target.closest('a.game');if(!a)return;e.preventDefault();if(!e.target.closest('.play'))return;const g=games.find(x=>x.file===a.dataset.file);if(g)launchGame(g)});
-async function loadProfile(user){
- try{
-  const [userSnap,statsSnap,settingsSnap,walletSnap]=await Promise.all([
-   db.doc('users/'+user.uid).get(),db.doc('users/'+user.uid+'/gameStats/summary').get(),
-   db.doc('users/'+user.uid+'/gameProfile/settings').get(),
-   db.doc('wallets/'+user.uid+'/game/profile').get().catch(()=>null)
-  ]);
-  const u=userSnap.exists?userSnap.data():{};
-  playerName=String((settingsSnap.exists&&settingsSnap.data().playerName)||u.fullName||u.username||user.displayName||user.email?.split('@')[0]||'Player').slice(0,30);
-  if(statsSnap.exists)stats={played:Number(statsSnap.data().played)||0,wins:Number(statsSnap.data().wins)||0,coins:Number(statsSnap.data().coins)||0,best:Number(statsSnap.data().best)||0};
-  if(walletSnap&&walletSnap.exists){
-   const w=walletSnap.data(),ws=w.stats||{};
-   // Nexora Tank saves its shared profile (coins, level, icon, stats) in wallets/{uid}/game/profile
-   if(typeof w.coins==='number')stats.coins=Math.max(0,Math.floor(w.coins));
-   stats.played=Math.max(stats.played,Number(ws.played)||0);
-   stats.wins=Math.max(stats.wins,Number(ws.wins)||0);
-   profileExtra={level:Number(w.level)||1,icon:typeof w.icon==='string'?w.icon:'🔰',xp:Number(w.xp)||0};
-  }
-  await syncOnlineStats(user);
-  updateProfile();loadLeaderboard();
-  notice('');
- }catch(e){playerName=String(user.displayName||user.email?.split('@')[0]||'Player').slice(0,30);updateProfile();notice('Signed in, but your saved stats could not load. Check your Firestore rules: '+e.message,true)}
-}
-/* Games save online wins/kills in their own wallet docs and never write gameLeaderboard, so the hub totals them and publishes the result */
-async function syncOnlineStats(user){
- const n=v=>Math.max(0,Math.floor(Number(v)||0));
- let wins=0,kills=0,prev={};
- try{
-  const g=id=>db.doc('wallets/'+user.uid+'/game/'+id).get().then(x=>x.exists?x.data():{}).catch(()=>({}));
-  const [pr,ni,tr,sp,lb]=await Promise.all([g('profile'),g('ninja'),g('treasure'),g('space'),db.doc('gameLeaderboard/'+user.uid).get().then(x=>x.exists?x.data():{}).catch(()=>({}))]);
-  prev=lb;
-  const ps=pr.stats||{},mc=pr.mech||{};
-  /* Tank, Last Tank, Arena Blasters share profile.stats; Mech has its own block; Ninja, Treasure and Galaxy keep stats in their own doc */
-  wins=n(ps.ow)+n(mc.ow)+n((ni.stats||{}).ow)+n((tr.stats||{}).ow)+n((sp.stats||{}).ow);
-  kills=n(ps.kills)+n(mc.kills)+n((ni.stats||{}).kills)+n((sp.stats||{}).kills);
- }catch(e){console.warn(e)}
- wins=Math.max(wins,n(prev.onlineWins));kills=Math.max(kills,n(prev.onlineKills));
- onlineStats={wins,kills};
- try{await db.doc('gameLeaderboard/'+user.uid).set({playerName,onlineWins:wins,onlineKills:kills,updatedAt:FV.serverTimestamp()},{merge:true})}
- catch(e){console.warn('Could not publish leaderboard entry. Check Firestore rules for gameLeaderboard/{uid}.',e)}
-}
-async function launchGame(game){
- if(saving||checking)return;saving=true;
- try{
-  await authReady;
-  const user=auth.currentUser,ok=user&&!user.isAnonymous;
-  if(!game.offline&&!ok){$('popGame').textContent=game.name;$('loginPop').showModal();return}
-  if(!game.offline&&game.type==='premium'){await subCheck;if(!subActive){location.href='subscription.html';return}}
-  $('loaderText').textContent='Opening '+game.name+'…';$('loader').classList.remove('off');
-  if(ok&&!game.offline){
-   stats.played+=1;
-   const save=db.doc('users/'+user.uid+'/gameStats/summary').set({played:FV.increment(1),playerName,updatedAt:FV.serverTimestamp()},{merge:true}).catch(console.warn);
-   await Promise.race([save,new Promise(r=>setTimeout(r,1500))]);
-  }
-  location.href=new URL(game.file,location.href).href;
- }finally{saving=false}
-}
-$('popClose').onclick=()=>$('loginPop').close();
-$('authBtn').addEventListener('click',e=>{if(checking){e.preventDefault();return}if(currentUser){e.preventDefault();stopPresence();db.doc('presence/'+currentUser.uid).set({online:false,lastSeen:FV.serverTimestamp()},{merge:true}).catch(()=>{}).finally(()=>auth.signOut())}});
-$('search').addEventListener('input',applyFilter);
-let tabCat='cls';
-function applyFilter(){
- const q=$('search').value.trim().toLowerCase();let any=false;document.body.dataset.tab=q?'all':tabCat;
- document.querySelectorAll('.row-block').forEach(row=>{
-  let found=0;const inTab=row.dataset.cat===tabCat;
-  row.querySelectorAll('.game').forEach(c=>{const ok=c.querySelector('h3').textContent.toLowerCase().includes(q)&&(q||inTab);c.hidden=!ok;if(ok)found++});
-  row.hidden=!found;if(found)any=true;
- });
- document.querySelectorAll('.group-title,.group-sub').forEach(h=>h.hidden=!!q);
- $('empty').hidden=any;
-}
-document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>{tabCat=b.dataset.cat;document.querySelectorAll('.tab').forEach(x=>{const on=x===b;x.classList.toggle('on',on);x.setAttribute('aria-selected',on)});applyFilter();scrollTo({top:0})}));
-let profileExtra=null;
-let onlineStats={wins:0,kills:0};
-const LV_WINS=[0,25,55,100,150,210,280,360,450,550,660,780,910,1050,1200,1360,1530,1710,1900,2100];
-const LV_ICONS=['\uD83D\uDD30','\uD83E\uDD49','\uD83E\uDD48','\uD83E\uDD47','\uD83D\uDEE1\uFE0F','\u2694\uFE0F','\uD83C\uDF96\uFE0F','\uD83C\uDFC5','\uD83D\uDCA5','\uD83E\uDD85','\uD83E\uDD82','\uD83D\uDC0D','\uD83E\uDD81','\uD83D\uDC3A','\uD83D\uDD25','\u26A1','\uD83D\uDC8E','\uD83D\uDC51','\u2604\uFE0F','\uD83C\uDF1F'];
-const lvFromWins=w=>{let l=1;for(let i=1;i<LV_WINS.length;i++)if(w>=LV_WINS[i])l=i+1;return l};
-const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-function renderLevels(){
- const box=$('levelPanel');if(!box)return;
- if(!currentUser){box.innerHTML='<p class="muted" style="margin:0">Log in to see your level and what you need for the next ones.</p>';return}
- const w=onlineStats.wins,lv=lvFromWins(w),max=LV_WINS.length;
- let h='<div class="lvl-now"><span class="lvl-badge">'+LV_ICONS[lv-1]+'</span><div><b>Level '+lv+'</b><div class="muted" style="font-size:12px">'+w+' online wins</div></div></div>';
- if(lv<max){const cur=LV_WINS[lv-1],next=LV_WINS[lv],pct=Math.max(0,Math.min(100,Math.round((w-cur)/(next-cur)*100)));
-  h+='<div class="lvl-bar"><i style="width:'+pct+'%"></i></div><div class="muted" style="font-size:12px">'+(next-w)+' online wins to Level '+(lv+1)+'</div>'}
- else h+='<div class="lvl-bar"><i style="width:100%"></i></div><div class="muted" style="font-size:12px">Max level reached \uD83C\uDF89</div>';
- h+='<ul class="lvl-list">';
- for(let n=lv+1;n<=max;n++)h+='<li><span>\uD83D\uDD12 '+LV_ICONS[n-1]+' Level '+n+' \u00B7 '+LV_WINS[n-1]+'+ online wins</span><span>'+(LV_WINS[n-1]-w)+' more</span></li>';
- h+='</ul>';
- if(lv>1)h+='<p class="muted" style="font-size:12px;margin:10px 0 0">\u2705 '+(lv-1)+' level'+(lv>2?'s':'')+' already passed.</p>';
- box.innerHTML=h;
-}
-$('profToggle').addEventListener('click',()=>{const b=$('profToggle'),p=$('profBody'),open=p.hidden;p.hidden=!open;b.setAttribute('aria-expanded',open);$('profArrow').textContent=open?'\u25B4':'\u25BE';$('profToggleText').textContent=open?'Collapse':'Expand'});
-$('levelToggle').addEventListener('click',()=>{const b=$('levelToggle'),p=$('levelPanel'),open=p.hidden;p.hidden=!open;b.setAttribute('aria-expanded',open);$('levelArrow').textContent=open?'\u25B4':'\u25BE'});
-function renderBoard(id,rows,key){
- const ol=$(id);ol.textContent='';
- if(!rows.length){const li=document.createElement('li');li.className='lb-row';li.textContent='No online results yet';ol.appendChild(li);return}
- rows.forEach((r,i)=>{
-  const li=document.createElement('li');li.className='lb-row'+(currentUser&&r.id===currentUser.uid?' me':'');
-  const a=document.createElement('span');a.className='nm';a.textContent=(['\uD83E\uDD47','\uD83E\uDD48','\uD83E\uDD49'][i]||(i+1)+'.')+' '+r.name;
-  const b=document.createElement('strong');b.textContent=r[key];
-  li.append(a,b);ol.appendChild(li);
- });
-}
-function clearBoards(msg){const mr=$('myRank');if(mr)mr.hidden=true;renderBoard('lbWins',[],'wins');renderBoard('lbKills',[],'kills');$('lbNote').textContent=msg}
-const ordinal=n=>{const v=n%100,x=['th','st','nd','rd'];return n+(x[(v-20)%10]||x[v]||x[0])};
-async function countAbove(field,val){
- const q=db.collection('gameLeaderboard').where(field,'>',val);
- if(typeof q.count==='function'){const c=await q.count().get();return c.data().count}
- return (await q.get()).size;
-}
-async function loadMyRank(){
- const el=$('myRank');if(!el)return;
- if(!currentUser){el.hidden=true;return}
- try{
-  const w=onlineStats.wins,k=onlineStats.kills,parts=[];
-  if(w>0)parts.push('\uD83C\uDFC6 '+ordinal(await countAbove('onlineWins',w)+1)+' in wins');
-  if(k>0)parts.push('\uD83D\uDCA5 '+ordinal(await countAbove('onlineKills',k)+1)+' in kills');
-  el.textContent=parts.length?'Your rank: '+parts.join(' \u00B7 '):'Win an online match to get ranked.';
-  el.hidden=false;
- }catch(e){el.hidden=true;console.warn(e)}
-}
-async function loadLeaderboard(){
- loadMyRank();
- try{
-  const col=db.collection('gameLeaderboard');
-  const [w,k]=await Promise.all([col.orderBy('onlineWins','desc').limit(5).get(),col.orderBy('onlineKills','desc').limit(5).get()]);
-  const map=sn=>sn.docs.map(d=>{const x=d.data();return{id:d.id,name:String(x.playerName||'Player').slice(0,30),wins:Number(x.onlineWins)||0,kills:Number(x.onlineKills)||0}});
-  renderBoard('lbWins',map(w).filter(r=>r.wins>0),'wins');
-  renderBoard('lbKills',map(k).filter(r=>r.kills>0),'kills');
-  $('lbNote').textContent='Online matches only, combined across all games.';
- }catch(e){clearBoards('Leaderboard could not load. Check your Firestore rules for gameLeaderboard.');console.warn(e)}
-}
-function updateProfile(){if(checking)return;const lv=$('playerLevel');if(lv){if(currentUser){const L=lvFromWins(onlineStats.wins);lv.hidden=false;lv.textContent=LV_ICONS[L-1]+' Lv '+L;lv.title=onlineStats.wins+' online wins'}else lv.hidden=true}$('playerName').textContent=currentUser?playerName:'Login required';$('gamesPlayed').textContent=stats.played;$('wins').textContent=stats.wins;$('coins').textContent=stats.coins;$('bestScore').textContent=stats.best;$('onlineWins').textContent=onlineStats.wins;$('onlineKills').textContent=onlineStats.kills;renderLevels()}
-const light=matchMedia('(prefers-color-scheme: light)'),applyTheme=()=>{
- document.body.classList.toggle('light',light.matches);
- document.querySelector('meta[name="theme-color"]').content=light.matches?'#ffffff':'#070b18';
-};
-applyTheme();light.addEventListener('change',applyTheme);
-/* ===== presence (online status) ===== */
-function startPresence(user){
- stopPresence();
- const beat=()=>{if(document.visibilityState==='hidden')return;db.doc('presence/'+user.uid).set({online:true,lastSeen:FV.serverTimestamp()},{merge:true}).catch(()=>{})};
- beat();hb=setInterval(beat,60000);
-}
-function stopPresence(){if(hb){clearInterval(hb);hb=null}}
-/* ===== admin panel ===== */
-const pop=$('adminPop');let adminRows=[],adminFilter='all',freeOn=false;
-const ONLINE_MS=150000;
-const ago=ms=>{if(!ms)return 'never';const s=Math.max(0,(Date.now()-ms)/1000);return s<90?'just now':s<5400?Math.round(s/60)+' min ago':s<129600?Math.round(s/3600)+' h ago':Math.round(s/86400)+' d ago'};
-const toLocalInput=ms=>{if(!ms)return '';const d=new Date(ms-new Date(ms).getTimezoneOffset()*6e4);return d.toISOString().slice(0,16)};
-$('adminBtn').addEventListener('click',()=>{pop.showModal();loadAdmin()});
-$('adminClose').onclick=()=>pop.close();
-$('adminRefresh').onclick=()=>loadAdmin();
-$('adminSearch').addEventListener('input',renderAdmin);
-$('adminFilters').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;adminFilter=b.dataset.f;document.querySelectorAll('#adminFilters button').forEach(x=>x.classList.toggle('on',x===b));renderAdmin()});
-function paintFree(){
- $('freeSwitch').setAttribute('aria-checked',freeOn);
- $('freeState').textContent=freeOn?'ON – every signed-in user can play all premium games'+($('freeUntil').value?' until '+new Date($('freeUntil').value).toLocaleString():'')+'.':'Off – only subscribers and trial users can play premium games.';
-}
-async function saveFree(on){
- const until=$('freeUntil').value?new Date($('freeUntil').value).getTime():null;
- try{
-  await db.doc('config/app').set({freeForAll:on,freeUntil:until,updatedBy:currentUser.uid,updatedAt:FV.serverTimestamp()},{merge:true});
-  freeOn=on;paintFree();$('adminMsg').textContent=on?'Free access is ON for everyone.':'Free access is OFF.';
-  subCheck=checkSubscription(currentUser);
- }catch(e){$('adminMsg').textContent='Could not save: '+(e.code||e.message)+'. Check Firestore rules for config/app.';$('adminMsg').style.color='#ff8b9b'}
-}
-$('freeSwitch').addEventListener('click',()=>{$('adminMsg').style.color='';saveFree(!freeOn)});
-$('freeUntil').addEventListener('change',()=>{if(freeOn)saveFree(true);else paintFree()});
-async function loadAdmin(){
- const list=$('adminList');list.textContent='Loading users…';$('adminMsg').style.color='';$('adminMsg').textContent='';
- try{
-  const [us,ss,ls,ps,cfg]=await Promise.all([db.collection('users').limit(2000).get(),db.collection('subscription').get(),db.collection('gameLeaderboard').get(),db.collection('presence').get(),db.doc('config/app').get()]);
-  const subs={},lb={},pr={};
-  ss.forEach(d=>subs[d.id]=d.data());ls.forEach(d=>lb[d.id]=d.data());ps.forEach(d=>pr[d.id]=d.data());
-  const allWins=Object.values(lb).map(x=>Number(x.onlineWins)||0),allKills=Object.values(lb).map(x=>Number(x.onlineKills)||0),now=Date.now();
-  adminRows=us.docs.map(doc=>{
-   const u=doc.data(),id=doc.id,s=subs[id],l=lb[id]||{},p=pr[id]||{};
-   const wins=Number(l.onlineWins)||0,kills=Number(l.onlineKills)||0,seen=tsMs(p.lastSeen);
-   let sub='none',subMs=0,plan='';
-   if(s){subMs=tsMs(s.expiresAt);plan=s.plan||'paid';sub=(s.status==='active'&&subMs>now)?(plan==='trial'?'trial':'paid'):'expired'}
-   return{id,name:String(u.fullName||u.username||l.playerName||(u.email||'').split('@')[0]||'Player'),email:u.email||'',username:u.username||'',phone:u.phone||u.phoneNumber||'',
-    joined:tsMs(u.createdAt||u.created||u.joinedAt||u.registeredAt),sub,subMs,online:p.online!==false&&seen>0&&now-seen<ONLINE_MS,seen,
-    wins,kills,level:lvFromWins(wins),rank:wins>0?allWins.filter(x=>x>wins).length+1:0,killRank:kills>0?allKills.filter(x=>x>kills).length+1:0}
-  });
-  adminRows.sort((a,b)=>(b.online-a.online)||((b.joined||0)-(a.joined||0)));
-  const c=cfg.exists?cfg.data():{};const un=tsMs(c.freeUntil);
-  freeOn=c.freeForAll===true&&(!un||un>now);$('freeUntil').value=toLocalInput(un);paintFree();
-  renderAdmin();
- }catch(e){console.warn(e);list.textContent='';$('adminMsg').style.color='#ff8b9b';$('adminMsg').textContent='Could not load users ('+(e.code||e.message)+'). Make sure your Firestore rules allow admins to read users, subscription, presence and gameLeaderboard.'}
-}
-function renderAdmin(){
- const R=adminRows,n=k=>R.filter(r=>r.sub===k).length;
- $('adminStats').innerHTML=[['Users',R.length],['Online now',R.filter(r=>r.online).length],['Subscribed',n('paid')],['On trial',n('trial')],['Expired',n('expired')],['No plan',n('none')]].map(x=>'<div><strong>'+x[1]+'</strong><span>'+x[0]+'</span></div>').join('');
- const q=$('adminSearch').value.trim().toLowerCase();
- const rows=R.filter(r=>(adminFilter==='all'||(adminFilter==='online'?r.online:r.sub===adminFilter))&&(!q||(r.name+' '+r.email+' '+r.username+' '+r.id).toLowerCase().includes(q)));
- const list=$('adminList');
- if(!rows.length){list.innerHTML='<p class="muted">No users found.</p>';return}
- const subLabel=r=>r.sub==='paid'?'✅ Subscribed · ends '+fmtDate(r.subMs):r.sub==='trial'?'🎁 Trial · ends '+fmtDate(r.subMs):r.sub==='expired'?'⚠️ Expired '+(r.subMs?fmtDate(r.subMs):''):'No plan';
- const short={paid:'Paid',trial:'Trial',expired:'Expired',none:'No plan'};
- const cell=(k,v,c)=>'<div'+(c?' class="'+c+'"':'')+'><i>'+k+'</i><b title="'+esc(v)+'">'+esc(v)+'</b></div>';
- const open=new Set([...list.querySelectorAll('details[open]')].map(d=>d.dataset.id));
- list.innerHTML=rows.map(r=>'<details class="adm-row" data-id="'+esc(r.id)+'"'+(open.has(r.id)?' open':'')+'><summary><span class="adm-av">'+esc(r.name.charAt(0).toUpperCase()||'?')+'</span><div class="adm-id"><b>'+(r.online?'<span class="dot" title="Online">●</span>':'')+esc(r.name)+'</b><small>'+esc(r.email||'no email')+'</small></div><span class="bd s-'+r.sub+'">'+short[r.sub]+'</span></summary><div class="adm-more"><p>'+(r.online?'Online now':'Last seen '+esc(ago(r.seen)))+'<br>'+esc(subLabel(r))+'</p><div class="adm-grid">'+
-  cell('Level',LV_ICONS[r.level-1]+' Level '+r.level)+cell('Online wins',r.wins)+cell('Online kills',r.kills)+cell('Rank (wins)',r.rank?'#'+r.rank:'Not ranked')+cell('Rank (kills)',r.killRank?'#'+r.killRank:'Not ranked')+
-  cell('Joined',r.joined?fmtDate(r.joined):'—')+cell('Username',r.username||'—')+cell('Phone',r.phone||'—')+cell('User ID',r.id,'wide')+'</div></div></details>').join('');
-}
-showChecking();
-auth.onAuthStateChanged(async found=>{
- const user=found&&!found.isAnonymous?found:null; // guests count as logged out
- if(user)$('loginPop').close();
- checking=true;currentUser=user;showChecking();
- if(user)startPresence(user);else stopPresence();
- subCheck=checkSubscription(user);
- try{
-  if(!user){
-   stats={played:0,wins:0,coins:0,best:0};playerName='Player';profileExtra=null;onlineStats={wins:0,kills:0};
-   await subCheck;
-   checking=false;setAuthUI(user);updateProfile();applyLocks();clearBoards('Log in to see the leaderboard.');
-   notice('Log in to your VitalStar Games account before playing or saving game activity.');return
-  }
-  notice('Signed in. Loading your game profile…');
-  await Promise.all([loadProfile(user),subCheck]);
- }finally{
-  if(checking){checking=false;setAuthUI(user);updateProfile();applyLocks()}
-  if(user&&subMsg)notice(subMsg.t,subMsg.e);
+ const scenes=[space,dragon];
+ let start=0,frame=0;
+ function animate(now){
+  if(!start)start=now;
+  const elapsed=(now-start)/1000,sceneIndex=Math.floor(elapsed/LEN)%scenes.length;
+  const local=elapsed%LEN;
+  x.clearRect(0,0,W,H);
+  scenes[sceneIndex](local);
+  if(cap)cap.textContent=sceneIndex===0?'GALAXY DEFENDER':'DRAGON FURY';
+  frame=requestAnimationFrame(animate);
  }
-});
-// safety: never stay on "loading" forever if Firebase does not answer
-setTimeout(()=>{if(checking){checking=false;setAuthUI(currentUser);updateProfile();applyLocks();notice('Could not confirm your sign-in. Refresh the page to try again.',true)}},12000);
-})();
-</script>
-<script>
-/* laser-gun UI sounds (original, made in code, no sound files) */
-(()=>{
- let ac,nb,out,verb;
- const setup=()=>{ac=new(window.AudioContext||window.webkitAudioContext)();
-  out=ac.createDynamicsCompressor();out.threshold.value=-16;out.ratio.value=4;out.connect(ac.destination);
-  // short dark room reverb for a polished, grown-up feel
-  const len=ac.sampleRate*.45,ir=ac.createBuffer(2,len,ac.sampleRate);
-  for(let c=0;c<2;c++){const d=ir.getChannelData(c);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,3)}
-  verb=ac.createConvolver();verb.buffer=ir;const wet=ac.createGain();wet.gain.value=.12;verb.connect(wet).connect(out);
-  nb=ac.createBuffer(1,ac.sampleRate,ac.sampleRate);const d=nb.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1};
- const bus=(node,t,vol,dur,atk)=>{const g=ac.createGain();g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+(atk||.004));g.gain.exponentialRampToValueAtTime(.0001,t+dur);node.connect(g);g.connect(out);g.connect(verb)};
- const grit=n=>{const w=ac.createWaveShaper(),c=new Float32Array(256);for(let i=0;i<256;i++){const x=i/128-1;c[i]=Math.tanh(x*3)}w.curve=c;n.connect(w);return w};
- const tone=(f1,f2,start,dur,type,vol,opt)=>{const t=ac.currentTime+start,o=ac.createOscillator();o.type=type;o.frequency.setValueAtTime(f1,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+dur);
-  bus(opt&&opt.grit?grit(o):o,t,vol,dur,opt&&opt.atk);o.start(t);o.stop(t+dur+.05)};
- const noise=(start,dur,f1,f2,vol,type,atk)=>{const t=ac.currentTime+start,s=ac.createBufferSource(),f=ac.createBiquadFilter();s.buffer=nb;f.type=type||'bandpass';f.Q.value=.9;
-  f.frequency.setValueAtTime(f1,t);f.frequency.exponentialRampToValueAtTime(f2,t+dur);s.connect(f);bus(f,t,vol,dur,atk);s.start(t);s.stop(t+dur+.05)};
- const laser=(f1,f2,start,dur,vol,type)=>{const t=ac.currentTime+start,o=ac.createOscillator(),lp=ac.createBiquadFilter();
-  o.type=type||'triangle';o.frequency.setValueAtTime(f1,t);o.frequency.exponentialRampToValueAtTime(f2,t+dur);
-  lp.type='lowpass';lp.frequency.value=8000;o.connect(lp);bus(lp,t,vol,dur,.002);o.start(t);o.stop(t+dur+.05)}; // clean "pew", no harsh noise
- const play=big=>{try{if(!ac)setup();if(ac.state==='suspended')ac.resume();
-  if(big){ // charged blaster: quick charge chirp, then a big shot with a soft kick
-   laser(800,2800,0,.05,.09,'sine');
-   laser(3000,260,.05,.18,.22,'triangle');laser(1500,200,.05,.18,.06,'square');laser(6000,900,.05,.12,.05,'sine');
-   tone(160,70,.05,.12,'sine',.3);
-  }else{ // single laser-gun "pew"
-   laser(2600,500,0,.08,.2,'triangle');laser(1300,300,0,.08,.04,'square');laser(5200,1000,0,.05,.05,'sine');
-  }}catch(_){}};
- document.addEventListener('click',e=>{
-  const el=e.target.closest('button,a,input[type=checkbox]');if(!el||el.disabled)return;if(el.matches('a.game')&&!e.target.closest('.play'))return;
-  play(el.matches('.play,.cta,.game,#go,#play'));
-  // plain links wait a moment so the sound is heard before the page changes
-  if(el.tagName==='A'&&!e.defaultPrevented&&el.href&&!el.target&&(el.getAttribute('href')||'#')[0]!=='#'&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey){e.preventDefault();setTimeout(()=>location.href=el.href,el.matches('.cta,.play')?260:130)}
+ if(cv&&x)frame=requestAnimationFrame(animate);
+ document.addEventListener('visibilitychange',()=>{
+  if(document.hidden){cancelAnimationFrame(frame)}
+  else{start=performance.now();frame=requestAnimationFrame(animate)}
  });
-})();
-</script>
-<script id="threeDjs">
-/* mouse + touch tilt for every game card, and the hero floor grid */
-(()=>{
- const root=document.getElementById('gamesRows');
- if(!root)return;
- const reset=c=>{c.style.setProperty('--rx','0deg');c.style.setProperty('--ry','0deg')};
- const tilt=(c,e)=>{const r=c.getBoundingClientRect(),px=(e.clientX-r.left)/r.width-.5,py=(e.clientY-r.top)/r.height-.5;
-  c.style.setProperty('--ry',(px*18).toFixed(1)+'deg');c.style.setProperty('--rx',(-py*18).toFixed(1)+'deg')};
- const hero=document.querySelector('.hero.movie');
- if(hero&&!hero.querySelector('.floor3d')){const f=document.createElement('div');f.className='floor3d';hero.insertBefore(f,hero.querySelector('.title'))}
-})();
-</script>
-<script id="threeDjs2">
-/* 3D background: warp stars, floating glass solids, moving grid floor; reacts to mouse and scroll */
-(()=>{
- const cv=document.createElement('canvas');cv.id='bg3d';document.body.prepend(cv);
- const g=cv.getContext('2d'),root=document.documentElement,TAU=Math.PI*2;
- let W,H,mx=0,my=0,tx=0,ty=0,sc=0,t0=0;
- const size=()=>{const d=Math.min(devicePixelRatio||1,1.5);W=cv.width=innerWidth*d;H=cv.height=innerHeight*d};
- addEventListener('resize',size);size();
- 
- 
- const cube={v:[...Array(8)].map((_,i)=>[(i&1)*2-1,(i>>1&1)*2-1,(i>>2&1)*2-1]),f:[[0,1,3,2],[4,5,7,6],[0,1,5,4],[2,3,7,6],[0,2,6,4],[1,3,7,5]]};
- const oct={v:[[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]],f:[[0,2,4],[0,2,5],[0,3,4],[0,3,5],[1,2,4],[1,2,5],[1,3,4],[1,3,5]]};
- const S=[...Array(9)].map((_,i)=>({m:i%3?cube:oct,x:(i*53%11-5)*1.15,y:(i*37%7-3)*.95,z:5+i*1.15,s:.5+(i*29%5)*.17,a:i,b:i*2,va:.2+i%4*.1,vb:.3+i%3*.12,h:[185,285,325,45,150][i%5]}));
- const ST=[...Array(220)].map((_,i)=>({x:Math.random()*2-1,y:Math.random()*2-1,z:Math.random()}));
- const rot=(p,a,b)=>{let[x,y,z]=p,c=Math.cos(a),s=Math.sin(a);[x,z]=[x*c+z*s,-x*s+z*c];c=Math.cos(b);s=Math.sin(b);[y,z]=[y*c-z*s,y*s+z*c];return[x,y,z]};
- function draw(now){
-  const dt=Math.min(.05,(now-t0)/1000||0);t0=now;mx+=(tx-mx)*.06;my+=(ty-my)*.06;
-  root.style.setProperty('--mx',mx.toFixed(3));root.style.setProperty('--my',my.toFixed(3));
-  const cx=W/2,hy=H*.64,f=H*.95;
-  g.globalCompositeOperation='source-over';g.clearRect(0,0,W,H);
-  const sky=g.createLinearGradient(0,0,0,H);sky.addColorStop(0,'#02030e');sky.addColorStop(.6,'#120a3a');sky.addColorStop(1,'#04163a');g.fillStyle=sky;g.fillRect(0,0,W,H);
-  const gl=g.createRadialGradient(cx+mx*W*.2,hy,0,cx+mx*W*.2,hy,W*.6);gl.addColorStop(0,'#7b3dff66');gl.addColorStop(1,'transparent');g.fillStyle=gl;g.fillRect(0,0,W,H);
-  /* bgTitle: big 3D "VITALSTAR GAMES" written in the background */
-  {g.save();g.textAlign='center';g.textBaseline='middle';g.font='900 italic 100px system-ui,Arial,sans-serif';
-   const w100=g.measureText('VITALSTAR').width,fs=Math.min(100*W*.92/w100,H*.2);g.font='900 italic '+fs+'px system-ui,Arial,sans-serif';
-   const lines=[['VITALSTAR',H*.3],['GAMES',H*.3+fs*.95]];
-   for(const[t,y]of lines){
-    for(let i=16;i>=1;i--){g.fillStyle='hsl('+(215+i*2)+',70%,'+(30-i)+'%)';g.globalAlpha=.55;g.fillText(t,cx+i*fs*.012,y+i*fs*.02)}
-    const gr=g.createLinearGradient(0,y-fs/2,0,y+fs/2);gr.addColorStop(0,'#e9fbff');gr.addColorStop(.5,'#35c8ff');gr.addColorStop(1,'#bd42ff');
-    g.globalAlpha=.5;g.fillStyle=gr;g.fillText(t,cx,y);g.globalAlpha=.7;g.lineWidth=Math.max(2,fs*.015);g.strokeStyle='#bff6ff';g.strokeText(t,cx,y)}
-   g.restore()}
-  g.globalCompositeOperation='lighter';
-  // warp stars
-  for(const s of ST){s.z-=dt*.12;if(s.z<.03){s.x=Math.random()*2-1;s.y=Math.random()*2-1;s.z=1}
-   const k=W*.5,x1=cx+(s.x/s.z)*k*.35-mx*60/s.z*.2,y1=H*.4+(s.y/s.z)*k*.35,x0=cx+(s.x/(s.z+.025))*k*.35-mx*60/s.z*.2,y0=H*.4+(s.y/(s.z+.025))*k*.35;
-   g.strokeStyle='rgba(190,230,255,'+(1-s.z).toFixed(2)+')';g.lineWidth=(1.8-s.z)*1.2;g.beginPath();g.moveTo(x0,y0);g.lineTo(x1,y1);g.stroke()}
-  // grid floor
-  const off=(now/1000*.35)%1;g.lineWidth=1.5;
-  for(let i=0;i<16;i++){const u=(i+off)/16,y=hy+(H-hy)*u*u;g.strokeStyle='rgba(33,239,255,'+(u*.5).toFixed(2)+')';g.beginPath();g.moveTo(0,y);g.lineTo(W,y);g.stroke()}
-  for(let k=-14;k<=14;k++){g.strokeStyle='rgba(189,66,255,.28)';g.beginPath();g.moveTo(cx+k*W*.02-mx*50,hy);g.lineTo(cx+k*W*.2-mx*200,H);g.stroke()}
-  // glass solids
-  const out=[];
-  for(const o of S){o.a+=dt*o.va;o.b+=dt*o.vb;
-   const P=o.m.v.map(v=>{let p=rot([v[0]*o.s,v[1]*o.s,v[2]*o.s],o.a,o.b);p=[p[0]+o.x,p[1]+o.y+Math.sin(now/1500+o.z)*.25-sc*.0012,p[2]+o.z];p=rot(p,mx*.5,my*.3);return p});
-   for(const fc of o.m.f){const q=fc.map(i=>P[i]);if(q.some(p=>p[2]<.6))continue;out.push([q.reduce((a,p)=>a+p[2],0)/q.length,q.map(p=>[cx+p[0]*f/p[2],H*.42+p[1]*f/p[2]]),o.h])}}
-  out.sort((a,b)=>b[0]-a[0]);
-  for(const[z,q,h]of out){const fa=Math.max(.1,1-z/16);g.beginPath();q.forEach(([a,b],i)=>i?g.lineTo(a,b):g.moveTo(a,b));g.closePath();
-   g.fillStyle='hsla('+h+',90%,58%,'+(.14*fa).toFixed(3)+')';g.fill();g.strokeStyle='hsla('+h+',100%,72%,'+(.85*fa).toFixed(3)+')';g.lineWidth=2;g.stroke()}
-  g.globalCompositeOperation='source-over';
- }
- const reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
- draw(0);addEventListener('resize',()=>draw(0)); /* still picture */
 })();
 </script>
 </body>
-
 </html>
