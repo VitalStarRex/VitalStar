@@ -13,13 +13,11 @@ import {
    VITALSTAR WALLET CONFIGURATION
 ========================================= */
 
-// Replace these two values with your Supabase
-// project URL and public anon/publishable key.
 const SUPABASE_FUNCTIONS_URL =
-  "https://YOUR_PROJECT_REF.supabase.co/functions/v1";
+  "https://dianyuelopltzxpqhofb.supabase.co/functions/v1";
 
 const SUPABASE_ANON_KEY =
-  "YOUR_SUPABASE_ANON_OR_PUBLISHABLE_KEY";
+  "sb_publishable_zhN5XgU9fBK13yIsoEOXhQ_pPTHWyyl";
 
 // Deposit limits in naira.
 const MIN_DEPOSIT = 100;
@@ -47,6 +45,7 @@ let verifyingPayment = false;
 
 function toast(message) {
   const el = $("toast");
+
   if (!el) {
     alert(message);
     return;
@@ -165,8 +164,6 @@ function attachUserData(user) {
 
     const data = snap.data();
 
-    // New canonical fields: integer kobo.
-    // Legacy fallback supports older wallet documents.
     const balanceKobo = Number(
       data.walletBalanceKobo ??
       (Number(data.walletBalance || 0) * 100)
@@ -229,11 +226,13 @@ function attachUserData(user) {
 
 function checkSupabaseConfig() {
   if (
-    SUPABASE_FUNCTIONS_URL.includes("YOUR_PROJECT_REF") ||
-    SUPABASE_ANON_KEY.startsWith("YOUR_")
+    !SUPABASE_FUNCTIONS_URL.startsWith(
+      "https://dianyuelopltzxpqhofb.supabase.co/"
+    ) ||
+    !SUPABASE_ANON_KEY.startsWith("sb_publishable_")
   ) {
     throw new Error(
-      "Add your Supabase project URL and public key to wallet.js first."
+      "Supabase configuration is invalid."
     );
   }
 }
@@ -339,17 +338,23 @@ async function verifyReturnedPayment() {
     );
 
     if (result.success && result.status === "success") {
-      toast("Deposit verified! Your wallet has been credited.");
+      toast(
+        "Deposit verified! Your wallet has been credited."
+      );
 
-      // Remove payment parameters after successful verification.
       const cleanUrl =
         window.location.pathname +
         window.location.hash;
 
-      window.history.replaceState({}, document.title, cleanUrl);
+      window.history.replaceState(
+        {},
+        document.title,
+        cleanUrl
+      );
     } else {
       throw new Error(
-        result.error || "Payment verification is incomplete."
+        result.error ||
+        "Payment verification is incomplete."
       );
     }
 
@@ -473,6 +478,5 @@ auth.onAuthStateChanged(async user => {
 
   attachUserData(user);
 
-  // If Paystack has redirected back, verify the payment.
   await verifyReturnedPayment();
 });
