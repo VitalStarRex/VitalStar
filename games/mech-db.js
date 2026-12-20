@@ -64,11 +64,11 @@
               this.db.notifyInfo(); return;
             }
             if (m.type === 'error' && !m.id) {
-              if (m.code === 'login') { this.locked = 'login'; this.lockedAt = Date.now(); try { window.dispatchEvent(new CustomEvent('vs-locked', { detail: { code: 'login', message: m.error } })); } catch {} }
+              if (m.code === 'login' || m.code === 'subscription') { this.locked = m.code; this.lockedAt = Date.now(); this.db.lockEvent(m.code, m.error); }
               if (done && m.sid) { const s = this.subs.get(m.sid); if (s && s.err) try { s.err(new Error(m.error)); } catch {} return; }
               if (!done) { const er = new Error(m.error || 'Worker rejected the connection'); er.code = m.code; fail(er); try { ws.close(); } catch {} } return;
             }
-            if (m.type === 'result' || (m.type === 'error' && m.id)) { const p = this.pending.get(m.id); if (p) { this.pending.delete(m.id); clearTimeout(p.t); if (m.type === 'error') { const er = new Error(m.error); er.code = m.code; p.reject(er); } else p.resolve(m.result); } return; }
+            if (m.type === 'result' || (m.type === 'error' && m.id)) { const p = this.pending.get(m.id); if (p) { this.pending.delete(m.id); clearTimeout(p.t); if (m.type === 'error') { const er = new Error(m.error); er.code = m.code; if (m.code === 'subscription') this.db.lockEvent('subscription', m.error); p.reject(er); } else p.resolve(m.result); } return; }
             if (m.type === 'event') { const s = this.subs.get(m.sid); if (s) try { s.cb(new Snap(m.snapshot, s.ref)); } catch (e) { console.error(e); } }
           };
           ws.onerror = () => fail(new Error('socket could not open'));
@@ -101,6 +101,7 @@
       let last; if (auth && auth.onAuthStateChanged) auth.onAuthStateChanged(u => { const id = u ? u.uid : null; if (last !== undefined && id && id !== last) this.all().forEach(c => c.unlock()); last = id || last; });
       document.addEventListener('visibilitychange', () => { if (!document.hidden) this.all().forEach(c => c.locked && Date.now() - c.lockedAt > 30000 && c.unlock()); });
     }
+    lockEvent(code, message) { try { window.dispatchEvent(new CustomEvent('vs-locked', { detail: { code, message } })); } catch {} }
     all() { return [this.lobby, ...this.rooms.values()]; }
     get connected() { return this.lobby.ok(); }
     ref(p = '') { return new Ref(this, String(p)); }
