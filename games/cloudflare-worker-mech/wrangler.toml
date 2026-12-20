@@ -3,8 +3,9 @@ main = "src/index.js"
 compatibility_date = "2024-11-01"
 
 [vars]
-# Set to "1" to refuse anonymous (not logged-in) players
-MECH_REQUIRE_LOGIN = "0"
+# "1" = players must be logged in AND have an active subscription (same rules as Tank). "0" turns a check off.
+MECH_REQUIRE_LOGIN = "1"
+MECH_REQUIRE_SUB = "1"
 # Optional: ALLOWED_ORIGINS = "https://yoursite.com,https://www.yoursite.com"
 
 [[durable_objects.bindings]]
