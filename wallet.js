@@ -19,13 +19,11 @@ const SUPABASE_FUNCTIONS_URL =
 const SUPABASE_ANON_KEY =
   "sb_publishable_zhN5XgU9fBK13yIsoEOXhQ_pPTHWyyl";
 
-// Deposit limits in naira.
 const MIN_DEPOSIT = 100;
 const MAX_DEPOSIT = 15000;
 
 const $ = id => document.getElementById(id);
 
-// All financial values from Firestore are stored in kobo.
 const money = kobo =>
   new Intl.NumberFormat("en-NG", {
     style: "currency",
@@ -55,10 +53,10 @@ function toast(message) {
   el.classList.add("show");
 
   clearTimeout(toast.timer);
-  toast.timer = setTimeout(
-    () => el.classList.remove("show"),
-    3800
-  );
+
+  toast.timer = setTimeout(() => {
+    el.classList.remove("show");
+  }, 4500);
 }
 
 /* =========================================
@@ -135,7 +133,7 @@ function renderTransactions(snapshot) {
           </div>
         </div>
 
-        <div class="tx-amount ${incoming ? "positive" : ""}">
+        <div class="tx-amount ${incoming ? "positive" : "negative"}">
           ${incoming ? "+" : "-"}${money(Math.abs(amountKobo))}
         </div>
       </div>
@@ -213,6 +211,7 @@ function attachUserData(user) {
     renderTransactions,
     error => {
       console.error("Transaction listener:", error);
+
       showTransactionsError(
         "Transaction history is not available yet."
       );
@@ -221,7 +220,7 @@ function attachUserData(user) {
 }
 
 /* =========================================
-   SUPABASE REQUEST HELPER
+   SUPABASE CONFIGURATION CHECK
 ========================================= */
 
 function checkSupabaseConfig() {
@@ -231,11 +230,13 @@ function checkSupabaseConfig() {
     ) ||
     !SUPABASE_ANON_KEY.startsWith("sb_publishable_")
   ) {
-    throw new Error(
-      "Supabase configuration is invalid."
-    );
+    throw new Error("Supabase configuration is invalid.");
   }
 }
+
+/* =========================================
+   SUPABASE REQUEST WITH TIMEOUT
+========================================= */
 
 async function supabaseRequest(functionName, body) {
   if (!currentUser) {
@@ -245,32 +246,52 @@ async function supabaseRequest(functionName, body) {
   checkSupabaseConfig();
 
   const idToken = await currentUser.getIdToken();
+  const controller = new AbortController();
 
-  const response = await fetch(
-    `${SUPABASE_FUNCTIONS_URL}/${functionName}`,
-    {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "apikey": SUPABASE_ANON_KEY,
-        "Authorization": `Bearer ${SUPABASE_ANON_KEY}`,
-        "X-Firebase-ID-Token": idToken
-      },
-      body: JSON.stringify(body)
-    }
-  );
+  const timeoutId = setTimeout(() => {
+    controller.abort();
+  }, 20000);
 
-  const data = await response.json().catch(() => ({}));
-
-  if (!response.ok) {
-    throw new Error(
-      data.error ||
-      data.message ||
-      `Request failed (${response.status}).`
+  try {
+    const response = await fetch(
+      `${SUPABASE_FUNCTIONS_URL}/${functionName}`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "apikey": SUPABASE_ANON_KEY,
+          "Authorization": `Bearer ${SUPABASE_ANON_KEY}`,
+          "X-Firebase-ID-Token": idToken
+        },
+        body: JSON.stringify(body),
+        signal: controller.signal
+      }
     );
-  }
 
-  return data;
+    const data = await response.json().catch(() => ({}));
+
+    if (!response.ok) {
+      throw new Error(
+        data.error ||
+        data.message ||
+        `Supabase error: HTTP ${response.status}`
+      );
+    }
+
+    return data;
+
+  } catch (error) {
+    if (error.name === "AbortError") {
+      throw new Error(
+        "Supabase did not respond within 20 seconds. Check that create-deposit is deployed."
+      );
+    }
+
+    throw error;
+
+  } finally {
+    clearTimeout(timeoutId);
+  }
 }
 
 /* =========================================
@@ -338,9 +359,7 @@ async function verifyReturnedPayment() {
     );
 
     if (result.success && result.status === "success") {
-      toast(
-        "Deposit verified! Your wallet has been credited."
-      );
+      toast("Deposit verified! Your wallet has been credited.");
 
       const cleanUrl =
         window.location.pathname +
@@ -351,6 +370,7 @@ async function verifyReturnedPayment() {
         document.title,
         cleanUrl
       );
+
     } else {
       throw new Error(
         result.error ||
@@ -375,15 +395,9 @@ async function verifyReturnedPayment() {
    BUTTON EVENTS
 ========================================= */
 
-$("depositBtn").addEventListener(
-  "click",
-  openDeposit
-);
+$("depositBtn").addEventListener("click", openDeposit);
 
-$("closeModal").addEventListener(
-  "click",
-  closeDeposit
-);
+$("closeModal").addEventListener("click", closeDeposit);
 
 $("depositModal").addEventListener("click", e => {
   if (e.target === $("depositModal")) {
@@ -440,11 +454,19 @@ $("continueDeposit").addEventListener(
   }
 );
 
+/* =========================================
+   WITHDRAW BUTTON
+========================================= */
+
 $("withdrawBtn").addEventListener("click", () => {
   toast(
     "Withdrawals will be enabled after the deposit system is completed."
   );
 });
+
+/* =========================================
+   BACK BUTTON
+========================================= */
 
 $("backBtn").addEventListener("click", () => {
   if (history.length > 1) {
