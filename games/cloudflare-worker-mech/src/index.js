@@ -35,6 +35,22 @@ async function verify(tok, env) {
   return { uid: c.sub, name: str(c.name || "Pilot", 32), exp: c.exp * 1000 };
 }
 
+const FS = "https://firestore.googleapis.com/v1/projects/" + PROJECT + "/databases/(default)/documents", FAR = 8.64e15, acc = new Map();
+const fsn = f => { if (!f) return 0; if (f.integerValue !== undefined) return Number(f.integerValue) || 0; if (f.doubleValue !== undefined) return Number(f.doubleValue) || 0; if (f.timestampValue) return Date.parse(f.timestampValue) || 0; return 0; };
+/* until when may this player keep playing? (ms, 0 = no access). Read with the player's OWN token, so the Firestore rules decide, same as Tank. */
+async function accessEnd(tok, uid) {
+  const h = acc.get(uid); if (h && Date.now() - h.at < 60000 && h.end > Date.now()) return h.end;
+  const hd = { authorization: "Bearer " + tok };
+  const [sr, cr] = await Promise.all([fetch(FS + "/subscription/" + encodeURIComponent(uid), { headers: hd }), fetch(FS + "/config/app", { headers: hd })]);
+  if ((sr.status !== 200 && sr.status !== 404) || (cr.status !== 200 && cr.status !== 404)) throw new E("Could not verify your subscription. Try again in a moment.", "retry");
+  let end = 0;
+  if (sr.status === 200) { const f = (await sr.json()).fields || {}, x = fsn(f.expiresAt); if (f.status?.stringValue === "active" && x > Date.now()) end = x; }
+  if (cr.status === 200) { const f = (await cr.json()).fields || {}; if (f.freeForAll?.booleanValue === true) { const u = fsn(f.freeUntil); if (!u) end = FAR; else if (u > Date.now()) end = Math.max(end, u); } }
+  if (end > Date.now()) { acc.set(uid, { end, at: Date.now() }); if (acc.size > 5000) acc.clear(); }
+  return end;
+}
+const gate = async (tok, u, env) => { if (env.MECH_REQUIRE_SUB !== "1") return Infinity; const end = await accessEnd(tok, u.uid); if (end <= Date.now()) throw new E("Your subscription has ended. Renew it on the VitalStar hub.", "subscription"); return end; };
+
 export default {
   async fetch(req, env) {
     const u = new URL(req.url);
@@ -73,11 +89,11 @@ class Base extends DurableObject {
     try {
       if (!c.uid) {
         if (m.type !== "auth") throw new E("Authenticate first", "auth"); if (c.authing) return; c.authing = 1;
-        const u = await verify(m.token, this.env); c.uid = u.uid; c.name = u.name; c.exp = u.exp; this.send(c, { type: "ready", serverTime: Date.now() }); return;
+        const u = await verify(m.token, this.env); c.subEnd = await gate(m.token, u, this.env); c.uid = u.uid; c.name = u.name; c.exp = u.exp; this.send(c, { type: "ready", serverTime: Date.now() }); return;
       }
       const n = Date.now(); c.tok = Math.min(150, c.tok + (n - c.at) * .12); c.at = n; if (c.tok < 1) throw new E("Slow down", "rate"); c.tok--;
-      if (n >= c.exp && m.type !== "refresh") { this.send(c, { type: "error", id: m.id, error: "Session expired", code: "expired" }); try { c.ws.close(4001, "expired"); } catch {} return; }
-      if (m.type === "refresh") { const u = await verify(m.token, this.env); if (u.uid !== c.uid) throw new E("Wrong account", "auth"); c.exp = u.exp; this.send(c, { type: "result", id: m.id, result: true }); }
+      if ((n >= c.exp && m.type !== "refresh") || n >= c.subEnd) { const sb = n >= c.subEnd; this.send(c, { type: "error", id: m.id, error: sb ? "Your subscription has ended." : "Session expired", code: sb ? "subscription" : "expired" }); try { c.ws.close(4001, "expired"); } catch {} return; }
+      if (m.type === "refresh") { const u = await verify(m.token, this.env); if (u.uid !== c.uid) throw new E("Wrong account", "auth"); c.exp = u.exp; c.subEnd = await gate(m.token, u, this.env); this.send(c, { type: "result", id: m.id, result: true }); }
       else if (m.type === "subscribe") this.sub(c, m);
       else if (m.type === "unsubscribe") c.subs.delete(String(m.sid));
       else if (m.type === "disconnect:add" || m.type === "disconnect:cancel") { const p = clean(m.path); if (m.type === "disconnect:add") { this.odOk(c, p); if (c.od.size < 8) c.od.add(p); } else c.od.delete(p); this.send(c, { type: "result", id: m.id, result: true }); }
