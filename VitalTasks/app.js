@@ -35,6 +35,7 @@ import {
 } from "./helpers.js";
 import {
   collection, doc, getDoc, getDocs, query, where, orderBy, limit,
+  runTransaction, serverTimestamp, increment, Timestamp,
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import {
   onAuthStateChanged, signOut, signInWithEmailAndPassword,
@@ -71,6 +72,7 @@ const FN = {
   getWallet: "get-wallet",
   adminReviewTask: "admin-review-task",
   adminResolveAppeal: "admin-resolve-appeal",
+  adminCredit: "admin-credit-wallet",
 };
 
 // Turns a Firestore result into a plain list: [{ id, ...fields }]
@@ -116,6 +118,7 @@ progress.vt-progress{width:100%;height:8px;margin-top:10px;accent-color:var(--cy
 .vt-dialog{width:min(92vw,420px);padding:18px;border-radius:18px;border:1px solid var(--line);background:var(--card);color:var(--text)}
 .vt-dialog::backdrop{background:rgba(0,0,0,.6)}
 .vt-dialog h3{margin-bottom:4px}
+.vt-ver{margin-left:8px;padding:2px 7px;border-radius:999px;font-size:11px;font-weight:700;color:var(--muted);border:1px solid var(--line);vertical-align:middle}
 `;
 
 if (typeof document !== "undefined" && !document.getElementById("vt-ui-styles")) {
@@ -208,6 +211,353 @@ function askText({
     dialog.showModal();
     box.focus();
   });
+}
+
+
+/* =========================================
+   SERVER LOGIC, RUNNING IN THE BROWSER FOR NOW
+   Every money step is one Firestore transaction.
+   Later, set USE_EDGE_FUNCTIONS = true and the same calls go to
+   Supabase instead. No page needs to change.
+   NOT SAFE FOR REAL MONEY: anyone can call this code from the
+   browser console. Use it for building and testing only.
+========================================= */
+
+const USE_EDGE_FUNCTIONS = false;
+
+const fail = (message) => {
+  throw new Error(message);
+};
+
+function me() {
+  const user = auth.currentUser;
+  if (!user) fail("Please sign in first.");
+  return user;
+}
+
+async function mustBeAdmin() {
+  const user = me();
+  if (!(await isAdmin(user.uid))) fail("Admins only.");
+  return user;
+}
+
+const walletRef = (uid) => doc(db, "wallets", uid);
+const walletBalance = (snap) => (snap.exists() ? Number(snap.data().balanceKobo || 0) : 0);
+
+// Call this AFTER all reads. Adds (or removes) money and writes a history line.
+function moveMoney(tx, uid, balanceBefore, deltaKobo, description, ref = "") {
+  tx.set(walletRef(uid), { balanceKobo: balanceBefore + deltaKobo }, { merge: true });
+  tx.set(doc(collection(db, "wallets", uid, "transactions")), {
+    amountKobo: deltaKobo,
+    description,
+    ref,
+    createdAt: serverTimestamp(),
+  });
+}
+
+const costPerSlot = (task) => calcCost(task.rewardNaira, 1).costPerSlotKobo;
+
+const LOCAL = {
+  /* ----- poster pays and posts ----- */
+  async [FN.createTask](body) {
+    const user = me();
+    const cost = calcCost(body.rewardNaira, body.slots);
+    if (!cost.valid) fail(cost.error);
+
+    if (!/^[a-f0-9]{32}$/i.test(String(body.requestId || ""))) fail("Please reload the page and try again.");
+
+    const check = validateTaskForm({ ...body, category: body.category });
+    if (check.error) fail(check.error);
+
+    const deadline = new Date(body.deadline);
+    if (Number.isNaN(deadline.getTime()) || deadline.getTime() < Date.now()) fail("The deadline must be in the future.");
+    if (!PROOF_TYPES[body.proofType]) fail("Please choose the proof required.");
+
+    const taskId = "T-" + String(body.requestId).toLowerCase();
+    const taskRef = doc(db, COL.tasks, taskId);
+    const wallet = walletRef(user.uid);
+
+    await runTransaction(db, async (tx) => {
+      const taskSnap = await tx.get(taskRef);
+      const walletSnap = await tx.get(wallet);
+
+      if (taskSnap.exists()) return; // a double tap: already posted
+
+      const balance = walletBalance(walletSnap);
+
+      if (balance < cost.totalKobo) {
+        fail(`Not enough money. You need ${formatNaira(cost.totalKobo)} but your wallet has ${formatNaira(balance)}.`);
+      }
+
+      moveMoney(tx, user.uid, balance, -cost.totalKobo, `Posted task: ${check.clean.title}`, taskId);
+
+      tx.set(taskRef, {
+        ...check.clean,
+        platform: String(body.platform || ""),
+        taskType: String(body.taskType || ""),
+        proofType: body.proofType,
+        submitInstructions: String(body.submitInstructions || "").slice(0, EXTRA.SUBMIT_MAX),
+        deadline: Timestamp.fromDate(deadline),
+        slotsTaken: 0,
+        status: "pending_review",
+        posterId: user.uid,
+        createdAt: serverTimestamp(),
+      });
+    });
+
+    return { taskId };
+  },
+
+  /* ----- poster cancels: unused slots are refunded ----- */
+  async [FN.cancelTask](body) {
+    const user = me();
+    const taskRef = doc(db, COL.tasks, String(body.taskId));
+
+    await runTransaction(db, async (tx) => {
+      const taskSnap = await tx.get(taskRef);
+      if (!taskSnap.exists()) fail("Task not found.");
+
+      const task = taskSnap.data();
+      if (task.posterId !== user.uid) fail("This is not your task.");
+      if (task.status !== "pending_review" && task.status !== "open") fail("This task cannot be cancelled now.");
+
+      const walletSnap = await tx.get(walletRef(user.uid));
+      const unused = Math.max(0, Number(task.slots) - Number(task.slotsTaken || 0));
+      const refund = unused * costPerSlot(task);
+
+      if (refund > 0) moveMoney(tx, user.uid, walletBalance(walletSnap), refund, `Refund: ${task.title}`, taskSnap.id);
+      tx.update(taskRef, { status: "cancelled" });
+    });
+
+    return {};
+  },
+
+  /* ----- worker sends proof ----- */
+  async [FN.submitProof](body) {
+    const user = me();
+    const taskId = String(body.taskId);
+    if (!isValidTaskId(taskId)) fail("That task link is not valid.");
+
+    const taskRef = doc(db, COL.tasks, taskId);
+    const subRef = doc(db, COL.submissions, `${taskId}_${user.uid}`); // one per worker
+
+    await runTransaction(db, async (tx) => {
+      const taskSnap = await tx.get(taskRef);
+      const subSnap = await tx.get(subRef);
+
+      if (!taskSnap.exists()) fail("Task not found.");
+      if (subSnap.exists()) return; // a double tap or retry: already sent
+
+      const task = taskSnap.data();
+
+      if (task.posterId === user.uid) fail("You cannot do your own task.");
+      if (task.status !== "open") fail("This task is not taking submissions.");
+      if (task.deadline && task.deadline.toDate().getTime() < Date.now()) fail("The deadline has passed.");
+      if (Number(task.slotsTaken || 0) >= Number(task.slots)) fail("No slots left.");
+
+      const type = PROOF_TYPES[task.proofType] ? task.proofType : "screenshot";
+      if (body.proofType !== type) fail("Wrong proof type for this task.");
+
+      let proofUrl = "";
+      let proofText = "";
+
+      if (type === "text") {
+        proofText = String(body.proofText || "").trim();
+        if (proofText.length < EXTRA.PROOF_TEXT_MIN || proofText.length > EXTRA.PROOF_TEXT_MAX) fail("Your answer is too short or too long.");
+      } else {
+        proofUrl = safeHttpsUrl(body.proofUrl);
+        if (!proofUrl) fail("The proof link is not valid.");
+      }
+
+      tx.update(taskRef, { slotsTaken: increment(1) });
+
+      tx.set(subRef, {
+        taskId,
+        taskTitle: task.title,
+        posterId: task.posterId,
+        workerId: user.uid,
+        rewardNaira: task.rewardNaira,
+        proofType: type,
+        proofUrl,
+        proofText,
+        note: String(body.note || "").slice(0, RULES.NOTE_MAX),
+        status: "pending",
+        createdAt: serverTimestamp(),
+      });
+    });
+
+    return {};
+  },
+
+  /* ----- poster approves (pays the worker) or rejects ----- */
+  async [FN.reviewSubmission](body) {
+    const user = me();
+    const subRef = doc(db, COL.submissions, String(body.submissionId));
+
+    await runTransaction(db, async (tx) => {
+      const subSnap = await tx.get(subRef);
+      if (!subSnap.exists()) fail("Submission not found.");
+
+      const sub = subSnap.data();
+      if (sub.posterId !== user.uid) fail("This is not your task.");
+      if (sub.status !== "pending") fail("This was already reviewed.");
+
+      if (body.decision === "approve") {
+        const workerWallet = await tx.get(walletRef(sub.workerId));
+        moveMoney(tx, sub.workerId, walletBalance(workerWallet), Number(sub.rewardNaira) * 100, `Paid: ${sub.taskTitle}`, subSnap.id);
+        tx.update(subRef, { status: "approved", reviewedAt: serverTimestamp() });
+      } else if (body.decision === "reject") {
+        const reason = String(body.reason || "").trim();
+        if (reason.length < RULES.REASON_MIN || reason.length > RULES.REASON_MAX) fail("Please give a reason.");
+        tx.update(subRef, { status: "rejected", rejectReason: reason, reviewedAt: serverTimestamp() });
+      } else {
+        fail("Unknown decision.");
+      }
+    });
+
+    return {};
+  },
+
+  /* ----- worker appeals a rejection ----- */
+  async [FN.appeal](body) {
+    const user = me();
+    const reason = String(body.reason || "").trim();
+    if (reason.length < RULES.APPEAL_MIN || reason.length > RULES.APPEAL_MAX) fail("Please explain your appeal.");
+
+    const subRef = doc(db, COL.submissions, String(body.submissionId));
+    const appealRef = doc(db, COL.appeals, String(body.submissionId));
+
+    await runTransaction(db, async (tx) => {
+      const subSnap = await tx.get(subRef);
+      if (!subSnap.exists()) fail("Submission not found.");
+
+      const sub = subSnap.data();
+      if (sub.workerId !== user.uid) fail("This is not your submission.");
+      if (sub.status !== "rejected") fail("Only a rejected submission can be appealed.");
+
+      tx.update(subRef, { status: "appealed" });
+      tx.set(appealRef, {
+        submissionId: subSnap.id,
+        taskId: sub.taskId,
+        workerId: user.uid,
+        posterId: sub.posterId,
+        reason,
+        status: "open",
+        createdAt: serverTimestamp(),
+      });
+    });
+
+    return {};
+  },
+
+  /* ----- wallet ----- */
+  async [FN.getWallet]() {
+    const user = me();
+    const snap = await getDoc(walletRef(user.uid));
+    const list = await getDocs(
+      query(collection(db, "wallets", user.uid, "transactions"), orderBy("createdAt", "desc"), limit(30))
+    );
+
+    return { balanceKobo: walletBalance(snap), transactions: docsToList(list) };
+  },
+
+  /* ----- admin: approve or reject a new task ----- */
+  async [FN.adminReviewTask](body) {
+    await mustBeAdmin();
+    const taskRef = doc(db, COL.tasks, String(body.taskId));
+
+    await runTransaction(db, async (tx) => {
+      const taskSnap = await tx.get(taskRef);
+      if (!taskSnap.exists()) fail("Task not found.");
+
+      const task = taskSnap.data();
+      if (task.status !== "pending_review") fail("This task was already reviewed.");
+
+      if (body.decision === "approve") {
+        tx.update(taskRef, { status: "open", approvedAt: serverTimestamp() });
+      } else if (body.decision === "reject") {
+        const reason = String(body.reason || "").trim();
+        if (reason.length < RULES.REASON_MIN) fail("Please give a reason.");
+
+        const walletSnap = await tx.get(walletRef(task.posterId));
+        const refund = Number(task.slots) * costPerSlot(task);
+        moveMoney(tx, task.posterId, walletBalance(walletSnap), refund, `Refund (rejected): ${task.title}`, taskSnap.id);
+        tx.update(taskRef, { status: "rejected", rejectReason: reason });
+      } else {
+        fail("Unknown decision.");
+      }
+    });
+
+    return {};
+  },
+
+  /* ----- admin: settle an appeal ----- */
+  async [FN.adminResolveAppeal](body) {
+    await mustBeAdmin();
+    const appealRef = doc(db, COL.appeals, String(body.appealId));
+
+    await runTransaction(db, async (tx) => {
+      const appealSnap = await tx.get(appealRef);
+      if (!appealSnap.exists()) fail("Appeal not found.");
+
+      const appeal = appealSnap.data();
+      if (appeal.status !== "open") fail("This appeal was already settled.");
+
+      const subRef = doc(db, COL.submissions, appeal.submissionId);
+      const subSnap = await tx.get(subRef);
+      if (!subSnap.exists()) fail("Submission not found.");
+
+      const sub = subSnap.data();
+
+      if (body.decision === "uphold") {
+        const workerWallet = await tx.get(walletRef(sub.workerId));
+        moveMoney(tx, sub.workerId, walletBalance(workerWallet), Number(sub.rewardNaira) * 100, `Paid (appeal): ${sub.taskTitle}`, subSnap.id);
+        tx.update(subRef, { status: "approved" });
+        tx.update(appealRef, { status: "upheld", resolvedAt: serverTimestamp() });
+      } else if (body.decision === "deny") {
+        const posterWallet = await tx.get(walletRef(sub.posterId));
+        const refund = calcCost(sub.rewardNaira, 1).costPerSlotKobo;
+        moveMoney(tx, sub.posterId, walletBalance(posterWallet), refund, `Refund (appeal denied): ${sub.taskTitle}`, subSnap.id);
+        tx.update(subRef, { status: "rejected_final" });
+        tx.update(appealRef, { status: "denied", adminNote: String(body.note || ""), resolvedAt: serverTimestamp() });
+      } else {
+        fail("Unknown decision.");
+      }
+    });
+
+    return {};
+  },
+
+  /* ----- admin: put money in someone's wallet (for testing) ----- */
+  async [FN.adminCredit](body) {
+    await mustBeAdmin();
+    const uid = String(body.uid || "").trim();
+    const naira = Number(body.amountNaira);
+
+    if (!uid) fail("Enter the user ID.");
+    if (!Number.isInteger(naira) || naira < 1 || naira > 1000000) fail("Amount must be a whole number from 1 to 1,000,000.");
+
+    await runTransaction(db, async (tx) => {
+      const snap = await tx.get(walletRef(uid));
+      moveMoney(tx, uid, walletBalance(snap), naira * 100, "Credited by admin");
+    });
+
+    return {};
+  },
+};
+
+async function callServer(fn, body = {}) {
+  if (USE_EDGE_FUNCTIONS) return supabaseRequest(fn, body);
+
+  const handler = LOCAL[fn];
+  if (!handler) fail("This is not available yet.");
+
+  try {
+    return await handler(body);
+  } catch (error) {
+    if (error && error.code === "permission-denied") fail("Not allowed. Check your Firestore rules.");
+    throw error;
+  }
 }
 
 /* =========================================
@@ -742,7 +1092,7 @@ async function renderTask(ctx) {
         setBusy(button, true, "Sending...");
       }
 
-      await supabaseRequest(FN.submitProof, {
+      await callServer(FN.submitProof, {
         taskId: id,
         proofType,
         proofUrl,
@@ -997,7 +1347,7 @@ async function renderPost(ctx) {
     setBusy(button, true, "Posting...");
 
     try {
-      await supabaseRequest(FN.createTask, {
+      await callServer(FN.createTask, {
         ...result.clean,
         platform: platform.key,
         taskType: type ? type[0] : "Custom",
@@ -1092,7 +1442,7 @@ async function renderMyTasks(ctx) {
         setBusy(button, true, "Cancelling...");
 
         try {
-          await supabaseRequest(FN.cancelTask, { taskId: button.dataset.cancel });
+          await callServer(FN.cancelTask, { taskId: button.dataset.cancel });
           showToast("Task cancelled.", "success");
           reload();
         } catch (error) {
@@ -1174,7 +1524,7 @@ async function renderMyTasks(ctx) {
       setBusy(button, true, "Sending...");
 
       try {
-        await supabaseRequest(FN.appeal, { submissionId: button.dataset.appeal, reason });
+        await callServer(FN.appeal, { submissionId: button.dataset.appeal, reason });
         showToast("Appeal sent. An admin will look at it.", "success");
         reload();
       } catch (error) {
@@ -1277,7 +1627,7 @@ async function renderReview(ctx) {
     setBusy(button, true, "Please wait...");
 
     try {
-      await supabaseRequest(FN.reviewSubmission, body);
+      await callServer(FN.reviewSubmission, body);
       showToast(doneMessage, "success");
       renderReview(ctx);
     } catch (error) {
@@ -1339,7 +1689,7 @@ async function renderWallet(ctx) {
   let data;
 
   try {
-    data = await supabaseRequest(FN.getWallet, {});
+    data = await callServer(FN.getWallet, {});
   } catch (error) {
     if (ctx.isCurrent()) app.innerHTML = errorBox(error);
     return;
@@ -1375,6 +1725,11 @@ async function renderWallet(ctx) {
     </div>
 
     <div class="vt-card">
+      <div class="vt-muted">Your user ID (an admin needs it to credit your wallet)</div>
+      <div class="vt-pre" style="margin-top:6px;font-family:monospace;font-size:13px">${escapeHtml(ctx.user.uid)}</div>
+    </div>
+
+    <div class="vt-card">
       <strong>History</strong>
       <div style="margin-top:8px">${history}</div>
     </div>`;
@@ -1399,12 +1754,14 @@ async function renderAdmin(ctx) {
     return;
   }
 
-  const tab = ctx.query.get("tab") === "appeals" ? "appeals" : "tasks";
+  const tabParam = ctx.query.get("tab");
+  const tab = tabParam === "appeals" || tabParam === "credit" ? tabParam : "tasks";
 
   const tabs = `
     <div class="vt-tabs" role="group" aria-label="Admin">
       <a class="vt-chip" href="#/admin" aria-pressed="${tab === "tasks"}" style="display:inline-flex;align-items:center">New tasks</a>
       <a class="vt-chip" href="#/admin?tab=appeals" aria-pressed="${tab === "appeals"}" style="display:inline-flex;align-items:center">Appeals</a>
+      <a class="vt-chip" href="#/admin?tab=credit" aria-pressed="${tab === "credit"}" style="display:inline-flex;align-items:center">Credit wallet</a>
     </div>`;
 
   app.innerHTML = `<h1 class="vt-h1">Admin</h1>${tabs}${spinner()}`;
@@ -1413,13 +1770,55 @@ async function renderAdmin(ctx) {
     setBusy(button, true, "Please wait...");
 
     try {
-      await supabaseRequest(fn, body);
+      await callServer(fn, body);
       showToast(doneMessage, "success");
       renderAdmin(ctx);
     } catch (error) {
       showToast(friendlyError(error), "error");
       setBusy(button, false);
     }
+  }
+
+  /* ---------- credit a wallet (testing) ---------- */
+
+  if (tab === "credit") {
+    app.innerHTML = `
+      <h1 class="vt-h1">Admin</h1>${tabs}
+      <form class="vt-card" id="credit-form" novalidate>
+        <strong>Credit a wallet</strong>
+        <p class="vt-note">For testing. The person finds their user ID on the Wallet page.</p>
+        <label class="vt-label" for="c-uid">User ID</label>
+        <input class="vt-input" id="c-uid" autocomplete="off">
+        <label class="vt-label" for="c-amount">Amount (₦)</label>
+        <input class="vt-input" id="c-amount" type="number" inputmode="numeric" min="1" step="1">
+        <div class="vt-error" id="c-error" role="alert"></div>
+        <button class="vt-btn vt-block" type="submit">Add money</button>
+      </form>`;
+
+    const form = app.querySelector("#credit-form");
+    const button = form.querySelector("button[type=submit]");
+    const error = app.querySelector("#c-error");
+
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      error.textContent = "";
+      setBusy(button, true, "Adding...");
+
+      try {
+        await callServer(FN.adminCredit, {
+          uid: app.querySelector("#c-uid").value,
+          amountNaira: app.querySelector("#c-amount").value,
+        });
+        showToast("Money added.", "success");
+        form.reset();
+      } catch (err) {
+        error.textContent = friendlyError(err);
+      }
+
+      setBusy(button, false);
+    });
+
+    return;
   }
 
   /* ---------- tasks waiting for approval ---------- */
@@ -1640,6 +2039,17 @@ const PAGES = {
   wallet: renderWallet,
   admin: renderAdmin,
 };
+
+// Change this number each time you update the app.
+const APP_VERSION = "0.1.0";
+
+const brand = document.querySelector(".vt-brand");
+if (brand) {
+  const tag = document.createElement("span");
+  tag.className = "vt-ver";
+  tag.textContent = "v" + APP_VERSION;
+  brand.appendChild(tag);
+}
 
 const session = { user: null, admin: false, ready: false };
 
