@@ -14,6 +14,7 @@ import {
   checkProofFile,
   db,
   escapeHtml,
+  formatDateTime,
   formatNaira,
   friendlyError,
   isAdmin,
@@ -142,7 +143,7 @@ function taskCard(task) {
   return `
     <a class="vt-card vt-task" href="#/task/${escapeHtml(task.id)}">
       <div class="vt-row">
-        <span class="vt-cat">${escapeHtml(categoryLabel(task.category))}</span>
+        <span class="vt-cat">${escapeHtml(task.taskType || categoryLabel(task.category))}</span>
         ${taskBadge(task)}
       </div>
       <h3>${escapeHtml(task.title)}</h3>
@@ -338,6 +339,100 @@ async function renderAuth(ctx) {
 }
 
 /* =========================================
+   TASK TYPES, PROOF TYPES AND SMALL EXTRAS
+   Rewards come from your price list. Edit the numbers here.
+   (Snapchat "Story View" had no price, so it is set to 20.)
+========================================= */
+
+const PLATFORMS = [
+  {
+    key: "channels",
+    label: "Channels and groups",
+    category: "social",
+    types: [["Channel Follow", 20], ["Group Join", 20]],
+  },
+  {
+    key: "snapchat",
+    label: "Snapchat",
+    category: "social",
+    types: [["Account Follow", 20], ["Story View", 20]],
+  },
+  {
+    key: "app",
+    label: "App",
+    category: "app",
+    types: [
+      ["App Download", 50],
+      ["App Installation", 50],
+      ["App Sign Up", 100],
+      ["App Login", 30],
+      ["App Testing", 200],
+      ["App Feedback", 150],
+      ["App Review", 100],
+      ["App Referral", 100],
+    ],
+  },
+  {
+    key: "referral",
+    label: "Referral",
+    category: "other",
+    types: [
+      ["Referral", 150],
+      ["Website Referral", 150],
+      ["User Invitation", 100],
+      ["Referral Link Sharing", 50],
+      ["Account Registration Referral", 200],
+      ["Verified New User Referral", 250],
+      ["Business Referral", 500],
+      ["Customer Referral", 300],
+      ["Product Referral", 200],
+      ["Service Referral", 300],
+    ],
+  },
+  { key: "custom", label: "Something else (my own task)", category: "other", types: [] },
+];
+
+const PROOF_TYPES = {
+  screenshot: "Screenshot",
+  link: "Link",
+  text: "Written response",
+};
+
+const EXTRA = {
+  PROOF_TEXT_MIN: 5,
+  PROOF_TEXT_MAX: 500,
+  SUBMIT_MIN: 5,
+  SUBMIT_MAX: 300,
+  MAX_DEADLINE_DAYS: 90,
+};
+
+// Shows a worker's proof, whatever type it is.
+function proofHtml(s) {
+  const type = PROOF_TYPES[s.proofType] ? s.proofType : "screenshot";
+
+  if (type === "text") {
+    return s.proofText
+      ? `<p class="vt-pre" style="margin-top:8px">${escapeHtml(s.proofText)}</p>`
+      : `<p class="vt-note">No answer.</p>`;
+  }
+
+  const url = safeHttpsUrl(s.proofUrl);
+
+  if (!url) return `<p class="vt-note">No proof.</p>`;
+
+  if (type === "link") {
+    return `<p class="vt-note">Link: <a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(url)}</a></p>`;
+  }
+
+  return `<a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer"><img class="vt-proof" src="${escapeHtml(proofThumbUrl(url, 800))}" alt="Proof screenshot" loading="lazy"></a>`;
+}
+
+function toLocalInput(date) {
+  const pad = (n) => String(n).padStart(2, "0");
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
+/* =========================================
    PAGE: tasks
 ========================================= */
 
@@ -456,7 +551,28 @@ async function renderTask(ctx) {
 
   const isPoster = task.posterId === user.uid;
   const link = safeHttpsUrl(task.link);
-  const canSubmit = !isPoster && !mine && task.status === "open" && slotsLeft(task) > 0;
+  const proofType = PROOF_TYPES[task.proofType] ? task.proofType : "screenshot";
+  const left = task.deadline ? timeLeft(task.deadline) : null;
+  const expired = !!(left && left.ended);
+  const canSubmit =
+    !isPoster && !mine && task.status === "open" && slotsLeft(task) > 0 && !expired;
+
+  let proofField = "";
+
+  if (proofType === "screenshot") {
+    proofField = `
+      <label class="vt-label" for="proof-file">Screenshot (JPG, PNG or WEBP, up to 5 MB)</label>
+      <input class="vt-input" id="proof-file" type="file" accept="image/jpeg,image/png,image/webp">
+      <img class="vt-proof" id="proof-preview" alt="Preview of your screenshot" hidden>`;
+  } else if (proofType === "link") {
+    proofField = `
+      <label class="vt-label" for="proof-link">Link to your proof (must start with https://)</label>
+      <input class="vt-input" id="proof-link" type="url" inputmode="url" placeholder="https://">`;
+  } else {
+    proofField = `
+      <label class="vt-label" for="proof-text">Your answer</label>
+      <textarea class="vt-textarea" id="proof-text" maxlength="${EXTRA.PROOF_TEXT_MAX}"></textarea>`;
+  }
 
   let action = "";
 
@@ -477,22 +593,26 @@ async function renderTask(ctx) {
   } else if (canSubmit) {
     action = `
       <form class="vt-card" id="proof-form" novalidate>
-        <strong>Send your proof</strong>
+        <strong>Send your proof (${escapeHtml(PROOF_TYPES[proofType].toLowerCase())})</strong>
 
-        <label class="vt-label" for="proof-file">Screenshot (JPG, PNG or WEBP, up to 5 MB)</label>
-        <input class="vt-input" id="proof-file" type="file" accept="image/jpeg,image/png,image/webp">
-        <img class="vt-proof" id="proof-preview" alt="Preview of your screenshot" hidden>
+        ${proofField}
 
-        <label class="vt-label" for="proof-note">Note (optional)</label>
-        <textarea class="vt-textarea" id="proof-note" maxlength="${RULES.NOTE_MAX}" style="min-height:70px"></textarea>
+        ${
+          proofType === "text"
+            ? ""
+            : `<label class="vt-label" for="proof-note">Note (optional)</label>
+               <textarea class="vt-textarea" id="proof-note" maxlength="${RULES.NOTE_MAX}" style="min-height:70px"></textarea>`
+        }
 
         <progress class="vt-progress" id="proof-bar" max="100" value="0" hidden></progress>
         <div class="vt-error" id="proof-error" role="alert"></div>
 
-        <button class="vt-btn vt-block" type="submit">Submit proof</button>
+        <button class="vt-btn vt-block" type="submit">Submit</button>
       </form>`;
   } else {
-    action = `<div class="vt-card"><p class="vt-muted">This task is not taking submissions right now.</p></div>`;
+    action = `<div class="vt-card"><p class="vt-muted">${
+      expired ? "The deadline for this task has passed." : "This task is not taking submissions right now."
+    }</p></div>`;
   }
 
   app.innerHTML = `
@@ -500,7 +620,7 @@ async function renderTask(ctx) {
 
     <div class="vt-card" style="margin-top:12px">
       <div class="vt-row">
-        <span class="vt-cat">${escapeHtml(categoryLabel(task.category))}</span>
+        <span class="vt-cat">${escapeHtml(task.taskType || categoryLabel(task.category))}</span>
         ${taskBadge(task)}
       </div>
       <h1 class="vt-h1" style="margin-top:8px">${escapeHtml(task.title)}</h1>
@@ -509,8 +629,23 @@ async function renderTask(ctx) {
         <span class="vt-muted">${slotsLeft(task)} of ${Number(task.slots || 0)} left</span>
       </div>
 
-      <label class="vt-label">Instructions</label>
+      <label class="vt-label">What to do</label>
       <p class="vt-pre">${escapeHtml(task.instructions)}</p>
+
+      ${
+        task.submitInstructions
+          ? `<label class="vt-label">How to submit</label><p class="vt-pre">${escapeHtml(task.submitInstructions)}</p>`
+          : ""
+      }
+
+      <label class="vt-label">Proof required</label>
+      <p>${escapeHtml(PROOF_TYPES[proofType])}</p>
+
+      ${
+        task.deadline
+          ? `<label class="vt-label">Deadline</label><p>${escapeHtml(formatDateTime(task.deadline))} <span class="vt-muted">(${expired ? "ended" : escapeHtml(left.text) + " left"})</span></p>`
+          : ""
+      }
 
       ${
         link
@@ -528,6 +663,8 @@ async function renderTask(ctx) {
   const form = app.querySelector("#proof-form");
   const fileInput = app.querySelector("#proof-file");
   const preview = app.querySelector("#proof-preview");
+  const linkInput = app.querySelector("#proof-link");
+  const textBox = app.querySelector("#proof-text");
   const noteBox = app.querySelector("#proof-note");
   const bar = app.querySelector("#proof-bar");
   const error = app.querySelector("#proof-error");
@@ -535,59 +672,86 @@ async function renderTask(ctx) {
   const requestId = newRequestId(); // same id on a retry, so nobody is paid twice
   let previewUrl = "";
 
-  fileInput.addEventListener("change", () => {
-    error.textContent = "";
-    if (previewUrl) URL.revokeObjectURL(previewUrl);
-    previewUrl = "";
+  if (fileInput) {
+    fileInput.addEventListener("change", () => {
+      error.textContent = "";
+      if (previewUrl) URL.revokeObjectURL(previewUrl);
+      previewUrl = "";
 
-    const file = fileInput.files[0];
-    if (!file) {
-      preview.hidden = true;
-      return;
-    }
+      const file = fileInput.files[0];
 
-    const problem = checkProofFile(file);
-    if (problem) {
-      error.textContent = problem;
-      preview.hidden = true;
-      return;
-    }
+      if (!file) {
+        preview.hidden = true;
+        return;
+      }
 
-    previewUrl = URL.createObjectURL(file);
-    preview.src = previewUrl;
-    preview.hidden = false;
-  });
+      const problem = checkProofFile(file);
+
+      if (problem) {
+        error.textContent = problem;
+        preview.hidden = true;
+        return;
+      }
+
+      previewUrl = URL.createObjectURL(file);
+      preview.src = previewUrl;
+      preview.hidden = false;
+    });
+  }
 
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
     error.textContent = "";
 
-    const file = fileInput.files[0];
-    const problem = checkProofFile(file);
+    let proofUrl = "";
+    let proofText = "";
+    let file = null;
 
-    if (problem) {
-      error.textContent = problem;
-      return;
+    if (proofType === "screenshot") {
+      file = fileInput.files[0];
+      const problem = checkProofFile(file);
+
+      if (problem) {
+        error.textContent = problem;
+        return;
+      }
+    } else if (proofType === "link") {
+      proofUrl = safeHttpsUrl(linkInput.value);
+
+      if (!proofUrl) {
+        error.textContent = "Please paste a link that starts with https://";
+        return;
+      }
+    } else {
+      proofText = textBox.value.trim();
+
+      if (proofText.length < EXTRA.PROOF_TEXT_MIN || proofText.length > EXTRA.PROOF_TEXT_MAX) {
+        error.textContent = `Your answer must be ${EXTRA.PROOF_TEXT_MIN} to ${EXTRA.PROOF_TEXT_MAX} characters.`;
+        return;
+      }
     }
 
-    setBusy(button, true, "Uploading...");
+    setBusy(button, true, file ? "Uploading..." : "Sending...");
 
     try {
-      const proofUrl = await uploadProof(file, (percent) => {
-        bar.hidden = false;
-        bar.value = percent;
-      });
-
-      setBusy(button, true, "Sending...");
+      if (file) {
+        proofUrl = await uploadProof(file, (percent) => {
+          bar.hidden = false;
+          bar.value = percent;
+        });
+        setBusy(button, true, "Sending...");
+      }
 
       await supabaseRequest(FN.submitProof, {
         taskId: id,
+        proofType,
         proofUrl,
-        note: noteBox.value.trim().slice(0, RULES.NOTE_MAX),
+        proofText,
+        note: noteBox ? noteBox.value.trim().slice(0, RULES.NOTE_MAX) : "",
         requestId,
       });
 
-      showToast("Proof sent. The poster will review it.", "success");
+      showToast("Sent. The poster will review it.", "success");
       ctx.go("/my-tasks?tab=submitted");
     } catch (err) {
       error.textContent = friendlyError(err);
@@ -615,37 +779,73 @@ async function renderTask(ctx) {
 async function renderPost(ctx) {
   const { app } = ctx;
 
-  const options = Object.entries(CATEGORIES)
+  const platformOptions = PLATFORMS.map(
+    (p) => `<option value="${escapeHtml(p.key)}">${escapeHtml(p.label)}</option>`
+  ).join("");
+
+  const categoryOptions = Object.entries(CATEGORIES)
     .map(([key, label]) => `<option value="${escapeHtml(key)}">${escapeHtml(label)}</option>`)
     .join("");
+
+  const proofOptions = Object.entries(PROOF_TYPES)
+    .map(([key, label]) => `<option value="${escapeHtml(key)}">${escapeHtml(label)}</option>`)
+    .join("");
+
+  const soonest = new Date(Date.now() + 60 * 60 * 1000);
+  const latest = new Date(Date.now() + EXTRA.MAX_DEADLINE_DAYS * 86400000);
 
   app.innerHTML = `
     <h1 class="vt-h1">Post a task</h1>
 
     <form class="vt-card" id="post-form" novalidate>
-      <label class="vt-label" for="f-title">Title</label>
-      <input class="vt-input" id="f-title" name="title" maxlength="${RULES.TITLE_MAX}" placeholder="e.g. Follow our page and send a screenshot">
-
-      <label class="vt-label" for="f-category">Category</label>
-      <select class="vt-select" id="f-category" name="category">
+      <label class="vt-label" for="f-platform">Platform</label>
+      <select class="vt-select" id="f-platform" name="platform">
         <option value="">Choose one...</option>
-        ${options}
+        ${platformOptions}
       </select>
 
-      <label class="vt-label" for="f-instructions">Instructions</label>
-      <textarea class="vt-textarea" id="f-instructions" name="instructions" maxlength="${RULES.INSTRUCTIONS_MAX}"
-        placeholder="Tell people exactly what to do and what proof to send."></textarea>
+      <div id="type-wrap" hidden>
+        <label class="vt-label" for="f-type">Task type</label>
+        <select class="vt-select" id="f-type" name="type"></select>
+      </div>
 
-      <label class="vt-label" for="f-link">Link (optional, must start with https://)</label>
+      <div id="cat-wrap" hidden>
+        <label class="vt-label" for="f-category">Category</label>
+        <select class="vt-select" id="f-category" name="category">
+          <option value="">Choose one...</option>
+          ${categoryOptions}
+        </select>
+      </div>
+
+      <label class="vt-label" for="f-title">Task title</label>
+      <input class="vt-input" id="f-title" name="title" maxlength="${RULES.TITLE_MAX}" placeholder="Name of the task">
+
+      <label class="vt-label" for="f-instructions">Task description</label>
+      <textarea class="vt-textarea" id="f-instructions" name="instructions" maxlength="${RULES.INSTRUCTIONS_MAX}"
+        placeholder="Write exactly what workers must do."></textarea>
+
+      <label class="vt-label" for="f-link">Task link (optional, must start with https://)</label>
       <input class="vt-input" id="f-link" name="link" type="url" inputmode="url" placeholder="https://">
 
-      <label class="vt-label" for="f-reward">Reward per person (₦, whole number)</label>
+      <label class="vt-label" for="f-reward">Reward per worker (₦)</label>
       <input class="vt-input" id="f-reward" name="rewardNaira" type="number" inputmode="numeric"
              min="${RULES.MIN_REWARD_NAIRA}" max="${RULES.MAX_REWARD_NAIRA}" step="1">
+      <p class="vt-note" id="reward-note" hidden>Set by the price list for this task type.</p>
 
-      <label class="vt-label" for="f-slots">Number of people</label>
+      <label class="vt-label" for="f-slots">Available slots (workers needed)</label>
       <input class="vt-input" id="f-slots" name="slots" type="number" inputmode="numeric"
              min="${RULES.MIN_SLOTS}" max="${RULES.MAX_SLOTS}" step="1">
+
+      <label class="vt-label" for="f-deadline">Deadline</label>
+      <input class="vt-input" id="f-deadline" name="deadline" type="datetime-local"
+             min="${toLocalInput(soonest)}" max="${toLocalInput(latest)}">
+
+      <label class="vt-label" for="f-proof">Proof required</label>
+      <select class="vt-select" id="f-proof" name="proofType">${proofOptions}</select>
+
+      <label class="vt-label" for="f-submit">Submission instructions</label>
+      <textarea class="vt-textarea" id="f-submit" name="submitInstructions" maxlength="${EXTRA.SUBMIT_MAX}"
+        style="min-height:80px" placeholder="How should workers send their proof?"></textarea>
 
       <div class="vt-cost" id="cost-box" aria-live="polite"></div>
       <p class="vt-note">Every new task is checked by an admin before it goes live.</p>
@@ -658,8 +858,21 @@ async function renderPost(ctx) {
   const costBox = app.querySelector("#cost-box");
   const error = app.querySelector("#post-error");
   const button = form.querySelector("button[type=submit]");
+  const typeWrap = app.querySelector("#type-wrap");
+  const catWrap = app.querySelector("#cat-wrap");
+  const rewardNote = app.querySelector("#reward-note");
   const requestId = newRequestId(); // one per form, so a double tap cannot charge twice
   const field = (name) => form.elements[name];
+
+  let titleEdited = false;
+
+  const currentPlatform = () => PLATFORMS.find((p) => p.key === field("platform").value) || null;
+
+  function currentType() {
+    const p = currentPlatform();
+    if (!p || !p.types.length) return null;
+    return p.types[Number(field("type").value)] || null;
+  }
 
   function updateCost() {
     const cost = calcCost(field("rewardNaira").value, field("slots").value);
@@ -668,7 +881,7 @@ async function renderPost(ctx) {
       costBox.innerHTML = `<span class="vt-muted">${escapeHtml(
         field("rewardNaira").value || field("slots").value
           ? cost.error
-          : "Enter a reward and number of people to see the cost."
+          : "Enter a reward and number of workers to see the cost."
       )}</span>`;
       return;
     }
@@ -679,6 +892,42 @@ async function renderPost(ctx) {
       <div class="vt-row"><strong>You pay</strong><strong>${escapeHtml(formatNaira(cost.totalKobo))}</strong></div>`;
   }
 
+  field("platform").addEventListener("change", () => {
+    const p = currentPlatform();
+    const hasTypes = !!(p && p.types.length);
+
+    typeWrap.hidden = !hasTypes;
+    catWrap.hidden = !(p && p.key === "custom");
+    field("rewardNaira").readOnly = hasTypes;
+    rewardNote.hidden = !hasTypes;
+
+    field("type").innerHTML = hasTypes
+      ? `<option value="">Choose one...</option>` +
+        p.types
+          .map((t, i) => `<option value="${i}">${escapeHtml(t[0])} (${escapeHtml(formatNaira(t[1] * 100))})</option>`)
+          .join("")
+      : "";
+
+    if (hasTypes) field("rewardNaira").value = "";
+    updateCost();
+  });
+
+  field("type").addEventListener("change", () => {
+    const t = currentType();
+    const p = currentPlatform();
+
+    if (t) {
+      field("rewardNaira").value = t[1];
+      if (!titleEdited) field("title").value = `${p.label}: ${t[0]}`.slice(0, RULES.TITLE_MAX);
+    }
+
+    updateCost();
+  });
+
+  field("title").addEventListener("input", () => {
+    titleEdited = field("title").value.trim() !== "";
+  });
+
   form.addEventListener("input", updateCost);
   updateCost();
 
@@ -686,11 +935,25 @@ async function renderPost(ctx) {
     event.preventDefault();
     error.textContent = "";
 
+    const platform = currentPlatform();
+
+    if (!platform) {
+      error.textContent = "Please choose a platform.";
+      return;
+    }
+
+    const type = currentType();
+
+    if (platform.types.length && !type) {
+      error.textContent = "Please choose a task type.";
+      return;
+    }
+
     const result = validateTaskForm({
       title: field("title").value,
       instructions: field("instructions").value,
       link: field("link").value,
-      category: field("category").value,
+      category: platform.key === "custom" ? field("category").value : platform.category,
       rewardNaira: field("rewardNaira").value,
       slots: field("slots").value,
     });
@@ -700,10 +963,50 @@ async function renderPost(ctx) {
       return;
     }
 
+    const deadline = new Date(field("deadline").value);
+
+    if (!field("deadline").value || Number.isNaN(deadline.getTime())) {
+      error.textContent = "Please choose a deadline.";
+      return;
+    }
+
+    if (deadline.getTime() < Date.now() + 30 * 60 * 1000) {
+      error.textContent = "The deadline must be at least 30 minutes from now.";
+      return;
+    }
+
+    if (deadline.getTime() > Date.now() + EXTRA.MAX_DEADLINE_DAYS * 86400000) {
+      error.textContent = `The deadline cannot be more than ${EXTRA.MAX_DEADLINE_DAYS} days away.`;
+      return;
+    }
+
+    const proofType = field("proofType").value;
+
+    if (!PROOF_TYPES[proofType]) {
+      error.textContent = "Please choose the proof required.";
+      return;
+    }
+
+    const submitInstructions = field("submitInstructions").value.trim();
+
+    if (submitInstructions.length < EXTRA.SUBMIT_MIN || submitInstructions.length > EXTRA.SUBMIT_MAX) {
+      error.textContent = `Submission instructions must be ${EXTRA.SUBMIT_MIN} to ${EXTRA.SUBMIT_MAX} characters.`;
+      return;
+    }
+
     setBusy(button, true, "Posting...");
 
     try {
-      await supabaseRequest(FN.createTask, { ...result.clean, requestId });
+      await supabaseRequest(FN.createTask, {
+        ...result.clean,
+        platform: platform.key,
+        taskType: type ? type[0] : "Custom",
+        deadline: deadline.toISOString(),
+        proofType,
+        submitInstructions,
+        requestId,
+      });
+
       showToast("Task sent for review.", "success");
       ctx.go("/my-tasks");
     } catch (err) {
@@ -826,8 +1129,7 @@ async function renderMyTasks(ctx) {
   const cards = subs.length
     ? subs
         .map((s) => {
-          const proof = safeHttpsUrl(s.proofUrl);
-          const left = s.status === "pending" && s.autoApproveAt ? timeLeft(s.autoApproveAt) : null;
+                    const left = s.status === "pending" && s.autoApproveAt ? timeLeft(s.autoApproveAt) : null;
 
           return `
             <div class="vt-card">
@@ -841,11 +1143,7 @@ async function renderMyTasks(ctx) {
               </div>
               ${left && !left.ended ? `<p class="vt-note">Auto-approves in ${escapeHtml(left.text)} if the poster does nothing.</p>` : ""}
               ${s.rejectReason ? `<p class="vt-note">Reason: ${escapeHtml(s.rejectReason)}</p>` : ""}
-              ${
-                proof
-                  ? `<a href="${escapeHtml(proof)}" target="_blank" rel="noopener noreferrer"><img class="vt-proof" src="${escapeHtml(proofThumbUrl(proof))}" alt="Your proof" loading="lazy"></a>`
-                  : ""
-              }
+              ${proofHtml(s)}
               <div class="vt-actions">
                 <a class="vt-btn vt-ghost vt-sm" href="#/task/${escapeHtml(s.taskId)}">View task</a>
                 ${
@@ -943,8 +1241,7 @@ async function renderReview(ctx) {
   const cards = subs.length
     ? subs
         .map((s) => {
-          const proof = safeHttpsUrl(s.proofUrl);
-          const waiting = s.status === "pending";
+                    const waiting = s.status === "pending";
           const left = waiting && s.autoApproveAt ? timeLeft(s.autoApproveAt) : null;
 
           return `
@@ -954,11 +1251,7 @@ async function renderReview(ctx) {
                 ${submissionBadge(s.status)}
               </div>
               ${s.note ? `<p class="vt-pre" style="margin-top:8px">${escapeHtml(s.note)}</p>` : ""}
-              ${
-                proof
-                  ? `<a href="${escapeHtml(proof)}" target="_blank" rel="noopener noreferrer"><img class="vt-proof" src="${escapeHtml(proofThumbUrl(proof, 800))}" alt="Proof screenshot" loading="lazy"></a>`
-                  : `<p class="vt-note">No picture.</p>`
-              }
+              ${proofHtml(s)}
               ${left && !left.ended ? `<p class="vt-note">Auto-approves in ${escapeHtml(left.text)}.</p>` : ""}
               ${s.rejectReason ? `<p class="vt-note">Your reason: ${escapeHtml(s.rejectReason)}</p>` : ""}
               ${
@@ -1252,8 +1545,7 @@ async function renderAdmin(ctx) {
     ? appeals
         .map((a) => {
           const s = a.submission || {};
-          const proof = safeHttpsUrl(s.proofUrl);
-
+          
           return `
             <div class="vt-card">
               <div class="vt-row">
@@ -1262,11 +1554,7 @@ async function renderAdmin(ctx) {
               </div>
               ${s.rejectReason ? `<p class="vt-note">Poster said: ${escapeHtml(s.rejectReason)}</p>` : ""}
               <p class="vt-pre" style="margin-top:8px"><strong>Worker says:</strong> ${escapeHtml(a.reason)}</p>
-              ${
-                proof
-                  ? `<a href="${escapeHtml(proof)}" target="_blank" rel="noopener noreferrer"><img class="vt-proof" src="${escapeHtml(proofThumbUrl(proof, 800))}" alt="Proof screenshot" loading="lazy"></a>`
-                  : ""
-              }
+              ${proofHtml(s)}
               <div class="vt-actions">
                 <button type="button" class="vt-btn vt-sm" data-uphold="${escapeHtml(a.id)}">Uphold (pay worker)</button>
                 <button type="button" class="vt-btn vt-danger vt-sm" data-deny="${escapeHtml(a.id)}">Deny</button>
