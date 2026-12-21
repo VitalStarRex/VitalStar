@@ -76,8 +76,15 @@ const FN = {
 };
 
 // Turns a Firestore result into a plain list: [{ id, ...fields }]
-function docsToList(snapshot) {
-  return snapshot.docs.map((d) => ({ id: d.id, ...d.data() }));
+function docsToList(snapshot, direction = "desc") {
+  const time = (item) => {
+    const t = item.createdAt;
+    return t && typeof t.toMillis === "function" ? t.toMillis() : Infinity; // not saved yet = newest
+  };
+
+  const list = snapshot.docs.map((d) => ({ id: d.id, ...d.data() }));
+  list.sort((a, b) => (direction === "asc" ? time(a) - time(b) : time(b) - time(a)));
+  return list;
 }
 
 /* =========================================
@@ -804,8 +811,7 @@ async function renderTasks(ctx) {
       query(
         collection(db, COL.tasks),
         where("status", "==", "open"),
-        orderBy("createdAt", "desc"),
-        limit(60)
+          limit(300)
       )
     );
     tasks = docsToList(snap);
@@ -1400,8 +1406,7 @@ async function renderMyTasks(ctx) {
         query(
           collection(db, COL.tasks),
           where("posterId", "==", user.uid),
-          orderBy("createdAt", "desc"),
-          limit(50)
+          limit(300)
         )
       );
       tasks = docsToList(snap);
@@ -1464,8 +1469,7 @@ async function renderMyTasks(ctx) {
       query(
         collection(db, COL.submissions),
         where("workerId", "==", user.uid),
-        orderBy("createdAt", "desc"),
-        limit(50)
+          limit(300)
       )
     );
     subs = docsToList(snap);
@@ -1576,8 +1580,7 @@ async function renderReview(ctx) {
       query(
         collection(db, COL.submissions),
         where("taskId", "==", id),
-        orderBy("createdAt", "desc"),
-        limit(100)
+          limit(300)
       )
     );
     subs = docsToList(found);
@@ -1831,11 +1834,10 @@ async function renderAdmin(ctx) {
         query(
           collection(db, COL.tasks),
           where("status", "==", "pending_review"),
-          orderBy("createdAt", "asc"),
-          limit(50)
+          limit(300)
         )
       );
-      tasks = docsToList(snap);
+      tasks = docsToList(snap, "asc");
     } catch (error) {
       if (ctx.isCurrent()) app.innerHTML = `<h1 class="vt-h1">Admin</h1>${tabs}${errorBox(error)}`;
       return;
@@ -1917,11 +1919,10 @@ async function renderAdmin(ctx) {
       query(
         collection(db, COL.appeals),
         where("status", "==", "open"),
-        orderBy("createdAt", "asc"),
-        limit(50)
+          limit(300)
       )
     );
-    appeals = docsToList(snap);
+    appeals = docsToList(snap, "asc");
 
     // Load the submission behind each appeal (proof picture, reject reason).
     const subs = await Promise.all(
@@ -2041,7 +2042,7 @@ const PAGES = {
 };
 
 // Change this number each time you update the app.
-const APP_VERSION = "0.1.0";
+const APP_VERSION = "0.1.1";
 
 const brand = document.querySelector(".vt-brand");
 if (brand) {
