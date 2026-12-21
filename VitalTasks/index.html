@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#050d1f">
+  <meta name="description" content="VitalTasks: post small tasks, complete them, get paid.">
+  <title>VitalTasks</title>
+
+  <style>
+    :root {
+      --bg: #050d1f;
+      --bg-2: #0a1630;
+      --card: #0e1d3d;
+      --line: rgba(72, 173, 255, .18);
+      --text: #eaf2ff;
+      --muted: #a0aec8;
+      --blue: #48adff;
+      --cyan: #53e4ef;
+      --purple: #a078ff;
+      --green: #45d6a0;
+      --red: #ff7188;
+      --radius: 16px;
+      --nav-h: 78px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html { -webkit-text-size-adjust: 100%; }
+
+    body {
+      min-height: 100vh;
+      background: radial-gradient(1200px 600px at 50% -10%, #0d2250 0%, var(--bg) 60%);
+      color: var(--text);
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      line-height: 1.5;
+      padding-bottom: calc(var(--nav-h) + env(safe-area-inset-bottom, 0px));
+    }
+
+    a { color: var(--blue); text-decoration: none; }
+
+    /* ---------- top bar ---------- */
+    .vt-top {
+      position: sticky; top: 0; z-index: 50;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 14px 16px;
+      background: rgba(5, 13, 31, .88);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--line);
+    }
+    .vt-brand { font-weight: 800; font-size: 18px; letter-spacing: .3px; }
+    .vt-brand span { color: var(--cyan); }
+    .vt-user { font-size: 13px; color: var(--muted); }
+
+    /* ---------- page area ---------- */
+    #app {
+      max-width: 720px;
+      margin: 0 auto;
+      padding: 18px 16px 24px;
+      outline: none;
+    }
+
+    .vt-loading {
+      display: grid; place-items: center;
+      min-height: 50vh; gap: 14px; color: var(--muted);
+    }
+    .vt-spinner {
+      width: 34px; height: 34px; border-radius: 50%;
+      border: 3px solid rgba(72, 173, 255, .2);
+      border-top-color: var(--blue);
+      animation: vt-spin .8s linear infinite;
+    }
+    @keyframes vt-spin { to { transform: rotate(360deg); } }
+    @media (prefers-reduced-motion: reduce) { .vt-spinner { animation-duration: 2s; } }
+
+    /* ---------- shared building blocks pages can use ---------- */
+    .vt-card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-bottom: 12px;
+    }
+    .vt-h1 { font-size: 22px; font-weight: 800; margin-bottom: 12px; }
+    .vt-muted { color: var(--muted); font-size: 14px; }
+
+    .vt-btn {
+      display: inline-flex; align-items: center; justify-content: center;
+      min-height: 44px; padding: 0 18px;
+      border: 0; border-radius: 12px; cursor: pointer;
+      background: linear-gradient(135deg, var(--blue), var(--purple));
+      color: #fff; font: inherit; font-weight: 700;
+    }
+    .vt-btn:disabled { opacity: .6; cursor: not-allowed; }
+    .vt-btn.vt-ghost { background: transparent; border: 1px solid var(--line); color: var(--text); }
+
+    .vt-input, .vt-textarea, .vt-select {
+      width: 100%; min-height: 44px; padding: 10px 12px;
+      border-radius: 12px; border: 1px solid var(--line);
+      background: var(--bg-2); color: var(--text); font: inherit;
+    }
+    .vt-textarea { min-height: 110px; resize: vertical; }
+    .vt-label { display: block; font-size: 13px; font-weight: 700; margin: 12px 0 6px; }
+
+    .vt-error { color: var(--red); font-size: 14px; margin-top: 8px; }
+
+    /* ---------- bottom nav ---------- */
+    .vt-nav {
+      position: fixed; left: 0; right: 0; bottom: 0; z-index: 60;
+      display: flex; justify-content: space-around; align-items: stretch;
+      height: calc(var(--nav-h) + env(safe-area-inset-bottom, 0px));
+      padding: 8px 8px env(safe-area-inset-bottom, 0px);
+      background: linear-gradient(180deg, rgba(14, 29, 61, .94), rgba(5, 13, 31, .98));
+      backdrop-filter: blur(14px);
+      border-top: 1px solid var(--line);
+      border-radius: 24px 24px 0 0;
+      box-shadow: 0 -10px 32px rgba(0, 0, 0, .45), 0 -1px 0 rgba(83, 228, 239, .12) inset;
+    }
+    .vt-nav a {
+      position: relative; flex: 1; max-width: 110px;
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center; gap: 4px;
+      border-radius: 18px;
+      color: var(--muted); font-size: 12px; font-weight: 700; letter-spacing: .2px;
+      transition: color .2s ease, background .2s ease, transform .15s ease;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .vt-nav a:active { transform: scale(.94); }
+    .vt-nav a .ico {
+      width: 28px; height: 28px; fill: none; stroke: currentColor;
+      stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round;
+      transition: transform .2s ease, filter .2s ease;
+    }
+    .vt-nav a[aria-current="page"] {
+      color: var(--cyan);
+      background: linear-gradient(180deg, rgba(72, 173, 255, .16), rgba(160, 120, 255, .08));
+    }
+    .vt-nav a[aria-current="page"] .ico {
+      transform: translateY(-2px);
+      filter: drop-shadow(0 0 8px rgba(83, 228, 239, .55));
+    }
+    .vt-nav a[aria-current="page"]::after {
+      content: ""; position: absolute; top: -9px; left: 50%;
+      width: 26px; height: 4px; margin-left: -13px; border-radius: 0 0 6px 6px;
+      background: linear-gradient(90deg, var(--blue), var(--cyan));
+      box-shadow: 0 2px 12px rgba(83, 228, 239, .7);
+    }
+    .vt-nav a[hidden] { display: none; }
+    @media (prefers-reduced-motion: reduce) {
+      .vt-nav a, .vt-nav a .ico { transition: none; }
+    }
+
+    noscript p { padding: 24px; text-align: center; }
+  </style>
+</head>
+
+<body>
+  <header class="vt-top">
+    <a class="vt-brand" href="#/">Vital<span>Tasks</span></a>
+    <span class="vt-user" id="vt-user" aria-live="polite"></span>
+  </header>
+
+  <!-- Every page is drawn into this one element by JavaScript. -->
+  <main id="app" tabindex="-1">
+    <div class="vt-loading" role="status">
+      <div class="vt-spinner"></div>
+      <div>Loading VitalTasks...</div>
+    </div>
+  </main>
+
+  <footer>
+    <nav class="vt-nav" aria-label="Main">
+      <a href="#/" data-route="/">
+        <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v10h13V10"/></svg>
+        <span>Tasks</span>
+      </a>
+      <a href="#/post" data-route="/post">
+        <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>
+        <span>Post</span>
+      </a>
+      <a href="#/my-tasks" data-route="/my-tasks">
+        <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4h6v3H9zM9 12h6M9 16h4"/></svg>
+        <span>Mine</span>
+      </a>
+      <a href="#/wallet" data-route="/wallet">
+        <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="14" rx="3"/><path d="M3 10h18M16 15h2"/></svg>
+        <span>Wallet</span>
+      </a>
+      <a href="#/admin" data-route="/admin" id="nav-admin" hidden>
+        <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 5 6v6c0 4.5 3 7.5 7 9 4-1.5 7-4.5 7-9V6z"/><path d="m9 12 2 2 4-4"/></svg>
+        <span>Admin</span>
+      </a>
+    </nav>
+  </footer>
+
+  <noscript>
+    <p>VitalTasks needs JavaScript turned on to work.</p>
+  </noscript>
+
+  <!-- The only script on the page. app.js is the router and loads
+       each page from the VitalTasks/ folder on demand. -->
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
