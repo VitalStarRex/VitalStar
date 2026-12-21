@@ -31,7 +31,7 @@ import {
   timeLeft,
   uploadProof,
   validateTaskForm,
-} from "./VitalTasks/helpers.js";
+} from "./helpers.js";
 import {
   collection, doc, getDoc, getDocs, query, where, orderBy, limit,
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
