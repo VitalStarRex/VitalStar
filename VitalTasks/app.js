@@ -2217,7 +2217,7 @@ const PAGES = {
 };
 
 // Change this number each time you update the app.
-const APP_VERSION = "5";
+const APP_VERSION = "6";
 
 const brand = document.querySelector(".vt-brand");
 if (brand) {
