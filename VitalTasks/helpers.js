@@ -21,11 +21,11 @@ export const CONFIG = {
   SUPABASE_FUNCTIONS_URL: "https://dianyuelopltzxpqhofb.supabase.co/functions/v1",
 
   // Copy this from wallet.js (the line that starts with sb_publishable_)
-  SUPABASE_ANON_KEY: "PASTE_SUPABASE_ANON_KEY_HERE",
+  SUPABASE_ANON_KEY: "sb_publishable_zhN5XgU9fBK13yIsoEOXhQ_pPTHWyyl",
 
-  // From the VitalTasks Cloudinary account (NOT the m0scmqqv one)
-  CLOUDINARY_CLOUD_NAME: "PASTE_VITALTASKS_CLOUD_NAME_HERE",
-  CLOUDINARY_UPLOAD_PRESET: "PASTE_UNSIGNED_UPLOAD_PRESET_HERE",
+  // From the VitalTasks Cloudinary account. The preset must be "Unsigned".
+  CLOUDINARY_CLOUD_NAME: "s4fodv6f",
+  CLOUDINARY_UPLOAD_PRESET: "vitaltasks_proof",
 
   REQUEST_TIMEOUT_MS: 20000,
   UPLOAD_TIMEOUT_MS: 60000,
@@ -34,7 +34,7 @@ export const CONFIG = {
 // These match the rules inside the Supabase functions.
 // The server always has the final say.
 export const RULES = {
-  MIN_REWARD_NAIRA: 20,
+  MIN_REWARD_NAIRA: 10,
   MAX_REWARD_NAIRA: 5000,
   MIN_SLOTS: 1,
   MAX_SLOTS: 1000,
