@@ -140,6 +140,22 @@ progress.vt-progress{width:100%;height:8px;margin-top:10px;accent-color:var(--cy
 .vt-pick summary::after{content:"▾";color:var(--muted)}
 .vt-pick[open] summary::after{content:"▴"}
 .vt-pick .vt-chips{margin-top:8px}
+/* Post page look, from the create-task design */
+#post-form,#post-preview .vt-card{border-radius:20px;background:linear-gradient(160deg,#ffffff12,#ffffff05);border-color:#ffffff1c;box-shadow:0 20px 50px #00000055,inset 0 1px 0 #ffffff18}
+#post-heading{letter-spacing:-.4px;background:linear-gradient(100deg,#fff 30%,#a9c8ff 70%,#d6b8ff);-webkit-background-clip:text;background-clip:text;color:transparent}
+#post-form .vt-label{font-size:11px;text-transform:uppercase;letter-spacing:.7px;color:#9db6d6}
+#post-form .vt-input{background:#020306;border-color:#ffffff1f}
+#post-form .vt-input:focus,.vt-pick[open] summary{border-color:#35d0ff;box-shadow:0 0 0 3px #35d0ff26}
+#post-form .vt-chip{background:#ffffff0c;border-color:#ffffff1c;color:#c3d4ea}
+#post-form .vt-chip[aria-pressed="true"]{color:#fff;border-color:transparent;background:linear-gradient(120deg,#35d0ff,#7c5cff);box-shadow:0 6px 18px #5a7cff55}
+#post-form .vt-btn:not(.vt-ghost),#publish-task{border-radius:14px;background:linear-gradient(120deg,#35d0ff,#7c5cff);box-shadow:0 10px 28px #6a5cff55}
+#reward-box{background:linear-gradient(120deg,#ffcf5a1f,#ff9a5a12);border:1px solid #ffcf5a40}
+#reward-box .vt-reward{color:#ffc965;font-size:22px}
+#slots-total{color:#ffc965;font-weight:700}
+.vt-steps{list-style:none;padding:0;counter-reset:s}
+.vt-steps li{counter-increment:s;display:flex;gap:10px;align-items:flex-start;padding:8px 12px;border-radius:13px;background:#ffffff0a;border:1px solid #ffffff18}
+.vt-steps li::before{content:counter(s);flex:none;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:700;background:linear-gradient(135deg,#35d0ff,#7c5cff)}
+.vt-steps li span{flex:1;min-width:0}
 `;
 
 if (typeof document !== "undefined" && !document.getElementById("vt-ui-styles")) {
@@ -2201,7 +2217,7 @@ const PAGES = {
 };
 
 // Change this number each time you update the app.
-const APP_VERSION = "4";
+const APP_VERSION = "5";
 
 const brand = document.querySelector(".vt-brand");
 if (brand) {
