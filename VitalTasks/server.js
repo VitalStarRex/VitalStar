@@ -1,0 +1,385 @@
+import { RULES, auth, calcCost, db, formatNaira, isAdmin, isValidTaskId, safeHttpsUrl, supabaseRequest, validateTaskForm } from "./helpers.js";
+import { collection, doc, getDoc, getDocs, query, orderBy, limit, runTransaction, serverTimestamp, increment } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { COL, FN, docsToList, CUSTOM_MIN_REWARD, MIN_WORKERS, MAX_SHOTS, PROOF_TYPES, EXTRA, costPerSlot } from "./core.js";
+
+export const USE_EDGE_FUNCTIONS = false;
+
+export const fail = (message) => {
+  throw new Error(message);
+};
+
+export function me() {
+  const user = auth.currentUser;
+  if (!user) fail("Please sign in first.");
+  return user;
+}
+
+export async function mustBeAdmin() {
+  const user = me();
+  if (!(await isAdmin(user.uid))) fail("Admins only.");
+  return user;
+}
+
+// The main Vitalstar wallet: users/{userId}
+export const walletRef = (uid) => doc(db, "users", uid);
+
+// Reads a money field as kobo: nameKobo first, then the naira field.
+export const fieldKobo = (data, name) =>
+  Number(data[`${name}Kobo`] ?? Math.round(Number(data[name] || 0) * 100));
+
+export const walletBalance = (snap) => (snap.exists() ? fieldKobo(snap.data(), "walletBalance") : 0);
+
+// Writes only the field(s) the profile already uses, so both apps agree.
+export function moneyFields(data, name, kobo) {
+  const out = {};
+  if (data[`${name}Kobo`] !== undefined || data[name] === undefined) out[`${name}Kobo`] = kobo;
+  if (data[name] !== undefined) out[name] = kobo / 100;
+  return out;
+}
+
+// Call inside a transaction, after tx.get(walletRef(uid)).
+export function moveMoney(tx, uid, snap, deltaKobo, description, ref = "") {
+  if (!snap.exists()) fail("Wallet profile not found.");
+  const data = snap.data();
+  const earning = description.startsWith("Paid");
+  const changes = moneyFields(data, "walletBalance", walletBalance(snap) + deltaKobo);
+  if (earning) Object.assign(changes, moneyFields(data, "totalEarned", fieldKobo(data, "totalEarned") + deltaKobo));
+  tx.update(walletRef(uid), changes);
+  tx.set(doc(collection(db, "users", uid, "transactions")), {
+    amountKobo: Math.abs(deltaKobo),
+    direction: deltaKobo < 0 ? "debit" : "credit",
+    type: earning ? "task_earning" : deltaKobo < 0 ? "task_payment" : "credit",
+    status: "completed",
+    description,
+    ref,
+    createdAt: serverTimestamp(),
+  });
+}
+
+// The fee comes OUT of the task price, so the worker gets the price minus the fee.
+export const workerKobo = (price) => Math.floor(Number(price) * (100 - RULES.FEE_PERCENT));
+
+// New tasks store costPerSlotKobo. Older tasks paid the fee on top.
+
+export function postCost(price, slots) {
+  const check = calcCost(price, slots);
+  if (!check.valid) return check;
+  const totalKobo = Number(price) * 100 * Number(slots);
+  const totalRewardKobo = workerKobo(price) * Number(slots);
+  return { valid: true, totalKobo, totalRewardKobo, totalFeeKobo: totalKobo - totalRewardKobo };
+}
+
+export const LOCAL = {
+  /* ----- poster pays and posts ----- */
+  async [FN.createTask](body) {
+    const user = me();
+    const cost = postCost(body.rewardNaira, body.slots);
+    if (!cost.valid) fail(cost.error);
+
+    if (!/^[a-f0-9]{32}$/i.test(String(body.requestId || ""))) fail("Please reload the page and try again.");
+
+    if (Number(body.slots) < MIN_WORKERS) fail(`You need at least ${MIN_WORKERS} workers.`);
+    if (body.taskType === "Custom" && Number(body.rewardNaira) < CUSTOM_MIN_REWARD) fail(`Reward must be at least ₦${CUSTOM_MIN_REWARD}.`);
+
+    const check = validateTaskForm({ ...body, category: body.category });
+    if (check.error) fail(check.error);
+
+    if (!PROOF_TYPES[body.proofType]) fail("Please choose the proof required.");
+
+    const taskId = "T-" + String(body.requestId).toLowerCase();
+    const taskRef = doc(db, COL.tasks, taskId);
+    const wallet = walletRef(user.uid);
+
+    await runTransaction(db, async (tx) => {
+      const taskSnap = await tx.get(taskRef);
+      const walletSnap = await tx.get(wallet);
+
+      if (taskSnap.exists()) return; // a double tap: already posted
+
+      const balance = walletBalance(walletSnap);
+
+      if (balance < cost.totalKobo) {
+        fail(`Not enough money. You need ${formatNaira(cost.totalKobo)} but your wallet has ${formatNaira(balance)}.`);
+      }
+
+      moveMoney(tx, user.uid, walletSnap, -cost.totalKobo, `Posted task: ${check.clean.title}`, taskId);
+
+      tx.set(taskRef, {
+        ...check.clean,
+        rewardNaira: workerKobo(body.rewardNaira) / 100, // what each worker gets
+        costPerSlotKobo: Number(body.rewardNaira) * 100, // what the poster paid per worker
+        platform: String(body.platform || ""),
+        taskType: String(body.taskType || ""),
+        proofType: body.proofType,
+        screenshotCount: Math.min(MAX_SHOTS, Math.max(1, Number(body.screenshotCount) || 1)),
+        submitInstructions: String(body.submitInstructions || "").slice(0, EXTRA.SUBMIT_MAX),
+        slotsTaken: 0,
+        status: "pending_review",
+        posterId: user.uid,
+        createdAt: serverTimestamp(),
+      });
+    });
+
+    return { taskId };
+  },
+
+  /* ----- poster cancels: unused slots are refunded ----- */
+  async [FN.cancelTask](body) {
+    const user = me();
+    const taskRef = doc(db, COL.tasks, String(body.taskId));
+
+    await runTransaction(db, async (tx) => {
+      const taskSnap = await tx.get(taskRef);
+      if (!taskSnap.exists()) fail("Task not found.");
+
+      const task = taskSnap.data();
+      if (task.posterId !== user.uid) fail("This is not your task.");
+      if (task.status !== "pending_review" && task.status !== "open") fail("This task cannot be cancelled now.");
+
+      const walletSnap = await tx.get(walletRef(user.uid));
+      const unused = Math.max(0, Number(task.slots) - Number(task.slotsTaken || 0));
+      const refund = unused * costPerSlot(task);
+
+      if (refund > 0) moveMoney(tx, user.uid, walletSnap, refund, `Refund: ${task.title}`, taskSnap.id);
+      tx.update(taskRef, { status: "cancelled" });
+    });
+
+    return {};
+  },
+
+  /* ----- worker sends proof ----- */
+  async [FN.submitProof](body) {
+    const user = me();
+    const taskId = String(body.taskId);
+    if (!isValidTaskId(taskId)) fail("That task link is not valid.");
+
+    const taskRef = doc(db, COL.tasks, taskId);
+    const subRef = doc(db, COL.submissions, `${taskId}_${user.uid}`); // one per worker
+
+    await runTransaction(db, async (tx) => {
+      const taskSnap = await tx.get(taskRef);
+      const subSnap = await tx.get(subRef);
+
+      if (!taskSnap.exists()) fail("Task not found.");
+      if (subSnap.exists()) return; // a double tap or retry: already sent
+
+      const task = taskSnap.data();
+
+      if (task.posterId === user.uid) fail("You cannot do your own task.");
+      if (task.status !== "open") fail("This task is not taking submissions.");
+      if (task.deadline && task.deadline.toDate().getTime() < Date.now()) fail("The deadline has passed.");
+      if (Number(task.slotsTaken || 0) >= Number(task.slots)) fail("No slots left.");
+
+      const type = PROOF_TYPES[task.proofType] ? task.proofType : "screenshot";
+      if (body.proofType !== type) fail("Wrong proof type for this task.");
+
+      let proofUrl = "";
+      let proofText = "";
+      let proofUrls = [];
+
+      if (type === "text") {
+        proofText = String(body.proofText || "").trim();
+        if (proofText.length < EXTRA.PROOF_TEXT_MIN || proofText.length > EXTRA.PROOF_TEXT_MAX) fail("Your answer is too short or too long.");
+      } else {
+        const needed = type === "screenshot" ? Number(task.screenshotCount || 1) : 1;
+        proofUrls = (Array.isArray(body.proofUrls) ? body.proofUrls : [body.proofUrl]).map((u) => safeHttpsUrl(u));
+        if (proofUrls.length !== needed || proofUrls.some((u) => !u)) fail("The proof link is not valid.");
+        proofUrl = proofUrls[0];
+      }
+
+      tx.update(taskRef, { slotsTaken: increment(1) });
+
+      tx.set(subRef, {
+        taskId,
+        taskTitle: task.title,
+        posterId: task.posterId,
+        workerId: user.uid,
+        rewardNaira: task.rewardNaira,
+        costPerSlotKobo: costPerSlot(task),
+        proofType: type,
+        proofUrl,
+        proofUrls,
+        proofText,
+        note: String(body.note || "").slice(0, RULES.NOTE_MAX),
+        status: "pending",
+        createdAt: serverTimestamp(),
+      });
+    });
+
+    return {};
+  },
+
+  /* ----- poster approves (pays the worker) or rejects ----- */
+  async [FN.reviewSubmission](body) {
+    const user = me();
+    const subRef = doc(db, COL.submissions, String(body.submissionId));
+
+    await runTransaction(db, async (tx) => {
+      const subSnap = await tx.get(subRef);
+      if (!subSnap.exists()) fail("Submission not found.");
+
+      const sub = subSnap.data();
+      if (sub.posterId !== user.uid) fail("This is not your task.");
+      if (sub.status !== "pending") fail("This was already reviewed.");
+
+      if (body.decision === "approve") {
+        const workerWallet = await tx.get(walletRef(sub.workerId));
+        moveMoney(tx, sub.workerId, workerWallet, Math.round(Number(sub.rewardNaira) * 100), `Paid: ${sub.taskTitle}`, subSnap.id);
+        tx.update(subRef, { status: "approved", reviewedAt: serverTimestamp() });
+      } else if (body.decision === "reject") {
+        const reason = String(body.reason || "").trim();
+        if (reason.length < RULES.REASON_MIN || reason.length > RULES.REASON_MAX) fail("Please give a reason.");
+        tx.update(subRef, { status: "rejected", rejectReason: reason, reviewedAt: serverTimestamp() });
+      } else {
+        fail("Unknown decision.");
+      }
+    });
+
+    return {};
+  },
+
+  /* ----- worker appeals a rejection ----- */
+  async [FN.appeal](body) {
+    const user = me();
+    const reason = String(body.reason || "").trim();
+    if (reason.length < RULES.APPEAL_MIN || reason.length > RULES.APPEAL_MAX) fail("Please explain your appeal.");
+
+    const subRef = doc(db, COL.submissions, String(body.submissionId));
+    const appealRef = doc(db, COL.appeals, String(body.submissionId));
+
+    await runTransaction(db, async (tx) => {
+      const subSnap = await tx.get(subRef);
+      if (!subSnap.exists()) fail("Submission not found.");
+
+      const sub = subSnap.data();
+      if (sub.workerId !== user.uid) fail("This is not your submission.");
+      if (sub.status !== "rejected") fail("Only a rejected submission can be appealed.");
+
+      tx.update(subRef, { status: "appealed" });
+      tx.set(appealRef, {
+        submissionId: subSnap.id,
+        taskId: sub.taskId,
+        workerId: user.uid,
+        posterId: sub.posterId,
+        reason,
+        status: "open",
+        createdAt: serverTimestamp(),
+      });
+    });
+
+    return {};
+  },
+
+  /* ----- wallet ----- */
+  async [FN.getWallet]() {
+    const user = me();
+    const snap = await getDoc(walletRef(user.uid));
+    const list = await getDocs(
+      query(collection(db, "users", user.uid, "transactions"), orderBy("createdAt", "desc"), limit(30))
+    );
+
+    return { balanceKobo: walletBalance(snap), transactions: docsToList(list).map((t) => {
+      const kobo = Math.abs(Number(t.amountKobo ?? Number(t.amountNaira ?? t.amount ?? 0) * 100));
+      return { ...t, amountKobo: t.direction === "debit" ? -kobo : kobo };
+    }) };
+  },
+
+  /* ----- admin: approve or reject a new task ----- */
+  async [FN.adminReviewTask](body) {
+    await mustBeAdmin();
+    const taskRef = doc(db, COL.tasks, String(body.taskId));
+
+    await runTransaction(db, async (tx) => {
+      const taskSnap = await tx.get(taskRef);
+      if (!taskSnap.exists()) fail("Task not found.");
+
+      const task = taskSnap.data();
+      if (task.status !== "pending_review") fail("This task was already reviewed.");
+
+      if (body.decision === "approve") {
+        tx.update(taskRef, { status: "open", approvedAt: serverTimestamp() });
+      } else if (body.decision === "reject") {
+        const reason = String(body.reason || "").trim();
+        if (reason.length < RULES.REASON_MIN) fail("Please give a reason.");
+
+        const walletSnap = await tx.get(walletRef(task.posterId));
+        const refund = Number(task.slots) * costPerSlot(task);
+        moveMoney(tx, task.posterId, walletSnap, refund, `Refund (rejected): ${task.title}`, taskSnap.id);
+        tx.update(taskRef, { status: "rejected", rejectReason: reason });
+      } else {
+        fail("Unknown decision.");
+      }
+    });
+
+    return {};
+  },
+
+  /* ----- admin: settle an appeal ----- */
+  async [FN.adminResolveAppeal](body) {
+    await mustBeAdmin();
+    const appealRef = doc(db, COL.appeals, String(body.appealId));
+
+    await runTransaction(db, async (tx) => {
+      const appealSnap = await tx.get(appealRef);
+      if (!appealSnap.exists()) fail("Appeal not found.");
+
+      const appeal = appealSnap.data();
+      if (appeal.status !== "open") fail("This appeal was already settled.");
+
+      const subRef = doc(db, COL.submissions, appeal.submissionId);
+      const subSnap = await tx.get(subRef);
+      if (!subSnap.exists()) fail("Submission not found.");
+
+      const sub = subSnap.data();
+
+      if (body.decision === "uphold") {
+        const workerWallet = await tx.get(walletRef(sub.workerId));
+        moveMoney(tx, sub.workerId, workerWallet, Math.round(Number(sub.rewardNaira) * 100), `Paid (appeal): ${sub.taskTitle}`, subSnap.id);
+        tx.update(subRef, { status: "approved" });
+        tx.update(appealRef, { status: "upheld", resolvedAt: serverTimestamp() });
+      } else if (body.decision === "deny") {
+        const posterWallet = await tx.get(walletRef(sub.posterId));
+        const refund = costPerSlot(sub);
+        moveMoney(tx, sub.posterId, posterWallet, refund, `Refund (appeal denied): ${sub.taskTitle}`, subSnap.id);
+        tx.update(subRef, { status: "rejected_final" });
+        tx.update(appealRef, { status: "denied", adminNote: String(body.note || ""), resolvedAt: serverTimestamp() });
+      } else {
+        fail("Unknown decision.");
+      }
+    });
+
+    return {};
+  },
+
+  /* ----- admin: put money in someone's wallet (for testing) ----- */
+  async [FN.adminCredit](body) {
+    await mustBeAdmin();
+    fail("Test crediting is off: this is now the real Vitalstar wallet.");
+    const uid = String(body.uid || "").trim();
+    const naira = Number(body.amountNaira);
+
+    if (!uid) fail("Enter the user ID.");
+    if (!Number.isInteger(naira) || naira < 1 || naira > 1000000) fail("Amount must be a whole number from 1 to 1,000,000.");
+
+    await runTransaction(db, async (tx) => {
+      const snap = await tx.get(walletRef(uid));
+      moveMoney(tx, uid, snap, naira * 100, "Credited by admin");
+    });
+
+    return {};
+  },
+};
+
+export async function callServer(fn, body = {}) {
+  if (USE_EDGE_FUNCTIONS) return supabaseRequest(fn, body);
+
+  const handler = LOCAL[fn];
+  if (!handler) fail("This is not available yet.");
+
+  try {
+    return await handler(body);
+  } catch (error) {
+    if (error && error.code === "permission-denied") fail("Not allowed. Check your Firestore rules.");
+    throw error;
+  }
+}
