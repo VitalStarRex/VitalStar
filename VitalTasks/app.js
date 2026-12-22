@@ -309,8 +309,6 @@ const LOCAL = {
     const check = validateTaskForm({ ...body, category: body.category });
     if (check.error) fail(check.error);
 
-    const deadline = new Date(body.deadline);
-    if (Number.isNaN(deadline.getTime()) || deadline.getTime() < Date.now()) fail("The deadline must be in the future.");
     if (!PROOF_TYPES[body.proofType]) fail("Please choose the proof required.");
 
     const taskId = "T-" + String(body.requestId).toLowerCase();
@@ -338,7 +336,6 @@ const LOCAL = {
         proofType: body.proofType,
         screenshotCount: Math.min(MAX_SHOTS, Math.max(1, Number(body.screenshotCount) || 1)),
         submitInstructions: String(body.submitInstructions || "").slice(0, EXTRA.SUBMIT_MAX),
-        deadline: Timestamp.fromDate(deadline),
         slotsTaken: 0,
         status: "pending_review",
         posterId: user.uid,
@@ -1170,9 +1167,6 @@ async function renderTask(ctx) {
 async function renderPost(ctx) {
   const { app } = ctx;
 
-  const soonest = new Date(Date.now() + 60 * 60 * 1000);
-  const latest = new Date(Date.now() + EXTRA.MAX_DEADLINE_DAYS * 86400000);
-  const usual = new Date(Date.now() + DEFAULT_DEADLINE_DAYS * 86400000);
 
   const state = { group: "social", platform: "", task: "", proof: "screenshot", shots: 1, steps: [] };
   const requestId = newRequestId(); // one per form, so a double tap cannot charge twice
@@ -1228,10 +1222,6 @@ async function renderPost(ctx) {
         <p class="vt-note" id="slots-total" aria-live="polite"></p>
 
         <div class="vt-cost vt-row" id="reward-box"><span>Reward per worker</span><strong class="vt-reward" id="reward-show"></strong></div>
-
-        <label class="vt-label" for="f-deadline">Deadline</label>
-        <input class="vt-input" id="f-deadline" type="datetime-local" value="${toLocalInput(usual)}"
-               min="${toLocalInput(soonest)}" max="${toLocalInput(latest)}">
 
         <div data-custom>
           <label class="vt-label">Proof required</label>
@@ -1404,14 +1394,6 @@ async function renderPost(ctx) {
 
     if (result.error) return { error: result.error };
 
-    const deadline = new Date($("#f-deadline").value);
-
-    if (Number.isNaN(deadline.getTime())) return { error: "Please choose a deadline." };
-    if (deadline.getTime() < Date.now() + 30 * 60 * 1000) return { error: "The deadline must be at least 30 minutes from now." };
-    if (deadline.getTime() > Date.now() + EXTRA.MAX_DEADLINE_DAYS * 86400000) {
-      return { error: `The deadline cannot be more than ${EXTRA.MAX_DEADLINE_DAYS} days away.` };
-    }
-
     const proofType = custom ? state.proof : "screenshot";
     const screenshotCount = custom && proofType === "screenshot" ? state.shots : 1;
 
@@ -1429,7 +1411,6 @@ async function renderPost(ctx) {
         ...result.clean,
         platform: state.platform,
         taskType: custom ? "Custom" : state.task,
-        deadline: deadline.toISOString(),
         proofType,
         screenshotCount,
         submitInstructions,
@@ -1457,7 +1438,6 @@ async function renderPost(ctx) {
         ${row("Task link", draft.link)}
         ${row("Reward per worker", formatNaira(Number(draft.rewardNaira) * 100))}
         ${row("Workers needed", String(draft.slots))}
-        ${row("Deadline", formatDateTime(new Date(draft.deadline)))}
         ${row("What to submit", draft.submitInstructions)}
         <div class="vt-cost">${costRows(cost)}</div>
         <p class="vt-note">Every new task is checked by an admin before it goes live.</p>
@@ -2217,7 +2197,7 @@ const PAGES = {
 };
 
 // Change this number each time you update the app.
-const APP_VERSION = "6";
+const APP_VERSION = "7";
 
 const brand = document.querySelector(".vt-brand");
 if (brand) {
