@@ -292,13 +292,25 @@ function moveMoney(tx, uid, balanceBefore, deltaKobo, description, ref = "") {
   });
 }
 
-const costPerSlot = (task) => calcCost(task.rewardNaira, 1).costPerSlotKobo;
+// The fee comes OUT of the task price, so the worker gets the price minus the fee.
+const workerKobo = (price) => Math.floor(Number(price) * (100 - RULES.FEE_PERCENT));
+
+// New tasks store costPerSlotKobo. Older tasks paid the fee on top.
+const costPerSlot = (task) => task.costPerSlotKobo || calcCost(task.rewardNaira, 1).costPerSlotKobo;
+
+function postCost(price, slots) {
+  const check = calcCost(price, slots);
+  if (!check.valid) return check;
+  const totalKobo = Number(price) * 100 * Number(slots);
+  const totalRewardKobo = workerKobo(price) * Number(slots);
+  return { valid: true, totalKobo, totalRewardKobo, totalFeeKobo: totalKobo - totalRewardKobo };
+}
 
 const LOCAL = {
   /* ----- poster pays and posts ----- */
   async [FN.createTask](body) {
     const user = me();
-    const cost = calcCost(body.rewardNaira, body.slots);
+    const cost = postCost(body.rewardNaira, body.slots);
     if (!cost.valid) fail(cost.error);
 
     if (!/^[a-f0-9]{32}$/i.test(String(body.requestId || ""))) fail("Please reload the page and try again.");
@@ -331,6 +343,8 @@ const LOCAL = {
 
       tx.set(taskRef, {
         ...check.clean,
+        rewardNaira: workerKobo(body.rewardNaira) / 100, // what each worker gets
+        costPerSlotKobo: Number(body.rewardNaira) * 100, // what the poster paid per worker
         platform: String(body.platform || ""),
         taskType: String(body.taskType || ""),
         proofType: body.proofType,
@@ -418,6 +432,7 @@ const LOCAL = {
         posterId: task.posterId,
         workerId: user.uid,
         rewardNaira: task.rewardNaira,
+        costPerSlotKobo: costPerSlot(task),
         proofType: type,
         proofUrl,
         proofUrls,
@@ -446,7 +461,7 @@ const LOCAL = {
 
       if (body.decision === "approve") {
         const workerWallet = await tx.get(walletRef(sub.workerId));
-        moveMoney(tx, sub.workerId, walletBalance(workerWallet), Number(sub.rewardNaira) * 100, `Paid: ${sub.taskTitle}`, subSnap.id);
+        moveMoney(tx, sub.workerId, walletBalance(workerWallet), Math.round(Number(sub.rewardNaira) * 100), `Paid: ${sub.taskTitle}`, subSnap.id);
         tx.update(subRef, { status: "approved", reviewedAt: serverTimestamp() });
       } else if (body.decision === "reject") {
         const reason = String(body.reason || "").trim();
@@ -553,12 +568,12 @@ const LOCAL = {
 
       if (body.decision === "uphold") {
         const workerWallet = await tx.get(walletRef(sub.workerId));
-        moveMoney(tx, sub.workerId, walletBalance(workerWallet), Number(sub.rewardNaira) * 100, `Paid (appeal): ${sub.taskTitle}`, subSnap.id);
+        moveMoney(tx, sub.workerId, walletBalance(workerWallet), Math.round(Number(sub.rewardNaira) * 100), `Paid (appeal): ${sub.taskTitle}`, subSnap.id);
         tx.update(subRef, { status: "approved" });
         tx.update(appealRef, { status: "upheld", resolvedAt: serverTimestamp() });
       } else if (body.decision === "deny") {
         const posterWallet = await tx.get(walletRef(sub.posterId));
-        const refund = calcCost(sub.rewardNaira, 1).costPerSlotKobo;
+        const refund = costPerSlot(sub);
         moveMoney(tx, sub.posterId, walletBalance(posterWallet), refund, `Refund (appeal denied): ${sub.taskTitle}`, subSnap.id);
         tx.update(subRef, { status: "rejected_final" });
         tx.update(appealRef, { status: "denied", adminNote: String(body.note || ""), resolvedAt: serverTimestamp() });
@@ -1210,7 +1225,7 @@ async function renderPost(ctx) {
         <input class="vt-input" id="f-link" type="url" inputmode="url" maxlength="300" placeholder="https://">
 
         <div data-custom>
-          <label class="vt-label" for="f-reward">Reward per worker (₦)</label>
+          <label class="vt-label" for="f-reward">Price per worker (₦)</label>
           <input class="vt-input" id="f-reward" type="number" inputmode="numeric" step="1"
                  min="${CUSTOM_MIN_REWARD}" max="${RULES.MAX_REWARD_NAIRA}" placeholder="Minimum ₦${CUSTOM_MIN_REWARD}">
           <p class="vt-error" id="reward-error" hidden>Reward must be at least ₦${CUSTOM_MIN_REWARD}.</p>
@@ -1221,7 +1236,7 @@ async function renderPost(ctx) {
                min="${MIN_WORKERS}" max="${RULES.MAX_SLOTS}" value="${MIN_WORKERS}">
         <p class="vt-note" id="slots-total" aria-live="polite"></p>
 
-        <div class="vt-cost vt-row" id="reward-box"><span>Reward per worker</span><strong class="vt-reward" id="reward-show"></strong></div>
+        <div class="vt-cost vt-row" id="reward-box"><span>Each worker receives</span><strong class="vt-reward" id="reward-show"></strong></div>
 
         <div data-custom>
           <label class="vt-label">Proof required</label>
@@ -1287,7 +1302,7 @@ async function renderPost(ctx) {
     const ready = isCustom() || !!state.task;
     $("#platform-wrap").hidden = !group().platforms;
     $("#reward-box").hidden = isCustom();
-    $("#reward-show").textContent = formatNaira(reward() * 100);
+    $("#reward-show").textContent = formatNaira(workerKobo(reward()));
     $("#task-wrap").hidden = isCustom() || state.group === "referral" || (!!group().platforms && !state.platform);
     $("#details-wrap").hidden = !ready;
     $("#shots-wrap").hidden = state.proof !== "screenshot";
@@ -1331,8 +1346,8 @@ async function renderPost(ctx) {
 
   function costRows(cost) {
     return `
-      <div class="vt-row"><span>Rewards</span><span>${escapeHtml(formatNaira(cost.totalRewardKobo))}</span></div>
-      <div class="vt-row"><span>Fee (${RULES.FEE_PERCENT}%)</span><span>${escapeHtml(formatNaira(cost.totalFeeKobo))}</span></div>
+      <div class="vt-row"><span>Workers receive</span><span>${escapeHtml(formatNaira(cost.totalRewardKobo))}</span></div>
+      <div class="vt-row"><span>Fee (${RULES.FEE_PERCENT}%, taken from the price)</span><span>${escapeHtml(formatNaira(cost.totalFeeKobo))}</span></div>
       <div class="vt-row"><strong>You pay</strong><strong>${escapeHtml(formatNaira(cost.totalKobo))}</strong></div>`;
   }
 
@@ -1348,11 +1363,11 @@ async function renderPost(ctx) {
     const each = reward();
     const enough = each >= (isCustom() ? CUSTOM_MIN_REWARD : 1);
     $("#slots-total").textContent = enough && slots >= MIN_WORKERS
-      ? `${slots} workers × ${formatNaira(each * 100)} = ${formatNaira(each * slots * 100)} before the fee`
+      ? `${slots} workers × ${formatNaira(each * 100)} = ${formatNaira(each * slots * 100)} total`
       : "";
     $("#reward-error").hidden = !$("#f-reward").value || enough || !isCustom();
 
-    const cost = calcCost(reward(), $("#f-slots").value);
+    const cost = postCost(reward(), $("#f-slots").value);
     $("#cost-box").innerHTML = reward() && cost.valid
       ? costRows(cost)
       : `<span class="vt-muted">Enter a reward and number of workers to see the cost.</span>`;
@@ -1426,7 +1441,7 @@ async function renderPost(ctx) {
   }
 
   function showPreview() {
-    const cost = calcCost(draft.rewardNaira, draft.slots);
+    const cost = postCost(draft.rewardNaira, draft.slots);
     const row = (label, value) =>
       value ? `<label class="vt-label">${label}</label><p class="vt-pre">${escapeHtml(value)}</p>` : "";
 
@@ -1436,7 +1451,7 @@ async function renderPost(ctx) {
         ${row("Platform", draft.platform)}
         ${row("What to do", draft.instructions)}
         ${row("Task link", draft.link)}
-        ${row("Reward per worker", formatNaira(Number(draft.rewardNaira) * 100))}
+        ${row("Each worker receives", formatNaira(workerKobo(draft.rewardNaira)))}
         ${row("Workers needed", String(draft.slots))}
         ${row("What to submit", draft.submitInstructions)}
         <div class="vt-cost">${costRows(cost)}</div>
@@ -2004,7 +2019,7 @@ async function renderAdmin(ctx) {
       ? tasks
           .map((t) => {
             const link = safeHttpsUrl(t.link);
-            const cost = calcCost(t.rewardNaira, t.slots);
+            const paidKobo = costPerSlot(t) * Number(t.slots || 0);
 
             return `
               <div class="vt-card">
@@ -2017,7 +2032,7 @@ async function renderAdmin(ctx) {
                 ${link ? `<p class="vt-note">Link: <a href="${escapeHtml(link)}" target="_blank" rel="noopener noreferrer">${escapeHtml(link)}</a></p>` : ""}
                 <p class="vt-note">
                   ${escapeHtml(formatNaira(Number(t.rewardNaira || 0) * 100))} x ${Number(t.slots || 0)} people
-                  ${cost.valid ? `· poster paid ${escapeHtml(formatNaira(cost.totalKobo))}` : ""}
+                  ${paidKobo ? `· poster paid ${escapeHtml(formatNaira(paidKobo))}` : ""}
                 </p>
                 <div class="vt-actions">
                   <button type="button" class="vt-btn vt-sm" data-approve-task="${escapeHtml(t.id)}">Approve</button>
@@ -2197,7 +2212,7 @@ const PAGES = {
 };
 
 // Change this number each time you update the app.
-const APP_VERSION = "7";
+const APP_VERSION = "8";
 
 const brand = document.querySelector(".vt-brand");
 if (brand) {
