@@ -179,6 +179,12 @@ function errorBox(error) {
   return `<div class="vt-card"><div class="vt-error" role="alert">${escapeHtml(friendlyError(error))}</div><div class="vt-actions"><a class="vt-btn vt-ghost vt-sm" href="#/">Back to tasks</a></div></div>`;
 }
 
+// The poster sees their price. Everyone else sees what the worker gets.
+function shownKobo(task) {
+  const own = task.posterId === auth.currentUser?.uid;
+  return own ? costPerSlot(task) : Math.round(Number(task.rewardNaira || 0) * 100);
+}
+
 function taskCard(task) {
   return `
     <a class="vt-card vt-task" href="#/task/${escapeHtml(task.id)}">
@@ -188,7 +194,7 @@ function taskCard(task) {
       </div>
       <h3>${escapeHtml(task.title)}</h3>
       <div class="vt-row">
-        <strong class="vt-reward">${escapeHtml(formatNaira(Number(task.rewardNaira || 0) * 100))}</strong>
+        <strong class="vt-reward">${escapeHtml(formatNaira(shownKobo(task)))}</strong>
         <span class="vt-muted">${slotsLeft(task)} of ${Number(task.slots || 0)} left</span>
       </div>
     </a>`;
@@ -1026,7 +1032,7 @@ async function renderTask(ctx) {
       </div>
       <h1 class="vt-h1" style="margin-top:8px">${escapeHtml(task.title)}</h1>
       <div class="vt-row">
-        <strong class="vt-reward">${escapeHtml(formatNaira(Number(task.rewardNaira || 0) * 100))}</strong>
+        <strong class="vt-reward">${escapeHtml(formatNaira(shownKobo(task)))}</strong>
         <span class="vt-muted">${slotsLeft(task)} of ${Number(task.slots || 0)} left</span>
       </div>
 
@@ -1236,7 +1242,7 @@ async function renderPost(ctx) {
                min="${MIN_WORKERS}" max="${RULES.MAX_SLOTS}" value="${MIN_WORKERS}">
         <p class="vt-note" id="slots-total" aria-live="polite"></p>
 
-        <div class="vt-cost vt-row" id="reward-box"><span>Each worker receives</span><strong class="vt-reward" id="reward-show"></strong></div>
+        <div class="vt-cost vt-row" id="reward-box"><span>Price per worker</span><strong class="vt-reward" id="reward-show"></strong></div>
 
         <div data-custom>
           <label class="vt-label">Proof required</label>
@@ -1302,7 +1308,7 @@ async function renderPost(ctx) {
     const ready = isCustom() || !!state.task;
     $("#platform-wrap").hidden = !group().platforms;
     $("#reward-box").hidden = isCustom();
-    $("#reward-show").textContent = formatNaira(workerKobo(reward()));
+    $("#reward-show").textContent = formatNaira(reward() * 100);
     $("#task-wrap").hidden = isCustom() || state.group === "referral" || (!!group().platforms && !state.platform);
     $("#details-wrap").hidden = !ready;
     $("#shots-wrap").hidden = state.proof !== "screenshot";
@@ -1345,10 +1351,7 @@ async function renderPost(ctx) {
   }
 
   function costRows(cost) {
-    return `
-      <div class="vt-row"><span>Workers receive</span><span>${escapeHtml(formatNaira(cost.totalRewardKobo))}</span></div>
-      <div class="vt-row"><span>Fee (${RULES.FEE_PERCENT}%, taken from the price)</span><span>${escapeHtml(formatNaira(cost.totalFeeKobo))}</span></div>
-      <div class="vt-row"><strong>You pay</strong><strong>${escapeHtml(formatNaira(cost.totalKobo))}</strong></div>`;
+    return `<div class="vt-row"><strong>You pay</strong><strong>${escapeHtml(formatNaira(cost.totalKobo))}</strong></div>`;
   }
 
   function updateHeading() {
@@ -1451,7 +1454,7 @@ async function renderPost(ctx) {
         ${row("Platform", draft.platform)}
         ${row("What to do", draft.instructions)}
         ${row("Task link", draft.link)}
-        ${row("Each worker receives", formatNaira(workerKobo(draft.rewardNaira)))}
+        ${row("Price per worker", formatNaira(Number(draft.rewardNaira) * 100))}
         ${row("Workers needed", String(draft.slots))}
         ${row("What to submit", draft.submitInstructions)}
         <div class="vt-cost">${costRows(cost)}</div>
@@ -2212,7 +2215,7 @@ const PAGES = {
 };
 
 // Change this number each time you update the app.
-const APP_VERSION = "8";
+const APP_VERSION = "9";
 
 const brand = document.querySelector(".vt-brand");
 if (brand) {
