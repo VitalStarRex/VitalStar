@@ -126,6 +126,13 @@ progress.vt-progress{width:100%;height:8px;margin-top:10px;accent-color:var(--cy
 .vt-dialog::backdrop{background:rgba(0,0,0,.6)}
 .vt-dialog h3{margin-bottom:4px}
 .vt-ver{margin-left:8px;padding:2px 7px;border-radius:999px;font-size:11px;font-weight:700;color:var(--muted);border:1px solid var(--line);vertical-align:middle}
+#post-form [hidden]{display:none!important}
+.vt-chips{display:flex;gap:8px;flex-wrap:wrap}
+.vt-steprow{display:flex;gap:8px}
+.vt-steprow input{flex:1;min-width:0}
+.vt-steps{padding-left:22px}
+.vt-steps li{margin:6px 0;word-break:break-word}
+.vt-steps li button{margin-left:10px;font-size:18px}
 `;
 
 if (typeof document !== "undefined" && !document.getElementById("vt-ui-styles")) {
@@ -273,6 +280,9 @@ const LOCAL = {
 
     if (!/^[a-f0-9]{32}$/i.test(String(body.requestId || ""))) fail("Please reload the page and try again.");
 
+    if (Number(body.slots) < MIN_WORKERS) fail(`You need at least ${MIN_WORKERS} workers.`);
+    if (body.taskType === "Custom" && Number(body.rewardNaira) < CUSTOM_MIN_REWARD) fail(`Reward must be at least ₦${CUSTOM_MIN_REWARD}.`);
+
     const check = validateTaskForm({ ...body, category: body.category });
     if (check.error) fail(check.error);
 
@@ -303,6 +313,7 @@ const LOCAL = {
         platform: String(body.platform || ""),
         taskType: String(body.taskType || ""),
         proofType: body.proofType,
+        screenshotCount: Math.min(MAX_SHOTS, Math.max(1, Number(body.screenshotCount) || 1)),
         submitInstructions: String(body.submitInstructions || "").slice(0, EXTRA.SUBMIT_MAX),
         deadline: Timestamp.fromDate(deadline),
         slotsTaken: 0,
@@ -367,13 +378,16 @@ const LOCAL = {
 
       let proofUrl = "";
       let proofText = "";
+      let proofUrls = [];
 
       if (type === "text") {
         proofText = String(body.proofText || "").trim();
         if (proofText.length < EXTRA.PROOF_TEXT_MIN || proofText.length > EXTRA.PROOF_TEXT_MAX) fail("Your answer is too short or too long.");
       } else {
-        proofUrl = safeHttpsUrl(body.proofUrl);
-        if (!proofUrl) fail("The proof link is not valid.");
+        const needed = type === "screenshot" ? Number(task.screenshotCount || 1) : 1;
+        proofUrls = (Array.isArray(body.proofUrls) ? body.proofUrls : [body.proofUrl]).map((u) => safeHttpsUrl(u));
+        if (proofUrls.length !== needed || proofUrls.some((u) => !u)) fail("The proof link is not valid.");
+        proofUrl = proofUrls[0];
       }
 
       tx.update(taskRef, { slotsTaken: increment(1) });
@@ -386,6 +400,7 @@ const LOCAL = {
         rewardNaira: task.rewardNaira,
         proofType: type,
         proofUrl,
+        proofUrls,
         proofText,
         note: String(body.note || "").slice(0, RULES.NOTE_MAX),
         status: "pending",
@@ -701,53 +716,41 @@ async function renderAuth(ctx) {
    (Snapchat "Story View" had no price, so it is set to 20.)
 ========================================= */
 
-const PLATFORMS = [
-  {
-    key: "channels",
-    label: "Channels and groups",
-    category: "social",
-    types: [["Channel Follow", 20], ["Group Join", 20]],
-  },
-  {
-    key: "snapchat",
-    label: "Snapchat",
-    category: "social",
-    types: [["Account Follow", 20], ["Story View", 20]],
-  },
-  {
-    key: "app",
-    label: "App",
-    category: "app",
-    types: [
-      ["App Download", 50],
-      ["App Installation", 50],
-      ["App Sign Up", 100],
-      ["App Login", 30],
-      ["App Testing", 200],
-      ["App Feedback", 150],
-      ["App Review", 100],
-      ["App Referral", 100],
-    ],
-  },
-  {
-    key: "referral",
-    label: "Referral",
-    category: "other",
-    types: [
-      ["Referral", 150],
-      ["Website Referral", 150],
-      ["User Invitation", 100],
-      ["Referral Link Sharing", 50],
-      ["Account Registration Referral", 200],
-      ["Verified New User Referral", 250],
-      ["Business Referral", 500],
-      ["Customer Referral", 300],
-      ["Product Referral", 200],
-      ["Service Referral", 300],
-    ],
-  },
-  { key: "custom", label: "Something else (my own task)", category: "other", types: [] },
-];
+// Price lists: "Task name:reward in naira", separated by |
+const prices = (text) => Object.fromEntries(text.split("|").map((x) => {
+  const [name, reward] = x.split(":");
+  return [name, Number(reward)];
+}));
+
+const SOCIAL = {
+  "YouTube": prices("Video View:10|Video Like:20|Video Comment:30|Channel Subscribe:50|Video Share:50"),
+  "Facebook": prices("Post Like:20|Post Comment:30|Page Follow:50|Group Join:40|Video View:10|Video Like:20|Post Share:50"),
+  "Instagram": prices("Post Like:20|Post Comment:30|Account Follow:50|Reel View:10|Reel Like:20|Story View:10"),
+  "TikTok": prices("Video View:10|Video Like:20|Video Comment:30|Account Follow:50|Video Share:50"),
+  "X (Twitter)": prices("Post Like:20|Post Comment:30|Account Follow:50|Post Repost:50"),
+  "Telegram": prices("Channel Join:40|Group Join:40|Post View:10"),
+  "WhatsApp": prices("Channel Follow:40|Group Join:40|Status View:10|Status Like:20|Channel Post View:10|Channel Post Reaction:20"),
+  "Snapchat": prices("Account Follow:50|Story View:10"),
+};
+
+const APPS_AND_SITES = {
+  "Apps": prices("App Download:50|App Installation:50|App Sign Up:100|App Login:30|App Testing:200|App Feedback:150|App Review:100|App Referral:100"),
+  "Websites": prices("Website Visit:30|Website Sign Up:100|Website Login:30|Website Testing:200|Website Feedback:150|Website Review:100|Newsletter Subscription:50|Website Registration:100"),
+};
+
+// "category" must be a key of CATEGORIES in helpers.js
+const POST_GROUPS = {
+  social: { label: "📱 Social Media", category: "social", platforms: SOCIAL },
+  apps: { label: "🧩 Apps & Websites", category: "app", platforms: APPS_AND_SITES },
+  referral: { label: "🔗 Referral", category: "other", tasks: prices("Referral Link:100") },
+  custom: { label: "✨ Custom Task", category: "other" },
+};
+
+const CUSTOM_MIN_REWARD = 200;
+const MIN_WORKERS = 5;
+const MAX_STEPS = 10;
+const MAX_SHOTS = 4;
+const DEFAULT_DEADLINE_DAYS = 7;
 
 const PROOF_TYPES = {
   screenshot: "Screenshot",
@@ -781,7 +784,13 @@ function proofHtml(s) {
     return `<p class="vt-note">Link: <a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(url)}</a></p>`;
   }
 
-  return `<a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer"><img class="vt-proof" src="${escapeHtml(proofThumbUrl(url, 800))}" alt="Proof screenshot" loading="lazy"></a>`;
+  const all = Array.isArray(s.proofUrls) && s.proofUrls.length ? s.proofUrls : [url];
+
+  return all
+    .map((u) => safeHttpsUrl(u))
+    .filter(Boolean)
+    .map((u, i) => `<a href="${escapeHtml(u)}" target="_blank" rel="noopener noreferrer"><img class="vt-proof" src="${escapeHtml(proofThumbUrl(u, 800))}" alt="Proof screenshot ${i + 1}" loading="lazy"></a>`)
+    .join("");
 }
 
 function toLocalInput(date) {
@@ -916,10 +925,11 @@ async function renderTask(ctx) {
   let proofField = "";
 
   if (proofType === "screenshot") {
-    proofField = `
-      <label class="vt-label" for="proof-file">Screenshot (JPG, PNG or WEBP, up to 5 MB)</label>
-      <input class="vt-input" id="proof-file" type="file" accept="image/jpeg,image/png,image/webp">
-      <img class="vt-proof" id="proof-preview" alt="Preview of your screenshot" hidden>`;
+    const shots = Math.min(MAX_SHOTS, Number(task.screenshotCount || 1));
+    proofField = Array.from({ length: shots }, (_, i) => `
+      <label class="vt-label" for="proof-file-${i}">Screenshot ${shots > 1 ? i + 1 : ""} (JPG, PNG or WEBP, up to 5 MB)</label>
+      <input class="vt-input" id="proof-file-${i}" type="file" data-shot accept="image/jpeg,image/png,image/webp">
+      <img class="vt-proof" alt="Preview of your screenshot" hidden>`).join("");
   } else if (proofType === "link") {
     proofField = `
       <label class="vt-label" for="proof-link">Link to your proof (must start with https://)</label>
@@ -1017,8 +1027,7 @@ async function renderTask(ctx) {
   /* ----- proof form ----- */
 
   const form = app.querySelector("#proof-form");
-  const fileInput = app.querySelector("#proof-file");
-  const preview = app.querySelector("#proof-preview");
+  const fileInputs = [...app.querySelectorAll("[data-shot]")];
   const linkInput = app.querySelector("#proof-link");
   const textBox = app.querySelector("#proof-text");
   const noteBox = app.querySelector("#proof-note");
@@ -1026,34 +1035,30 @@ async function renderTask(ctx) {
   const error = app.querySelector("#proof-error");
   const button = form.querySelector("button[type=submit]");
   const requestId = newRequestId(); // same id on a retry, so nobody is paid twice
-  let previewUrl = "";
+  const previewUrls = [];
 
-  if (fileInput) {
+  fileInputs.forEach((fileInput, i) => {
+    const preview = fileInput.nextElementSibling;
+
     fileInput.addEventListener("change", () => {
       error.textContent = "";
-      if (previewUrl) URL.revokeObjectURL(previewUrl);
-      previewUrl = "";
+      if (previewUrls[i]) URL.revokeObjectURL(previewUrls[i]);
+      previewUrls[i] = "";
 
       const file = fileInput.files[0];
+      const problem = file ? checkProofFile(file) : "";
 
-      if (!file) {
+      if (!file || problem) {
+        error.textContent = problem || "";
         preview.hidden = true;
         return;
       }
 
-      const problem = checkProofFile(file);
-
-      if (problem) {
-        error.textContent = problem;
-        preview.hidden = true;
-        return;
-      }
-
-      previewUrl = URL.createObjectURL(file);
-      preview.src = previewUrl;
+      previewUrls[i] = URL.createObjectURL(file);
+      preview.src = previewUrls[i];
       preview.hidden = false;
     });
-  }
+  });
 
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
@@ -1061,11 +1066,12 @@ async function renderTask(ctx) {
 
     let proofUrl = "";
     let proofText = "";
-    let file = null;
+    let files = [];
+    let proofUrls = [];
 
     if (proofType === "screenshot") {
-      file = fileInput.files[0];
-      const problem = checkProofFile(file);
+      files = fileInputs.map((input) => input.files[0]);
+      const problem = files.map((f) => checkProofFile(f)).find(Boolean);
 
       if (problem) {
         error.textContent = problem;
@@ -1087,21 +1093,27 @@ async function renderTask(ctx) {
       }
     }
 
-    setBusy(button, true, file ? "Uploading..." : "Sending...");
+    setBusy(button, true, files.length ? "Uploading..." : "Sending...");
 
     try {
-      if (file) {
-        proofUrl = await uploadProof(file, (percent) => {
-          bar.hidden = false;
-          bar.value = percent;
-        });
+      if (files.length) {
+        for (let i = 0; i < files.length; i++) {
+          proofUrls.push(await uploadProof(files[i], (percent) => {
+            bar.hidden = false;
+            bar.value = (i * 100 + percent) / files.length;
+          }));
+        }
+        proofUrl = proofUrls[0];
         setBusy(button, true, "Sending...");
+      } else if (proofUrl) {
+        proofUrls = [proofUrl];
       }
 
       await callServer(FN.submitProof, {
         taskId: id,
         proofType,
         proofUrl,
+        proofUrls,
         proofText,
         note: noteBox ? noteBox.value.trim().slice(0, RULES.NOTE_MAX) : "",
         requestId,
@@ -1117,7 +1129,7 @@ async function renderTask(ctx) {
   });
 
   return () => {
-    if (previewUrl) URL.revokeObjectURL(previewUrl);
+    previewUrls.filter(Boolean).forEach((u) => URL.revokeObjectURL(u));
   };
 }
 
@@ -1135,241 +1147,348 @@ async function renderTask(ctx) {
 async function renderPost(ctx) {
   const { app } = ctx;
 
-  const platformOptions = PLATFORMS.map(
-    (p) => `<option value="${escapeHtml(p.key)}">${escapeHtml(p.label)}</option>`
-  ).join("");
-
-  const categoryOptions = Object.entries(CATEGORIES)
-    .map(([key, label]) => `<option value="${escapeHtml(key)}">${escapeHtml(label)}</option>`)
-    .join("");
-
-  const proofOptions = Object.entries(PROOF_TYPES)
-    .map(([key, label]) => `<option value="${escapeHtml(key)}">${escapeHtml(label)}</option>`)
-    .join("");
-
   const soonest = new Date(Date.now() + 60 * 60 * 1000);
   const latest = new Date(Date.now() + EXTRA.MAX_DEADLINE_DAYS * 86400000);
+  const usual = new Date(Date.now() + DEFAULT_DEADLINE_DAYS * 86400000);
+
+  const state = { group: "social", platform: "", task: "", proof: "screenshot", shots: 1, steps: [] };
+  const requestId = newRequestId(); // one per form, so a double tap cannot charge twice
+  let draft = null;
+
+  const chip = (kind, value, label, on) =>
+    `<button type="button" class="vt-chip" data-${kind}="${escapeHtml(value)}" aria-pressed="${on}">${escapeHtml(label)}</button>`;
 
   app.innerHTML = `
-    <h1 class="vt-h1">Post a task</h1>
+    <h1 class="vt-h1" id="post-heading">Create a task</h1>
 
     <form class="vt-card" id="post-form" novalidate>
-      <label class="vt-label" for="f-platform">Platform</label>
-      <select class="vt-select" id="f-platform" name="platform">
-        <option value="">Choose one...</option>
-        ${platformOptions}
-      </select>
+      <label class="vt-label">Task category</label>
+      <div class="vt-chips" id="f-groups"></div>
 
-      <div id="type-wrap" hidden>
-        <label class="vt-label" for="f-type">Task type</label>
-        <select class="vt-select" id="f-type" name="type"></select>
+      <div id="platform-wrap">
+        <label class="vt-label">Platform</label>
+        <div class="vt-chips" id="f-platforms"></div>
       </div>
 
-      <div id="cat-wrap" hidden>
-        <label class="vt-label" for="f-category">Category</label>
-        <select class="vt-select" id="f-category" name="category">
-          <option value="">Choose one...</option>
-          ${categoryOptions}
-        </select>
+      <div id="task-wrap">
+        <label class="vt-label">Task</label>
+        <div class="vt-chips" id="f-tasks"></div>
       </div>
 
-      <label class="vt-label" for="f-title">Task title</label>
-      <input class="vt-input" id="f-title" name="title" maxlength="${RULES.TITLE_MAX}" placeholder="Name of the task">
+      <div data-custom>
+        <label class="vt-label" for="f-title">Task title</label>
+        <input class="vt-input" id="f-title" maxlength="${RULES.TITLE_MAX}" placeholder="e.g. Like a YouTube video">
 
-      <label class="vt-label" for="f-instructions">Task description</label>
-      <textarea class="vt-textarea" id="f-instructions" name="instructions" maxlength="${RULES.INSTRUCTIONS_MAX}"
-        placeholder="Write exactly what workers must do."></textarea>
+        <label class="vt-label" for="f-step">Steps to follow</label>
+        <div class="vt-steprow">
+          <input class="vt-input" id="f-step" maxlength="300" placeholder="Type a step, then tap Add">
+          <button type="button" class="vt-btn vt-sm" id="add-step">Add</button>
+        </div>
+        <p class="vt-note" id="step-count"></p>
+        <ol class="vt-steps" id="step-list"></ol>
+      </div>
 
-      <label class="vt-label" for="f-link">Task link (optional, must start with https://)</label>
-      <input class="vt-input" id="f-link" name="link" type="url" inputmode="url" placeholder="https://">
+      <div id="details-wrap">
+        <label class="vt-label" for="f-link" id="link-label">Task link</label>
+        <input class="vt-input" id="f-link" type="url" inputmode="url" maxlength="300" placeholder="https://">
 
-      <label class="vt-label" for="f-reward">Reward per worker (₦)</label>
-      <input class="vt-input" id="f-reward" name="rewardNaira" type="number" inputmode="numeric"
-             min="${RULES.MIN_REWARD_NAIRA}" max="${RULES.MAX_REWARD_NAIRA}" step="1">
-      <p class="vt-note" id="reward-note" hidden>Set by the price list for this task type.</p>
+        <div data-custom>
+          <label class="vt-label" for="f-reward">Reward per worker (₦)</label>
+          <input class="vt-input" id="f-reward" type="number" inputmode="numeric" step="1"
+                 min="${CUSTOM_MIN_REWARD}" max="${RULES.MAX_REWARD_NAIRA}" placeholder="Minimum ₦${CUSTOM_MIN_REWARD}">
+        </div>
 
-      <label class="vt-label" for="f-slots">Available slots (workers needed)</label>
-      <input class="vt-input" id="f-slots" name="slots" type="number" inputmode="numeric"
-             min="${RULES.MIN_SLOTS}" max="${RULES.MAX_SLOTS}" step="1">
+        <label class="vt-label" for="f-slots">Workers needed (minimum ${MIN_WORKERS})</label>
+        <input class="vt-input" id="f-slots" type="number" inputmode="numeric" step="1"
+               min="${MIN_WORKERS}" max="${RULES.MAX_SLOTS}" value="${MIN_WORKERS}">
 
-      <label class="vt-label" for="f-deadline">Deadline</label>
-      <input class="vt-input" id="f-deadline" name="deadline" type="datetime-local"
-             min="${toLocalInput(soonest)}" max="${toLocalInput(latest)}">
+        <label class="vt-label" for="f-deadline">Deadline</label>
+        <input class="vt-input" id="f-deadline" type="datetime-local" value="${toLocalInput(usual)}"
+               min="${toLocalInput(soonest)}" max="${toLocalInput(latest)}">
 
-      <label class="vt-label" for="f-proof">Proof required</label>
-      <select class="vt-select" id="f-proof" name="proofType">${proofOptions}</select>
+        <div data-custom>
+          <label class="vt-label">Proof required</label>
+          <div class="vt-chips" id="f-proofs"></div>
 
-      <label class="vt-label" for="f-submit">Submission instructions</label>
-      <textarea class="vt-textarea" id="f-submit" name="submitInstructions" maxlength="${EXTRA.SUBMIT_MAX}"
-        style="min-height:80px" placeholder="How should workers send their proof?"></textarea>
+          <div id="shots-wrap">
+            <label class="vt-label">How many screenshots?</label>
+            <div class="vt-chips" id="f-shots"></div>
+          </div>
 
-      <div class="vt-cost" id="cost-box" aria-live="polite"></div>
-      <p class="vt-note">Every new task is checked by an admin before it goes live.</p>
+          <label class="vt-label">What to submit</label>
+          <div id="f-wants"></div>
+        </div>
+
+        <div class="vt-cost" id="cost-box" aria-live="polite"></div>
+      </div>
 
       <div class="vt-error" id="post-error" role="alert"></div>
-      <button class="vt-btn vt-block" type="submit">Post task</button>
-    </form>`;
+      <button class="vt-btn vt-block" type="submit">Preview task →</button>
+    </form>
 
-  const form = app.querySelector("#post-form");
-  const costBox = app.querySelector("#cost-box");
-  const error = app.querySelector("#post-error");
-  const button = form.querySelector("button[type=submit]");
-  const typeWrap = app.querySelector("#type-wrap");
-  const catWrap = app.querySelector("#cat-wrap");
-  const rewardNote = app.querySelector("#reward-note");
-  const requestId = newRequestId(); // one per form, so a double tap cannot charge twice
-  const field = (name) => form.elements[name];
+    <div id="post-preview" hidden></div>`;
 
-  let titleEdited = false;
+  const $ = (selector) => app.querySelector(selector);
+  const form = $("#post-form");
+  const preview = $("#post-preview");
+  const error = $("#post-error");
 
-  const currentPlatform = () => PLATFORMS.find((p) => p.key === field("platform").value) || null;
+  const group = () => POST_GROUPS[state.group];
+  const isCustom = () => state.group === "custom";
 
-  function currentType() {
-    const p = currentPlatform();
-    if (!p || !p.types.length) return null;
-    return p.types[Number(field("type").value)] || null;
+  function taskList() {
+    const g = group();
+    if (g.platforms) return state.platform ? g.platforms[state.platform] : {};
+    return g.tasks || {};
   }
 
-  function updateCost() {
-    const cost = calcCost(field("rewardNaira").value, field("slots").value);
+  const reward = () => (isCustom() ? Number($("#f-reward").value) : taskList()[state.task] || 0);
 
-    if (!cost.valid) {
-      costBox.innerHTML = `<span class="vt-muted">${escapeHtml(
-        field("rewardNaira").value || field("slots").value
-          ? cost.error
-          : "Enter a reward and number of workers to see the cost."
-      )}</span>`;
-      return;
-    }
+  function drawChoices() {
+    $("#f-groups").innerHTML = Object.entries(POST_GROUPS)
+      .map(([key, g]) => chip("group", key, g.label, key === state.group)).join("");
 
-    costBox.innerHTML = `
+    $("#f-platforms").innerHTML = Object.keys(group().platforms || {})
+      .map((name) => chip("platform", name, name, name === state.platform)).join("");
+
+    $("#f-tasks").innerHTML = Object.entries(taskList())
+      .map(([name, price]) => chip("task", name, `${name} · ${formatNaira(price * 100)}`, name === state.task)).join("");
+
+    $("#f-proofs").innerHTML = ["screenshot", "text"]
+      .map((key) => chip("proof", key, key === "text" ? "Text only" : "Screenshot", key === state.proof)).join("");
+
+    $("#f-shots").innerHTML = Array.from({ length: MAX_SHOTS }, (_, i) =>
+      chip("shots", String(i + 1), String(i + 1), i + 1 === state.shots)).join("");
+
+    const ready = isCustom() || !!state.task;
+    $("#platform-wrap").hidden = !group().platforms;
+    $("#task-wrap").hidden = isCustom() || (!!group().platforms && !state.platform);
+    $("#details-wrap").hidden = !ready;
+    $("#shots-wrap").hidden = state.proof !== "screenshot";
+    form.querySelectorAll("[data-custom]").forEach((el) => (el.hidden = !isCustom()));
+    $("#link-label").textContent = isCustom()
+      ? "Task link (optional)"
+      : state.group === "referral" ? "Referral link" : "Task link";
+
+    updateCost();
+  }
+
+  function drawWants() {
+    const old = [...app.querySelectorAll("#f-wants input")].map((el) => el.value);
+    const isText = state.proof === "text";
+    const count = isText ? 1 : state.shots;
+
+    // Short limit, so four answers still fit in the submission instructions
+    $("#f-wants").innerHTML = Array.from({ length: count }, (_, i) =>
+      `<input class="vt-input" style="margin-bottom:8px" maxlength="${isText ? 250 : 55}" value="${escapeHtml(old[i] || "")}"
+         placeholder="${isText ? "What text should workers send?" : `Screenshot ${i + 1}: what should it show?`}">`
+    ).join("");
+  }
+
+  function drawSteps() {
+    const full = state.steps.length >= MAX_STEPS;
+    $("#step-count").textContent = `${state.steps.length} of ${MAX_STEPS} steps added`;
+    $("#f-step").disabled = full;
+    $("#add-step").disabled = full;
+    $("#step-list").innerHTML = state.steps.map((text, i) =>
+      `<li><span>${escapeHtml(text)}</span><button type="button" class="vt-link" data-remove="${i}" aria-label="Remove step ${i + 1}">×</button></li>`
+    ).join("");
+  }
+
+  function addStep() {
+    const text = $("#f-step").value.trim();
+    if (!text || state.steps.length >= MAX_STEPS) return;
+    state.steps.push(text);
+    $("#f-step").value = "";
+    drawSteps();
+  }
+
+  function costRows(cost) {
+    return `
       <div class="vt-row"><span>Rewards</span><span>${escapeHtml(formatNaira(cost.totalRewardKobo))}</span></div>
       <div class="vt-row"><span>Fee (${RULES.FEE_PERCENT}%)</span><span>${escapeHtml(formatNaira(cost.totalFeeKobo))}</span></div>
       <div class="vt-row"><strong>You pay</strong><strong>${escapeHtml(formatNaira(cost.totalKobo))}</strong></div>`;
   }
 
-  field("platform").addEventListener("change", () => {
-    const p = currentPlatform();
-    const hasTypes = !!(p && p.types.length);
+  function updateCost() {
+    const cost = calcCost(reward(), $("#f-slots").value);
+    $("#cost-box").innerHTML = reward() && cost.valid
+      ? costRows(cost)
+      : `<span class="vt-muted">Enter a reward and number of workers to see the cost.</span>`;
+  }
 
-    typeWrap.hidden = !hasTypes;
-    catWrap.hidden = !(p && p.key === "custom");
-    field("rewardNaira").readOnly = hasTypes;
-    rewardNote.hidden = !hasTypes;
+  /* Turns the form into what the server expects, or returns { error } */
+  function readForm() {
+    const custom = isCustom();
 
-    field("type").innerHTML = hasTypes
-      ? `<option value="">Choose one...</option>` +
-        p.types
-          .map((t, i) => `<option value="${i}">${escapeHtml(t[0])} (${escapeHtml(formatNaira(t[1] * 100))})</option>`)
-          .join("")
-      : "";
+    if (group().platforms && !state.platform) return { error: "Please choose a platform." };
+    if (!custom && !state.task) return { error: "Please choose a task." };
 
-    if (hasTypes) field("rewardNaira").value = "";
-    updateCost();
-  });
+    if (custom) addStep(); // keep a step typed but not yet added
 
-  field("type").addEventListener("change", () => {
-    const t = currentType();
-    const p = currentPlatform();
+    const link = $("#f-link").value.trim();
+    const slots = Number($("#f-slots").value);
+    const wants = [...app.querySelectorAll("#f-wants input")].map((el) => el.value.trim());
 
-    if (t) {
-      field("rewardNaira").value = t[1];
-      if (!titleEdited) field("title").value = `${p.label}: ${t[0]}`.slice(0, RULES.TITLE_MAX);
+    if (!custom && !safeHttpsUrl(link)) return { error: "Please paste a link that starts with https://" };
+    if (custom && !state.steps.length) return { error: "Add at least one step to follow." };
+    if (custom && (!Number.isInteger(reward()) || reward() < CUSTOM_MIN_REWARD)) {
+      return { error: `Reward must be at least ₦${CUSTOM_MIN_REWARD}.` };
+    }
+    if (!Number.isInteger(slots) || slots < MIN_WORKERS) return { error: `You need at least ${MIN_WORKERS} workers.` };
+    if (custom && wants.some((w) => !w)) return { error: "Say what workers should submit." };
+
+    const name = state.platform && state.group === "social" ? `${state.platform} ${state.task}` : state.task;
+
+    const result = validateTaskForm({
+      title: custom ? $("#f-title").value : name,
+      instructions: custom
+        ? state.steps.map((step, i) => `${i + 1}. ${step}`).join("\n")
+        : `Open the task link and complete this task: ${name}. Then take a screenshot that shows you did it.`,
+      link,
+      category: group().category,
+      rewardNaira: String(reward()),
+      slots: String(slots),
+    });
+
+    if (result.error) return { error: result.error };
+
+    const deadline = new Date($("#f-deadline").value);
+
+    if (Number.isNaN(deadline.getTime())) return { error: "Please choose a deadline." };
+    if (deadline.getTime() < Date.now() + 30 * 60 * 1000) return { error: "The deadline must be at least 30 minutes from now." };
+    if (deadline.getTime() > Date.now() + EXTRA.MAX_DEADLINE_DAYS * 86400000) {
+      return { error: `The deadline cannot be more than ${EXTRA.MAX_DEADLINE_DAYS} days away.` };
     }
 
-    updateCost();
+    const proofType = custom ? state.proof : "screenshot";
+    const screenshotCount = custom && proofType === "screenshot" ? state.shots : 1;
+
+    let submitInstructions = `Upload a screenshot showing the completed task: ${name}.`;
+    if (custom) {
+      submitInstructions = proofType === "text"
+        ? wants[0]
+        : wants.map((w, i) => `Screenshot ${i + 1}: ${w}`).join("\n");
+    }
+
+    if (submitInstructions.length < EXTRA.SUBMIT_MIN) return { error: "Please describe what to submit in a few more words." };
+
+    return {
+      body: {
+        ...result.clean,
+        platform: state.platform,
+        taskType: custom ? "Custom" : state.task,
+        deadline: deadline.toISOString(),
+        proofType,
+        screenshotCount,
+        submitInstructions,
+        requestId,
+      },
+    };
+  }
+
+  function showForm() {
+    preview.hidden = true;
+    form.hidden = false;
+    $("#post-heading").textContent = "Create a task";
+  }
+
+  function showPreview() {
+    const cost = calcCost(draft.rewardNaira, draft.slots);
+    const row = (label, value) =>
+      value ? `<label class="vt-label">${label}</label><p class="vt-pre">${escapeHtml(value)}</p>` : "";
+
+    preview.innerHTML = `
+      <div class="vt-card">
+        ${row("Task", draft.title)}
+        ${row("Platform", draft.platform)}
+        ${row("What to do", draft.instructions)}
+        ${row("Task link", draft.link)}
+        ${row("Reward per worker", formatNaira(Number(draft.rewardNaira) * 100))}
+        ${row("Workers needed", String(draft.slots))}
+        ${row("Deadline", formatDateTime(new Date(draft.deadline)))}
+        ${row("What to submit", draft.submitInstructions)}
+        <div class="vt-cost">${costRows(cost)}</div>
+        <p class="vt-note">Every new task is checked by an admin before it goes live.</p>
+        <div class="vt-error" id="publish-error" role="alert"></div>
+        <div class="vt-actions">
+          <button type="button" class="vt-btn vt-ghost vt-sm" id="edit-task">Edit task</button>
+          <button type="button" class="vt-btn vt-sm" id="publish-task">Publish task</button>
+        </div>
+      </div>`;
+
+    form.hidden = true;
+    preview.hidden = false;
+    $("#post-heading").textContent = "Review your task";
+    window.scrollTo(0, 0);
+
+    $("#edit-task").addEventListener("click", showForm);
+    $("#publish-task").addEventListener("click", publish);
+  }
+
+  async function publish() {
+    const button = $("#publish-task");
+    const edit = $("#edit-task");
+    setBusy(button, true, "Posting...");
+    edit.disabled = true;
+
+    try {
+      await callServer(FN.createTask, draft);
+      showToast("Task sent for review.", "success");
+      ctx.go("/my-tasks");
+    } catch (err) {
+      $("#publish-error").textContent = friendlyError(err);
+      setBusy(button, false);
+      edit.disabled = false;
+    }
+  }
+
+  form.addEventListener("click", (event) => {
+    const button = event.target.closest("button");
+    if (!button) return;
+    const data = button.dataset;
+
+    if (button.id === "add-step") { addStep(); return; }
+    if (data.remove !== undefined) { state.steps.splice(Number(data.remove), 1); drawSteps(); return; }
+
+    if (data.group) Object.assign(state, { group: data.group, platform: "", task: data.group === "referral" ? "Referral Link" : "" });
+    else if (data.platform) Object.assign(state, { platform: data.platform, task: "" });
+    else if (data.task) state.task = data.task;
+    else if (data.proof) state.proof = data.proof;
+    else if (data.shots) state.shots = Number(data.shots);
+    else return;
+
+    error.textContent = "";
+    drawWants();
+    drawChoices();
   });
 
-  field("title").addEventListener("input", () => {
-    titleEdited = field("title").value.trim() !== "";
+  $("#f-step").addEventListener("keydown", (event) => {
+    if (event.key !== "Enter") return;
+    event.preventDefault();
+    addStep();
   });
 
   form.addEventListener("input", updateCost);
-  updateCost();
 
-  form.addEventListener("submit", async (event) => {
+  form.addEventListener("submit", (event) => {
     event.preventDefault();
     error.textContent = "";
 
-    const platform = currentPlatform();
-
-    if (!platform) {
-      error.textContent = "Please choose a platform.";
-      return;
-    }
-
-    const type = currentType();
-
-    if (platform.types.length && !type) {
-      error.textContent = "Please choose a task type.";
-      return;
-    }
-
-    const result = validateTaskForm({
-      title: field("title").value,
-      instructions: field("instructions").value,
-      link: field("link").value,
-      category: platform.key === "custom" ? field("category").value : platform.category,
-      rewardNaira: field("rewardNaira").value,
-      slots: field("slots").value,
-    });
+    const result = readForm();
 
     if (result.error) {
       error.textContent = result.error;
       return;
     }
 
-    const deadline = new Date(field("deadline").value);
-
-    if (!field("deadline").value || Number.isNaN(deadline.getTime())) {
-      error.textContent = "Please choose a deadline.";
-      return;
-    }
-
-    if (deadline.getTime() < Date.now() + 30 * 60 * 1000) {
-      error.textContent = "The deadline must be at least 30 minutes from now.";
-      return;
-    }
-
-    if (deadline.getTime() > Date.now() + EXTRA.MAX_DEADLINE_DAYS * 86400000) {
-      error.textContent = `The deadline cannot be more than ${EXTRA.MAX_DEADLINE_DAYS} days away.`;
-      return;
-    }
-
-    const proofType = field("proofType").value;
-
-    if (!PROOF_TYPES[proofType]) {
-      error.textContent = "Please choose the proof required.";
-      return;
-    }
-
-    const submitInstructions = field("submitInstructions").value.trim();
-
-    if (submitInstructions.length < EXTRA.SUBMIT_MIN || submitInstructions.length > EXTRA.SUBMIT_MAX) {
-      error.textContent = `Submission instructions must be ${EXTRA.SUBMIT_MIN} to ${EXTRA.SUBMIT_MAX} characters.`;
-      return;
-    }
-
-    setBusy(button, true, "Posting...");
-
-    try {
-      await callServer(FN.createTask, {
-        ...result.clean,
-        platform: platform.key,
-        taskType: type ? type[0] : "Custom",
-        deadline: deadline.toISOString(),
-        proofType,
-        submitInstructions,
-        requestId,
-      });
-
-      showToast("Task sent for review.", "success");
-      ctx.go("/my-tasks");
-    } catch (err) {
-      error.textContent = friendlyError(err);
-      setBusy(button, false);
-    }
+    draft = result.body;
+    showPreview();
   });
+
+  drawWants();
+  drawSteps();
+  drawChoices();
 }
 
 /* =========================================
@@ -2042,7 +2161,7 @@ const PAGES = {
 };
 
 // Change this number each time you update the app.
-const APP_VERSION = "2";
+const APP_VERSION = "3";
 
 const brand = document.querySelector(".vt-brand");
 if (brand) {
