@@ -326,14 +326,8 @@ const workerKobo = (price) => Math.floor(Number(price) * (100 - RULES.FEE_PERCEN
 // New tasks store costPerSlotKobo. Older tasks paid the fee on top.
 const costPerSlot = (task) => task.costPerSlotKobo || calcCost(task.rewardNaira, 1).costPerSlotKobo;
 
-// helpers.js rejects prices under ₦20, but some listed tasks cost less.
-// Check those as ₦20; the real price is still the one charged.
-const HELPER_MIN = 20;
-const helperPrice = (price) => (Number(price) > 0 ? Math.max(Number(price), HELPER_MIN) : price);
-const checkTask = (form) => validateTaskForm({ ...form, rewardNaira: String(helperPrice(form.rewardNaira)) });
-
 function postCost(price, slots) {
-  const check = calcCost(helperPrice(price), slots);
+  const check = calcCost(price, slots);
   if (!check.valid) return check;
   const totalKobo = Number(price) * 100 * Number(slots);
   const totalRewardKobo = workerKobo(price) * Number(slots);
@@ -352,7 +346,7 @@ const LOCAL = {
     if (Number(body.slots) < MIN_WORKERS) fail(`You need at least ${MIN_WORKERS} workers.`);
     if (body.taskType === "Custom" && Number(body.rewardNaira) < CUSTOM_MIN_REWARD) fail(`Reward must be at least ₦${CUSTOM_MIN_REWARD}.`);
 
-    const check = checkTask({ ...body, category: body.category });
+    const check = validateTaskForm({ ...body, category: body.category });
     if (check.error) fail(check.error);
 
     if (!PROOF_TYPES[body.proofType]) fail("Please choose the proof required.");
@@ -1431,7 +1425,7 @@ async function renderPost(ctx) {
 
     const name = state.platform && state.group === "social" ? `${state.platform} ${state.task}` : state.task;
 
-    const result = checkTask({
+    const result = validateTaskForm({
       title: custom ? $("#f-title").value : name,
       instructions: custom
         ? state.steps.map((step, i) => `${i + 1}. ${step}`).join("\n")
@@ -1459,7 +1453,6 @@ async function renderPost(ctx) {
     return {
       body: {
         ...result.clean,
-        rewardNaira: String(reward()), // keep the real price
         platform: state.platform,
         taskType: custom ? "Custom" : state.task,
         proofType,
@@ -2248,7 +2241,7 @@ const PAGES = {
 };
 
 // Change this number each time you update the app.
-const APP_VERSION = "11";
+const APP_VERSION = "13";
 
 const brand = document.querySelector(".vt-brand");
 if (brand) {
