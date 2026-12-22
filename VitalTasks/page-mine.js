@@ -1,0 +1,302 @@
+import { RULES, db, escapeHtml, formatNaira, friendlyError, isValidTaskId, setBusy, showToast, submissionBadge, timeAgo, timeLeft } from "./helpers.js";
+import { collection, doc, getDoc, getDocs, query, where, limit } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { COL, FN, docsToList, spinner, emptyState, errorBox, taskCard, askText, proofHtml, app } from "./core.js";
+import { me, callServer } from "./server.js";
+
+/* =========================================
+   PAGE: my-tasks
+========================================= */
+
+/* =========================================
+   VITALTASKS: MINE
+   Two tabs: tasks I posted, and tasks I did (my submissions).
+========================================= */
+
+
+export async function renderMyTasks(ctx) {
+  const { app, user } = ctx;
+  const tab = ctx.query.get("tab") === "submitted" ? "submitted" : "posted";
+
+  const tabs = `
+    <div class="vt-tabs" role="group" aria-label="My tasks">
+      <a class="vt-chip" href="#/my-tasks" aria-pressed="${tab === "posted"}" style="display:inline-flex;align-items:center">Posted by me</a>
+      <a class="vt-chip" href="#/my-tasks?tab=submitted" aria-pressed="${tab === "submitted"}" style="display:inline-flex;align-items:center">Done by me</a>
+    </div>`;
+
+  app.innerHTML = `<h1 class="vt-h1">Mine</h1>${tabs}${spinner()}`;
+
+  const reload = () => renderMyTasks(ctx);
+
+  /* ---------- tasks I posted ---------- */
+
+  if (tab === "posted") {
+    let tasks;
+
+    try {
+      const snap = await getDocs(
+        query(
+          collection(db, COL.tasks),
+          where("posterId", "==", user.uid),
+          limit(300)
+        )
+      );
+      tasks = docsToList(snap);
+    } catch (error) {
+      if (ctx.isCurrent()) app.innerHTML = `<h1 class="vt-h1">Mine</h1>${tabs}${errorBox(error)}`;
+      return;
+    }
+
+    if (!ctx.isCurrent()) return;
+
+    const list = tasks.length
+      ? tasks
+          .map((task) => {
+            const canCancel = task.status === "pending_review" || task.status === "open";
+
+            return `
+              <div>
+                ${taskCard(task)}
+                <div class="vt-actions" style="margin:-4px 0 14px">
+                  <a class="vt-btn vt-ghost vt-sm" href="#/review/${escapeHtml(task.id)}">Review submissions</a>
+                  ${
+                    canCancel
+                      ? `<button type="button" class="vt-btn vt-danger vt-sm" data-cancel="${escapeHtml(task.id)}">Cancel task</button>`
+                      : ""
+                  }
+                </div>
+              </div>`;
+          })
+          .join("")
+      : emptyState("You have not posted any tasks yet.");
+
+    app.innerHTML = `<h1 class="vt-h1">Mine</h1>${tabs}${list}`;
+
+    app.querySelectorAll("[data-cancel]").forEach((button) => {
+      button.addEventListener("click", async () => {
+        if (!window.confirm("Cancel this task? Money for unused slots goes back to your wallet.")) return;
+
+        setBusy(button, true, "Cancelling...");
+
+        try {
+          await callServer(FN.cancelTask, { taskId: button.dataset.cancel });
+          showToast("Task cancelled.", "success");
+          reload();
+        } catch (error) {
+          showToast(friendlyError(error), "error");
+          setBusy(button, false);
+        }
+      });
+    });
+
+    return;
+  }
+
+  /* ---------- tasks I did ---------- */
+
+  let subs;
+
+  try {
+    const snap = await getDocs(
+      query(
+        collection(db, COL.submissions),
+        where("workerId", "==", user.uid),
+          limit(300)
+      )
+    );
+    subs = docsToList(snap);
+  } catch (error) {
+    if (ctx.isCurrent()) app.innerHTML = `<h1 class="vt-h1">Mine</h1>${tabs}${errorBox(error)}`;
+    return;
+  }
+
+  if (!ctx.isCurrent()) return;
+
+  const cards = subs.length
+    ? subs
+        .map((s) => {
+                    const left = s.status === "pending" && s.autoApproveAt ? timeLeft(s.autoApproveAt) : null;
+
+          return `
+            <div class="vt-card">
+              <div class="vt-row">
+                <strong>${escapeHtml(s.taskTitle || "Task")}</strong>
+                ${submissionBadge(s.status)}
+              </div>
+              <div class="vt-row" style="margin-top:6px">
+                ${s.rewardNaira ? `<span class="vt-reward">${escapeHtml(formatNaira(Number(s.rewardNaira) * 100))}</span>` : "<span></span>"}
+                <span class="vt-muted">${escapeHtml(timeAgo(s.createdAt))}</span>
+              </div>
+              ${left && !left.ended ? `<p class="vt-note">Auto-approves in ${escapeHtml(left.text)} if the poster does nothing.</p>` : ""}
+              ${s.rejectReason ? `<p class="vt-note">Reason: ${escapeHtml(s.rejectReason)}</p>` : ""}
+              ${proofHtml(s)}
+              <div class="vt-actions">
+                <a class="vt-btn vt-ghost vt-sm" href="#/task/${escapeHtml(s.taskId)}">View task</a>
+                ${
+                  s.status === "rejected"
+                    ? `<button type="button" class="vt-btn vt-sm" data-appeal="${escapeHtml(s.id)}">Appeal</button>`
+                    : ""
+                }
+              </div>
+            </div>`;
+        })
+        .join("")
+    : emptyState("You have not done any tasks yet.");
+
+  app.innerHTML = `<h1 class="vt-h1">Mine</h1>${tabs}${cards}`;
+
+  app.querySelectorAll("[data-appeal]").forEach((button) => {
+    button.addEventListener("click", async () => {
+      const reason = await askText({
+        title: "Appeal this rejection",
+        label: "Why should it be approved?",
+        min: RULES.APPEAL_MIN,
+        max: RULES.APPEAL_MAX,
+        confirmText: "Send appeal",
+      });
+
+      if (!reason) return;
+
+      setBusy(button, true, "Sending...");
+
+      try {
+        await callServer(FN.appeal, { submissionId: button.dataset.appeal, reason });
+        showToast("Appeal sent. An admin will look at it.", "success");
+        reload();
+      } catch (error) {
+        showToast(friendlyError(error), "error");
+        setBusy(button, false);
+      }
+    });
+  });
+}
+
+/* =========================================
+   PAGE: review
+========================================= */
+
+/* =========================================
+   VITALTASKS: REVIEW SUBMISSIONS (for the poster)
+   Approve pays the worker. Reject needs a reason, and the worker
+   may appeal to an admin.
+========================================= */
+
+
+export async function renderReview(ctx) {
+  const { app, user, params } = ctx;
+  const id = params.id;
+
+  if (!isValidTaskId(id)) {
+    app.innerHTML = `<div class="vt-card"><h1 class="vt-h1">Task not found</h1><a href="#/my-tasks">Back</a></div>`;
+    return;
+  }
+
+  app.innerHTML = spinner();
+
+  let task;
+  let subs;
+
+  try {
+    const snap = await getDoc(doc(db, COL.tasks, id));
+
+    if (!snap.exists() || snap.data().posterId !== user.uid) {
+      if (ctx.isCurrent()) {
+        app.innerHTML = `<div class="vt-card"><h1 class="vt-h1">Not available</h1><p class="vt-muted">Only the person who posted a task can review it.</p><a href="#/my-tasks">Back</a></div>`;
+      }
+      return;
+    }
+
+    task = { id: snap.id, ...snap.data() };
+
+    const found = await getDocs(
+      query(
+        collection(db, COL.submissions),
+        where("taskId", "==", id),
+          limit(300)
+      )
+    );
+    subs = docsToList(found);
+  } catch (error) {
+    if (ctx.isCurrent()) app.innerHTML = errorBox(error);
+    return;
+  }
+
+  if (!ctx.isCurrent()) return;
+
+  const cards = subs.length
+    ? subs
+        .map((s) => {
+                    const waiting = s.status === "pending";
+          const left = waiting && s.autoApproveAt ? timeLeft(s.autoApproveAt) : null;
+
+          return `
+            <div class="vt-card">
+              <div class="vt-row">
+                <span class="vt-muted">${escapeHtml(timeAgo(s.createdAt))}</span>
+                ${submissionBadge(s.status)}
+              </div>
+              ${s.note ? `<p class="vt-pre" style="margin-top:8px">${escapeHtml(s.note)}</p>` : ""}
+              ${proofHtml(s)}
+              ${left && !left.ended ? `<p class="vt-note">Auto-approves in ${escapeHtml(left.text)}.</p>` : ""}
+              ${s.rejectReason ? `<p class="vt-note">Your reason: ${escapeHtml(s.rejectReason)}</p>` : ""}
+              ${
+                waiting
+                  ? `<div class="vt-actions">
+                       <button type="button" class="vt-btn vt-sm" data-approve="${escapeHtml(s.id)}">Approve and pay</button>
+                       <button type="button" class="vt-btn vt-danger vt-sm" data-reject="${escapeHtml(s.id)}">Reject</button>
+                     </div>`
+                  : ""
+              }
+            </div>`;
+        })
+        .join("")
+    : emptyState("No submissions yet.");
+
+  app.innerHTML = `
+    <a class="vt-link" href="#/my-tasks">← Mine</a>
+    <h1 class="vt-h1" style="margin-top:10px">${escapeHtml(task.title)}</h1>
+    <p class="vt-muted" style="margin-bottom:14px">${subs.length} submission${subs.length === 1 ? "" : "s"}</p>
+    ${cards}`;
+
+  async function decide(button, body, doneMessage) {
+    setBusy(button, true, "Please wait...");
+
+    try {
+      await callServer(FN.reviewSubmission, body);
+      showToast(doneMessage, "success");
+      renderReview(ctx);
+    } catch (error) {
+      showToast(friendlyError(error), "error");
+      setBusy(button, false);
+    }
+  }
+
+  app.querySelectorAll("[data-approve]").forEach((button) => {
+    button.addEventListener("click", () =>
+      decide(
+        button,
+        { submissionId: button.dataset.approve, decision: "approve" },
+        "Approved. The worker has been paid."
+      )
+    );
+  });
+
+  app.querySelectorAll("[data-reject]").forEach((button) => {
+    button.addEventListener("click", async () => {
+      const reason = await askText({
+        title: "Reject this submission",
+        label: "Tell the worker why",
+        min: RULES.REASON_MIN,
+        max: RULES.REASON_MAX,
+        confirmText: "Reject",
+      });
+
+      if (!reason) return;
+
+      decide(
+        button,
+        { submissionId: button.dataset.reject, decision: "reject", reason },
+        "Rejected."
+      );
+    });
+  });
+}
