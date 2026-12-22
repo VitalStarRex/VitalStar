@@ -133,6 +133,13 @@ progress.vt-progress{width:100%;height:8px;margin-top:10px;accent-color:var(--cy
 .vt-steps{padding-left:22px}
 .vt-steps li{margin:6px 0;word-break:break-word}
 .vt-steps li button{margin-left:10px;font-size:18px}
+#f-groups{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#f-groups .vt-chip{min-height:56px;border-radius:14px;white-space:normal}
+.vt-pick summary{display:flex;align-items:center;justify-content:space-between;cursor:pointer;list-style:none}
+.vt-pick summary::-webkit-details-marker{display:none}
+.vt-pick summary::after{content:"▾";color:var(--muted)}
+.vt-pick[open] summary::after{content:"▴"}
+.vt-pick .vt-chips{margin-top:8px}
 `;
 
 if (typeof document !== "undefined" && !document.getElementById("vt-ui-styles")) {
@@ -1167,12 +1174,12 @@ async function renderPost(ctx) {
 
       <div id="platform-wrap">
         <label class="vt-label">Platform</label>
-        <div class="vt-chips" id="f-platforms"></div>
+        <details class="vt-pick"><summary class="vt-input" id="s-platform"></summary><div class="vt-chips" id="f-platforms"></div></details>
       </div>
 
       <div id="task-wrap">
         <label class="vt-label">Task</label>
-        <div class="vt-chips" id="f-tasks"></div>
+        <details class="vt-pick"><summary class="vt-input" id="s-task"></summary><div class="vt-chips" id="f-tasks"></div></details>
       </div>
 
       <div data-custom>
@@ -1196,11 +1203,15 @@ async function renderPost(ctx) {
           <label class="vt-label" for="f-reward">Reward per worker (₦)</label>
           <input class="vt-input" id="f-reward" type="number" inputmode="numeric" step="1"
                  min="${CUSTOM_MIN_REWARD}" max="${RULES.MAX_REWARD_NAIRA}" placeholder="Minimum ₦${CUSTOM_MIN_REWARD}">
+          <p class="vt-error" id="reward-error" hidden>Reward must be at least ₦${CUSTOM_MIN_REWARD}.</p>
         </div>
 
         <label class="vt-label" for="f-slots">Workers needed (minimum ${MIN_WORKERS})</label>
         <input class="vt-input" id="f-slots" type="number" inputmode="numeric" step="1"
                min="${MIN_WORKERS}" max="${RULES.MAX_SLOTS}" value="${MIN_WORKERS}">
+        <p class="vt-note" id="slots-total" aria-live="polite"></p>
+
+        <div class="vt-cost vt-row" id="reward-box"><span>Reward per worker</span><strong class="vt-reward" id="reward-show"></strong></div>
 
         <label class="vt-label" for="f-deadline">Deadline</label>
         <input class="vt-input" id="f-deadline" type="datetime-local" value="${toLocalInput(usual)}"
@@ -1208,7 +1219,7 @@ async function renderPost(ctx) {
 
         <div data-custom>
           <label class="vt-label">Proof required</label>
-          <div class="vt-chips" id="f-proofs"></div>
+        <details class="vt-pick"><summary class="vt-input" id="s-proof"></summary><div class="vt-chips" id="f-proofs"></div></details>
 
           <div id="shots-wrap">
             <label class="vt-label">How many screenshots?</label>
@@ -1223,7 +1234,10 @@ async function renderPost(ctx) {
       </div>
 
       <div class="vt-error" id="post-error" role="alert"></div>
-      <button class="vt-btn vt-block" type="submit">Preview task →</button>
+      <div class="vt-actions">
+        <button type="button" class="vt-btn vt-ghost" id="clear-task">Clear</button>
+        <button class="vt-btn" type="submit" style="flex:1">Preview task</button>
+      </div>
     </form>
 
     <div id="post-preview" hidden></div>`;
@@ -1257,12 +1271,18 @@ async function renderPost(ctx) {
     $("#f-proofs").innerHTML = ["screenshot", "text"]
       .map((key) => chip("proof", key, key === "text" ? "Text only" : "Screenshot", key === state.proof)).join("");
 
+    $("#s-platform").textContent = state.platform || "Choose platform";
+    $("#s-task").textContent = state.task ? `${state.task} · ${formatNaira(reward() * 100)}` : "Choose task";
+    $("#s-proof").textContent = state.proof === "text" ? "Text only" : "Screenshot";
+
     $("#f-shots").innerHTML = Array.from({ length: MAX_SHOTS }, (_, i) =>
       chip("shots", String(i + 1), String(i + 1), i + 1 === state.shots)).join("");
 
     const ready = isCustom() || !!state.task;
     $("#platform-wrap").hidden = !group().platforms;
-    $("#task-wrap").hidden = isCustom() || (!!group().platforms && !state.platform);
+    $("#reward-box").hidden = isCustom();
+    $("#reward-show").textContent = formatNaira(reward() * 100);
+    $("#task-wrap").hidden = isCustom() || state.group === "referral" || (!!group().platforms && !state.platform);
     $("#details-wrap").hidden = !ready;
     $("#shots-wrap").hidden = state.proof !== "screenshot";
     form.querySelectorAll("[data-custom]").forEach((el) => (el.hidden = !isCustom()));
@@ -1310,7 +1330,22 @@ async function renderPost(ctx) {
       <div class="vt-row"><strong>You pay</strong><strong>${escapeHtml(formatNaira(cost.totalKobo))}</strong></div>`;
   }
 
+  function updateHeading() {
+    const name = state.platform && state.group === "social" ? `${state.platform} ${state.task}` : state.task;
+    $("#post-heading").textContent = (isCustom() ? $("#f-title").value.trim() : state.task && name) || "Create a task";
+  }
+
   function updateCost() {
+    updateHeading();
+
+    const slots = Number($("#f-slots").value);
+    const each = reward();
+    const enough = each >= (isCustom() ? CUSTOM_MIN_REWARD : 1);
+    $("#slots-total").textContent = enough && slots >= MIN_WORKERS
+      ? `${slots} workers × ${formatNaira(each * 100)} = ${formatNaira(each * slots * 100)} before the fee`
+      : "";
+    $("#reward-error").hidden = !$("#f-reward").value || enough || !isCustom();
+
     const cost = calcCost(reward(), $("#f-slots").value);
     $("#cost-box").innerHTML = reward() && cost.valid
       ? costRows(cost)
@@ -1390,7 +1425,7 @@ async function renderPost(ctx) {
   function showForm() {
     preview.hidden = true;
     form.hidden = false;
-    $("#post-heading").textContent = "Create a task";
+    updateHeading();
   }
 
   function showPreview() {
@@ -1448,15 +1483,20 @@ async function renderPost(ctx) {
     if (!button) return;
     const data = button.dataset;
 
+    if (button.id === "clear-task") { renderPost(ctx); return; }
     if (button.id === "add-step") { addStep(); return; }
     if (data.remove !== undefined) { state.steps.splice(Number(data.remove), 1); drawSteps(); return; }
 
+    if (data.group) $("#f-link").value = "";
     if (data.group) Object.assign(state, { group: data.group, platform: "", task: data.group === "referral" ? "Referral Link" : "" });
     else if (data.platform) Object.assign(state, { platform: data.platform, task: "" });
     else if (data.task) state.task = data.task;
     else if (data.proof) state.proof = data.proof;
     else if (data.shots) state.shots = Number(data.shots);
     else return;
+
+    const picker = button.closest("details");
+    if (picker) picker.open = false;
 
     error.textContent = "";
     drawWants();
@@ -2161,7 +2201,7 @@ const PAGES = {
 };
 
 // Change this number each time you update the app.
-const APP_VERSION = "3";
+const APP_VERSION = "4";
 
 const brand = document.querySelector(".vt-brand");
 if (brand) {
