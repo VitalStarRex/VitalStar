@@ -266,7 +266,7 @@ function askText({
    browser console. Use it for building and testing only.
 ========================================= */
 
-const USE_EDGE_FUNCTIONS = false; // Wallet deposits use the shared VitalStar Paystack function below.
+const USE_EDGE_FUNCTIONS = false;
 
 const fail = (message) => {
   throw new Error(message);
@@ -284,32 +284,38 @@ async function mustBeAdmin() {
   return user;
 }
 
-// Shared VitalStar wallet: users/{uid}.walletBalanceKobo and users/{uid}/transactions.
+// The main Vitalstar wallet: users/{userId}
 const walletRef = (uid) => doc(db, "users", uid);
-const walletTransactionsRef = (uid) => collection(db, "users", uid, "transactions");
-const walletBalance = (snap) => {
-  if (!snap.exists()) return 0;
-  const data = snap.data();
-  // Support older VitalStar profiles whose walletBalance was stored in naira.
-  return Number(data.walletBalanceKobo ?? (Number(data.walletBalance || 0) * 100));
-};
 
-// Call this AFTER all reads. Adds (or removes) money and writes a history line.
-function moveMoney(tx, uid, balanceBefore, deltaKobo, description, ref = "") {
-  const isEarning = deltaKobo > 0 && /paid:|paid \(appeal\)/i.test(description);
-  tx.set(walletRef(uid), {
-    walletBalanceKobo: balanceBefore + deltaKobo,
-    ...(isEarning ? { totalEarnedKobo: increment(deltaKobo) } : {}),
-    walletUpdatedAt: serverTimestamp(),
-  }, { merge: true });
-  tx.set(doc(walletTransactionsRef(uid)), {
-    amountKobo: deltaKobo,
-    direction: deltaKobo >= 0 ? "credit" : "debit",
-    type: isEarning ? "task_earning" : (deltaKobo < 0 ? "task_payment" : "wallet_credit"),
-    status: "success",
+// Reads a money field as kobo: nameKobo first, then the naira field.
+const fieldKobo = (data, name) =>
+  Number(data[`${name}Kobo`] ?? Math.round(Number(data[name] || 0) * 100));
+
+const walletBalance = (snap) => (snap.exists() ? fieldKobo(snap.data(), "walletBalance") : 0);
+
+// Writes only the field(s) the profile already uses, so both apps agree.
+function moneyFields(data, name, kobo) {
+  const out = {};
+  if (data[`${name}Kobo`] !== undefined || data[name] === undefined) out[`${name}Kobo`] = kobo;
+  if (data[name] !== undefined) out[name] = kobo / 100;
+  return out;
+}
+
+// Call inside a transaction, after tx.get(walletRef(uid)).
+function moveMoney(tx, uid, snap, deltaKobo, description, ref = "") {
+  if (!snap.exists()) fail("Wallet profile not found.");
+  const data = snap.data();
+  const earning = description.startsWith("Paid");
+  const changes = moneyFields(data, "walletBalance", walletBalance(snap) + deltaKobo);
+  if (earning) Object.assign(changes, moneyFields(data, "totalEarned", fieldKobo(data, "totalEarned") + deltaKobo));
+  tx.update(walletRef(uid), changes);
+  tx.set(doc(collection(db, "users", uid, "transactions")), {
+    amountKobo: Math.abs(deltaKobo),
+    direction: deltaKobo < 0 ? "debit" : "credit",
+    type: earning ? "task_earning" : deltaKobo < 0 ? "task_payment" : "credit",
+    status: "completed",
     description,
     ref,
-    currency: "NGN",
     createdAt: serverTimestamp(),
   });
 }
@@ -361,7 +367,7 @@ const LOCAL = {
         fail(`Not enough money. You need ${formatNaira(cost.totalKobo)} but your wallet has ${formatNaira(balance)}.`);
       }
 
-      moveMoney(tx, user.uid, balance, -cost.totalKobo, `Posted task: ${check.clean.title}`, taskId);
+      moveMoney(tx, user.uid, walletSnap, -cost.totalKobo, `Posted task: ${check.clean.title}`, taskId);
 
       tx.set(taskRef, {
         ...check.clean,
@@ -399,7 +405,7 @@ const LOCAL = {
       const unused = Math.max(0, Number(task.slots) - Number(task.slotsTaken || 0));
       const refund = unused * costPerSlot(task);
 
-      if (refund > 0) moveMoney(tx, user.uid, walletBalance(walletSnap), refund, `Refund: ${task.title}`, taskSnap.id);
+      if (refund > 0) moveMoney(tx, user.uid, walletSnap, refund, `Refund: ${task.title}`, taskSnap.id);
       tx.update(taskRef, { status: "cancelled" });
     });
 
@@ -483,7 +489,7 @@ const LOCAL = {
 
       if (body.decision === "approve") {
         const workerWallet = await tx.get(walletRef(sub.workerId));
-        moveMoney(tx, sub.workerId, walletBalance(workerWallet), Math.round(Number(sub.rewardNaira) * 100), `Paid: ${sub.taskTitle}`, subSnap.id);
+        moveMoney(tx, sub.workerId, workerWallet, Math.round(Number(sub.rewardNaira) * 100), `Paid: ${sub.taskTitle}`, subSnap.id);
         tx.update(subRef, { status: "approved", reviewedAt: serverTimestamp() });
       } else if (body.decision === "reject") {
         const reason = String(body.reason || "").trim();
@@ -534,10 +540,13 @@ const LOCAL = {
     const user = me();
     const snap = await getDoc(walletRef(user.uid));
     const list = await getDocs(
-      query(walletTransactionsRef(user.uid), orderBy("createdAt", "desc"), limit(30))
+      query(collection(db, "users", user.uid, "transactions"), orderBy("createdAt", "desc"), limit(30))
     );
 
-    return { balanceKobo: walletBalance(snap), transactions: docsToList(list) };
+    return { balanceKobo: walletBalance(snap), transactions: docsToList(list).map((t) => {
+      const kobo = Math.abs(Number(t.amountKobo ?? Number(t.amountNaira ?? t.amount ?? 0) * 100));
+      return { ...t, amountKobo: t.direction === "debit" ? -kobo : kobo };
+    }) };
   },
 
   /* ----- admin: approve or reject a new task ----- */
@@ -560,7 +569,7 @@ const LOCAL = {
 
         const walletSnap = await tx.get(walletRef(task.posterId));
         const refund = Number(task.slots) * costPerSlot(task);
-        moveMoney(tx, task.posterId, walletBalance(walletSnap), refund, `Refund (rejected): ${task.title}`, taskSnap.id);
+        moveMoney(tx, task.posterId, walletSnap, refund, `Refund (rejected): ${task.title}`, taskSnap.id);
         tx.update(taskRef, { status: "rejected", rejectReason: reason });
       } else {
         fail("Unknown decision.");
@@ -590,13 +599,13 @@ const LOCAL = {
 
       if (body.decision === "uphold") {
         const workerWallet = await tx.get(walletRef(sub.workerId));
-        moveMoney(tx, sub.workerId, walletBalance(workerWallet), Math.round(Number(sub.rewardNaira) * 100), `Paid (appeal): ${sub.taskTitle}`, subSnap.id);
+        moveMoney(tx, sub.workerId, workerWallet, Math.round(Number(sub.rewardNaira) * 100), `Paid (appeal): ${sub.taskTitle}`, subSnap.id);
         tx.update(subRef, { status: "approved" });
         tx.update(appealRef, { status: "upheld", resolvedAt: serverTimestamp() });
       } else if (body.decision === "deny") {
         const posterWallet = await tx.get(walletRef(sub.posterId));
         const refund = costPerSlot(sub);
-        moveMoney(tx, sub.posterId, walletBalance(posterWallet), refund, `Refund (appeal denied): ${sub.taskTitle}`, subSnap.id);
+        moveMoney(tx, sub.posterId, posterWallet, refund, `Refund (appeal denied): ${sub.taskTitle}`, subSnap.id);
         tx.update(subRef, { status: "rejected_final" });
         tx.update(appealRef, { status: "denied", adminNote: String(body.note || ""), resolvedAt: serverTimestamp() });
       } else {
@@ -610,6 +619,7 @@ const LOCAL = {
   /* ----- admin: put money in someone's wallet (for testing) ----- */
   async [FN.adminCredit](body) {
     await mustBeAdmin();
+    fail("Test crediting is off: this is now the real Vitalstar wallet.");
     const uid = String(body.uid || "").trim();
     const naira = Number(body.amountNaira);
 
@@ -618,7 +628,7 @@ const LOCAL = {
 
     await runTransaction(db, async (tx) => {
       const snap = await tx.get(walletRef(uid));
-      moveMoney(tx, uid, walletBalance(snap), naira * 100, "Credited by admin");
+      moveMoney(tx, uid, snap, naira * 100, "Credited by admin");
     });
 
     return {};
@@ -1914,62 +1924,17 @@ async function renderWallet(ctx) {
     <div class="vt-card">
       <div class="vt-muted">Available balance</div>
       <div class="vt-big">${escapeHtml(formatNaira(data.balanceKobo))}</div>
-      <p class="vt-muted">Your VitalStar Wallet is shared with task payments and earnings.</p>
-      <button class="vt-btn vt-btn-primary" id="vt-deposit">Add money with Paystack</button>
-    </div>
-
-    <div class="vt-card" id="vt-deposit-panel" hidden>
-      <strong>Fund your wallet</strong>
-      <label class="vt-label" for="vt-deposit-amount">Amount (₦100–₦15,000)</label>
-      <input class="vt-input" id="vt-deposit-amount" type="number" min="100" max="15000" step="1" inputmode="numeric" placeholder="Enter amount in naira">
-      <div class="vt-row" style="margin-top:10px">
-        <button class="vt-btn" id="vt-deposit-cancel" type="button">Cancel</button>
-        <button class="vt-btn vt-btn-primary" id="vt-deposit-pay" type="button">Continue to Paystack</button>
-      </div>
-      <p class="vt-muted" id="vt-deposit-status" aria-live="polite"></p>
     </div>
 
     <div class="vt-card">
-      <div class="vt-muted">Your user ID</div>
+      <div class="vt-muted">Your user ID (an admin needs it to credit your wallet)</div>
       <div class="vt-pre" style="margin-top:6px;font-family:monospace;font-size:13px">${escapeHtml(ctx.user.uid)}</div>
     </div>
 
     <div class="vt-card">
-      <strong>Wallet history</strong>
+      <strong>History</strong>
       <div style="margin-top:8px">${history}</div>
     </div>`;
-
-  const depositPanel = app.querySelector("#vt-deposit-panel");
-  app.querySelector("#vt-deposit").addEventListener("click", () => {
-    depositPanel.hidden = false;
-    app.querySelector("#vt-deposit-amount").focus();
-  });
-  app.querySelector("#vt-deposit-cancel").addEventListener("click", () => { depositPanel.hidden = true; });
-  app.querySelector("#vt-deposit-pay").addEventListener("click", async (event) => {
-    const button = event.currentTarget;
-    const amountNaira = Number(app.querySelector("#vt-deposit-amount").value);
-    const status = app.querySelector("#vt-deposit-status");
-    if (!Number.isSafeInteger(amountNaira) || amountNaira < 100 || amountNaira > 15000) {
-      status.textContent = "Enter a whole amount between ₦100 and ₦15,000.";
-      return;
-    }
-    button.disabled = true;
-    button.textContent = "Preparing secure checkout…";
-    status.textContent = "Connecting to Paystack…";
-    try {
-      // Uses the existing helpers.js Supabase request wrapper, which attaches the signed-in Firebase ID token.
-      const result = await supabaseRequest("create-deposit", { amountNaira, currency: "NGN" });
-      const checkoutUrl = result?.authorization_url || result?.checkoutUrl || result?.data?.authorization_url;
-      if (!checkoutUrl || !/^https:\/\/checkout\.paystack\.com\//i.test(checkoutUrl)) {
-        throw new Error("The payment service did not return a valid Paystack checkout link.");
-      }
-      window.location.assign(checkoutUrl);
-    } catch (error) {
-      status.textContent = error?.message || "Unable to start your deposit. Please try again.";
-      button.disabled = false;
-      button.textContent = "Continue to Paystack";
-    }
-  });
 }
 
 /* =========================================
@@ -2276,7 +2241,7 @@ const PAGES = {
 };
 
 // Change this number each time you update the app.
-const APP_VERSION = "9";
+const APP_VERSION = "10";
 
 const brand = document.querySelector(".vt-brand");
 if (brand) {
