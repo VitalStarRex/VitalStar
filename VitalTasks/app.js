@@ -266,7 +266,7 @@ function askText({
    browser console. Use it for building and testing only.
 ========================================= */
 
-const USE_EDGE_FUNCTIONS = false;
+const USE_EDGE_FUNCTIONS = false; // Wallet deposits use the shared VitalStar Paystack function below.
 
 const fail = (message) => {
   throw new Error(message);
@@ -284,16 +284,32 @@ async function mustBeAdmin() {
   return user;
 }
 
-const walletRef = (uid) => doc(db, "wallets", uid);
-const walletBalance = (snap) => (snap.exists() ? Number(snap.data().balanceKobo || 0) : 0);
+// Shared VitalStar wallet: users/{uid}.walletBalanceKobo and users/{uid}/transactions.
+const walletRef = (uid) => doc(db, "users", uid);
+const walletTransactionsRef = (uid) => collection(db, "users", uid, "transactions");
+const walletBalance = (snap) => {
+  if (!snap.exists()) return 0;
+  const data = snap.data();
+  // Support older VitalStar profiles whose walletBalance was stored in naira.
+  return Number(data.walletBalanceKobo ?? (Number(data.walletBalance || 0) * 100));
+};
 
 // Call this AFTER all reads. Adds (or removes) money and writes a history line.
 function moveMoney(tx, uid, balanceBefore, deltaKobo, description, ref = "") {
-  tx.set(walletRef(uid), { balanceKobo: balanceBefore + deltaKobo }, { merge: true });
-  tx.set(doc(collection(db, "wallets", uid, "transactions")), {
+  const isEarning = deltaKobo > 0 && /paid:|paid \(appeal\)/i.test(description);
+  tx.set(walletRef(uid), {
+    walletBalanceKobo: balanceBefore + deltaKobo,
+    ...(isEarning ? { totalEarnedKobo: increment(deltaKobo) } : {}),
+    walletUpdatedAt: serverTimestamp(),
+  }, { merge: true });
+  tx.set(doc(walletTransactionsRef(uid)), {
     amountKobo: deltaKobo,
+    direction: deltaKobo >= 0 ? "credit" : "debit",
+    type: isEarning ? "task_earning" : (deltaKobo < 0 ? "task_payment" : "wallet_credit"),
+    status: "success",
     description,
     ref,
+    currency: "NGN",
     createdAt: serverTimestamp(),
   });
 }
@@ -518,7 +534,7 @@ const LOCAL = {
     const user = me();
     const snap = await getDoc(walletRef(user.uid));
     const list = await getDocs(
-      query(collection(db, "wallets", user.uid, "transactions"), orderBy("createdAt", "desc"), limit(30))
+      query(walletTransactionsRef(user.uid), orderBy("createdAt", "desc"), limit(30))
     );
 
     return { balanceKobo: walletBalance(snap), transactions: docsToList(list) };
@@ -1898,17 +1914,62 @@ async function renderWallet(ctx) {
     <div class="vt-card">
       <div class="vt-muted">Available balance</div>
       <div class="vt-big">${escapeHtml(formatNaira(data.balanceKobo))}</div>
+      <p class="vt-muted">Your VitalStar Wallet is shared with task payments and earnings.</p>
+      <button class="vt-btn vt-btn-primary" id="vt-deposit">Add money with Paystack</button>
+    </div>
+
+    <div class="vt-card" id="vt-deposit-panel" hidden>
+      <strong>Fund your wallet</strong>
+      <label class="vt-label" for="vt-deposit-amount">Amount (₦100–₦15,000)</label>
+      <input class="vt-input" id="vt-deposit-amount" type="number" min="100" max="15000" step="1" inputmode="numeric" placeholder="Enter amount in naira">
+      <div class="vt-row" style="margin-top:10px">
+        <button class="vt-btn" id="vt-deposit-cancel" type="button">Cancel</button>
+        <button class="vt-btn vt-btn-primary" id="vt-deposit-pay" type="button">Continue to Paystack</button>
+      </div>
+      <p class="vt-muted" id="vt-deposit-status" aria-live="polite"></p>
     </div>
 
     <div class="vt-card">
-      <div class="vt-muted">Your user ID (an admin needs it to credit your wallet)</div>
+      <div class="vt-muted">Your user ID</div>
       <div class="vt-pre" style="margin-top:6px;font-family:monospace;font-size:13px">${escapeHtml(ctx.user.uid)}</div>
     </div>
 
     <div class="vt-card">
-      <strong>History</strong>
+      <strong>Wallet history</strong>
       <div style="margin-top:8px">${history}</div>
     </div>`;
+
+  const depositPanel = app.querySelector("#vt-deposit-panel");
+  app.querySelector("#vt-deposit").addEventListener("click", () => {
+    depositPanel.hidden = false;
+    app.querySelector("#vt-deposit-amount").focus();
+  });
+  app.querySelector("#vt-deposit-cancel").addEventListener("click", () => { depositPanel.hidden = true; });
+  app.querySelector("#vt-deposit-pay").addEventListener("click", async (event) => {
+    const button = event.currentTarget;
+    const amountNaira = Number(app.querySelector("#vt-deposit-amount").value);
+    const status = app.querySelector("#vt-deposit-status");
+    if (!Number.isSafeInteger(amountNaira) || amountNaira < 100 || amountNaira > 15000) {
+      status.textContent = "Enter a whole amount between ₦100 and ₦15,000.";
+      return;
+    }
+    button.disabled = true;
+    button.textContent = "Preparing secure checkout…";
+    status.textContent = "Connecting to Paystack…";
+    try {
+      // Uses the existing helpers.js Supabase request wrapper, which attaches the signed-in Firebase ID token.
+      const result = await supabaseRequest("create-deposit", { amountNaira, currency: "NGN" });
+      const checkoutUrl = result?.authorization_url || result?.checkoutUrl || result?.data?.authorization_url;
+      if (!checkoutUrl || !/^https:\/\/checkout\.paystack\.com\//i.test(checkoutUrl)) {
+        throw new Error("The payment service did not return a valid Paystack checkout link.");
+      }
+      window.location.assign(checkoutUrl);
+    } catch (error) {
+      status.textContent = error?.message || "Unable to start your deposit. Please try again.";
+      button.disabled = false;
+      button.textContent = "Continue to Paystack";
+    }
+  });
 }
 
 /* =========================================
