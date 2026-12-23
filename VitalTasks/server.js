@@ -1,4 +1,4 @@
-import { RULES, auth, calcCost, db, formatNaira, isAdmin, isValidTaskId, safeHttpsUrl, supabaseRequest, validateTaskForm } from "./helpers.js";
+import { RULES, auth, calcCost, db, formatNaira, isAdmin, isValidTaskId, safeHttpsUrl, validateTaskForm } from "./helpers.js";
 import { collection, doc, getDoc, getDocs, query, orderBy, limit, runTransaction, serverTimestamp, increment, where, Timestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { COL, FN, docsToList, CUSTOM_MIN_REWARD, MIN_WORKERS, MAX_SHOTS, PROOF_TYPES, EXTRA, costPerSlot } from "./core.js";
 
@@ -423,8 +423,29 @@ export const LOCAL = {
   },
 };
 
+const VITALTASKS_URL = "https://htuteinliuvjenshcukk.supabase.co/functions/v1/vitaltasks";
+
+async function vitalTasksRequest(body) {
+  const idToken = await me().getIdToken();
+  let res;
+
+  try {
+    res = await fetch(VITALTASKS_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-Firebase-ID-Token": idToken },
+      body: JSON.stringify(body),
+    });
+  } catch {
+    fail("Cannot reach the server. If you were paying or posting, check before trying again.");
+  }
+
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) fail(data.error || data.message || "The server could not do that.");
+  return data;
+}
+
 export async function callServer(fn, body = {}) {
-  if (USE_EDGE_FUNCTIONS) return supabaseRequest("vitaltasks", { ...body, fn });
+  if (USE_EDGE_FUNCTIONS) return vitalTasksRequest({ ...body, fn });
 
   const handler = LOCAL[fn];
   if (!handler) fail("This is not available yet.");
