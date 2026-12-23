@@ -285,7 +285,7 @@ export const POST_GROUPS = {
   custom: { label: "✨ Custom Task", category: "other" },
 };
 
-export const CUSTOM_MIN_REWARD = 200;
+export const CUSTOM_MIN_REWARD = 210;
 export const MIN_WORKERS = 5;
 export const MAX_STEPS = 10;
 export const MAX_SHOTS = 4;
