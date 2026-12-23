@@ -14,7 +14,7 @@ import { callServer } from "./server.js";
 
 
 export async function renderTasks(ctx) {
-  const { app } = ctx;
+  const { app, user } = ctx;
 
   app.innerHTML = spinner("Loading tasks...");
 
@@ -25,7 +25,7 @@ export async function renderTasks(ctx) {
       query(
         collection(db, COL.tasks),
         where("status", "==", "open"),
-          limit(300)
+        limit(300)
       )
     );
     tasks = docsToList(snap);
@@ -37,31 +37,86 @@ export async function renderTasks(ctx) {
   if (!ctx.isCurrent()) return;
 
   let filter = "all";
+  let sort = "new";
+  const stats = { earned: "…", done: "…", pending: "…" };
+  const firstName = (user?.displayName || "").trim().split(/\s+/)[0];
+
+  const chip = (kind, key, label, on) =>
+    `<button type="button" class="vt-chip" data-${kind}="${escapeHtml(key)}" aria-pressed="${on}">${escapeHtml(label)}</button>`;
+
+  const stat = (key, label) =>
+    `<div><strong data-stat="${key}">${escapeHtml(String(stats[key]))}</strong><span>${label}</span></div>`;
 
   function draw() {
-    const shown = filter === "all" ? tasks : tasks.filter((t) => t.category === filter);
+    const shown = filter === "all" ? [...tasks] : tasks.filter((t) => t.category === filter);
+    if (sort === "pay") shown.sort((a, b) => shownKobo(b) - shownKobo(a));
 
     const chips = [["all", "All"], ...Object.entries(CATEGORIES)]
-      .map(
-        ([key, label]) =>
-          `<button type="button" class="vt-chip" data-filter="${escapeHtml(key)}" aria-pressed="${key === filter}">${escapeHtml(label)}</button>`
-      )
+      .map(([key, label]) => chip("filter", key, label, key === filter))
       .join("");
 
     app.innerHTML = `
-      <h1 class="vt-h1">Available tasks</h1>
+      <div class="vt-hero">
+        <h1 class="vt-h1">Hi${firstName ? " " + escapeHtml(firstName) : ""} 👋</h1>
+        <div class="vt-stats">
+          ${stat("earned", "Earned")}
+          ${stat("done", "Approved")}
+          ${stat("pending", "Pending")}
+        </div>
+      </div>
       <div class="vt-tabs" role="group" aria-label="Filter by category">${chips}</div>
+      <div class="vt-tabs" role="group" aria-label="Sort tasks">
+        ${chip("sort", "new", "Newest", sort === "new")}
+        ${chip("sort", "pay", "Highest pay", sort === "pay")}
+      </div>
       ${shown.length ? shown.map(taskCard).join("") : emptyState("No tasks here yet. Check back soon.")}`;
 
-    app.querySelectorAll("[data-filter]").forEach((button) => {
+    app.querySelectorAll("[data-filter], [data-sort]").forEach((button) => {
       button.addEventListener("click", () => {
-        filter = button.dataset.filter;
+        if (button.dataset.filter) filter = button.dataset.filter;
+        else sort = button.dataset.sort;
         draw();
       });
     });
   }
 
+  // Fills the three boxes after the list is already on screen
+  async function loadStats() {
+    try {
+      const snap = await getDocs(
+        query(collection(db, COL.submissions), where("workerId", "==", user.uid), limit(300))
+      );
+      const mine = docsToList(snap);
+      const approved = mine.filter((s) => s.status === "approved" || s.status === "paid");
+
+      const rewards = await Promise.all(
+        approved.map(async (s) => {
+          let task = tasks.find((t) => t.id === s.taskId);
+          if (!task) {
+            const found = await getDoc(doc(db, COL.tasks, s.taskId));
+            task = found.data();
+          }
+          return Math.round(Number(task?.rewardNaira || 0) * 100);
+        })
+      );
+
+      stats.earned = formatNaira(rewards.reduce((sum, kobo) => sum + kobo, 0));
+      stats.done = approved.length;
+      stats.pending = mine.filter((s) => s.status === "pending").length;
+    } catch (error) {
+      console.warn("Could not load earnings", error);
+      stats.earned = stats.done = stats.pending = "–";
+    }
+
+    if (!ctx.isCurrent()) return;
+    for (const key of Object.keys(stats)) {
+      const box = app.querySelector(`[data-stat="${key}"]`);
+      if (box) box.textContent = stats[key];
+    }
+  }
+
   draw();
+  loadStats();
 }
 
 /* =========================================
