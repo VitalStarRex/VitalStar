@@ -111,10 +111,11 @@ export async function renderMyTasks(ctx) {
 
   if (!ctx.isCurrent()) return;
 
-  const cards = subs.length
-    ? subs
-        .map((s) => {
-                    const left = s.status === "pending" && s.autoApproveAt ? timeLeft(s.autoApproveAt) : null;
+  const groupOf = (s) =>
+    s.status === "approved" || s.status === "paid" ? "paid" : s.status === "rejected" ? "rejected" : "pending";
+
+  const card = (s) => {
+          const left = s.status === "pending" && s.autoApproveAt ? timeLeft(s.autoApproveAt) : null;
 
           return `
             <div class="vt-card">
@@ -138,13 +139,36 @@ export async function renderMyTasks(ctx) {
                 }
               </div>
             </div>`;
-        })
-        .join("")
-    : emptyState("You have not done any tasks yet.");
+  };
 
-  app.innerHTML = `<h1 class="vt-h1">Mine</h1>${tabs}${cards}`;
+  const groups = [["pending", "⏳ Pending"], ["paid", "✅ Paid"], ["rejected", "❌ Rejected"]];
+  let status = "pending";
 
-  app.querySelectorAll("[data-appeal]").forEach((button) => {
+  function draw() {
+    const chips = groups
+      .map(([key, label]) =>
+        `<button type="button" class="vt-chip" data-status="${key}" aria-pressed="${key === status}">${label} (${subs.filter((s) => groupOf(s) === key).length})</button>`
+      )
+      .join("");
+
+    const shown = subs.filter((s) => groupOf(s) === status);
+
+    app.innerHTML = `<h1 class="vt-h1">Mine</h1>${tabs}
+      <div class="vt-tabs" role="group" aria-label="Filter by status">${chips}</div>
+      ${shown.length ? shown.map(card).join("") : emptyState(`No ${status} tasks yet.`)}`;
+
+    app.querySelectorAll("[data-status]").forEach((button) => {
+      button.addEventListener("click", () => {
+        status = button.dataset.status;
+        draw();
+      });
+    });
+
+    wireAppeals();
+  }
+
+  function wireAppeals() {
+    app.querySelectorAll("[data-appeal]").forEach((button) => {
     button.addEventListener("click", async () => {
       const reason = await askText({
         title: "Appeal this rejection",
@@ -167,7 +191,10 @@ export async function renderMyTasks(ctx) {
         setBusy(button, false);
       }
     });
-  });
+    });
+  }
+
+  draw();
 }
 
 /* =========================================
