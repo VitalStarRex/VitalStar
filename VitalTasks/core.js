@@ -273,7 +273,7 @@ export const SOCIAL = {
 };
 
 export const APPS_AND_SITES = {
-  "Apps": prices("App Download:50|App Installation:50|App Sign Up:100|App Login:30|App Testing:200|App Feedback:150|App Review:100|App Referral:100"),
+  "Apps": prices("App Download:50|App Installation:50|App Sign Up:100|App Login:30|App Testing:200|App Feedback:150|App Referral:100"),
   "Websites": prices("Website Visit:30|Website Sign Up:100|Website Login:30|Website Testing:200|Website Feedback:150|Website Review:100|Newsletter Subscription:50|Website Registration:100"),
 };
 
