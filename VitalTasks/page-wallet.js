@@ -85,6 +85,8 @@ export async function renderWallet(ctx) {
       <strong>${escapeHtml(formatNaira(data.balanceKobo))}</strong>
     </div>
 
+    <a class="vt-btn" style="display:block;text-align:center;text-decoration:none;margin-top:14px" href="https://vitalstar.web.app/wallet.html">Fund wallet</a>
+
     <div class="vtw-history">
       <h2>History</h2>
       ${history || `<div class="vtw-empty">No transactions yet.</div>`}
