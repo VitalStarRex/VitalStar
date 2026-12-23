@@ -262,30 +262,30 @@ export const prices = (text) => Object.fromEntries(text.split("|").map((x) => {
 }));
 
 export const SOCIAL = {
-  "YouTube": prices("Video View:10|Video Like:20|Video Comment:30|Channel Subscribe:50|Video Share:50"),
-  "Facebook": prices("Post Like:20|Post Comment:30|Page Follow:50|Group Join:40|Video View:10|Video Like:20|Post Share:50"),
-  "Instagram": prices("Post Like:20|Post Comment:30|Account Follow:50|Reel View:10|Reel Like:20|Story View:10"),
-  "TikTok": prices("Video View:10|Video Like:20|Video Comment:30|Account Follow:50|Video Share:50"),
-  "X (Twitter)": prices("Post Like:20|Post Comment:30|Account Follow:50|Post Repost:50"),
-  "Telegram": prices("Channel Join:40|Group Join:40|Post View:10"),
-  "WhatsApp": prices("Channel Follow:40|Group Join:40|Status View:10|Status Like:20|Channel Post View:10|Channel Post Reaction:20"),
-  "Snapchat": prices("Account Follow:50|Story View:10"),
+  "YouTube": prices("Video View:8|Video Like:15|Video Comment:23|Channel Subscribe:38|Video Share:38"),
+  "Facebook": prices("Post Like:15|Post Comment:23|Page Follow:38|Group Join:30|Video View:8|Video Like:15|Post Share:38"),
+  "Instagram": prices("Post Like:15|Post Comment:23|Account Follow:38|Reel View:8|Reel Like:15|Story View:8"),
+  "TikTok": prices("Video View:8|Video Like:15|Video Comment:23|Account Follow:38|Video Share:38"),
+  "X (Twitter)": prices("Post Like:15|Post Comment:23|Account Follow:38|Post Repost:38"),
+  "Telegram": prices("Channel Join:30|Group Join:30|Post View:5"),
+  "WhatsApp": prices("Channel Follow:30|Group Join:30|Status View:8|Status Like:15|Channel Post View:5|Channel Post Reaction:15"),
+  "Snapchat": prices("Account Follow:38|Story View:8"),
 };
 
 export const APPS_AND_SITES = {
-  "Apps": prices("App Download:50|App Installation:50|App Sign Up:100|App Login:30|App Testing:200|App Feedback:150|App Referral:100"),
-  "Websites": prices("Website Visit:30|Website Sign Up:100|Website Login:30|Website Testing:200|Website Feedback:150|Website Review:100|Newsletter Subscription:50|Website Registration:100"),
+  "Apps": prices("App Download:38|App Installation:38|App Sign Up:75|App Login:23|App Testing:150|App Feedback:113|App Referral:75"),
+  "Websites": prices("Website Visit:23|Website Sign Up:75|Website Login:23|Website Testing:150|Website Feedback:113|Website Review:75|Newsletter Subscription:38|Website Registration:75"),
 };
 
 // "category" must be a key of CATEGORIES in helpers.js
 export const POST_GROUPS = {
   social: { label: "📱 Social Media", category: "social", platforms: SOCIAL },
   apps: { label: "🧩 Apps & Websites", category: "app", platforms: APPS_AND_SITES },
-  referral: { label: "🔗 Referral", category: "other", tasks: prices("Referral Link:100") },
+  referral: { label: "🔗 Referral", category: "other", tasks: prices("Referral Link:75") },
   custom: { label: "✨ Custom Task", category: "other" },
 };
 
-export const CUSTOM_MIN_REWARD = 210;
+export const CUSTOM_MIN_REWARD = 200;
 export const MIN_WORKERS = 5;
 export const MAX_STEPS = 10;
 export const MAX_SHOTS = 4;
