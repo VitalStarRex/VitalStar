@@ -57,15 +57,18 @@ export function moveMoney(tx, uid, snap, deltaKobo, description, ref = "") {
 }
 
 // The fee comes OUT of the task price, so the worker gets the price minus the fee.
-export const workerKobo = (price) => Math.floor(Number(price) * (100 - RULES.FEE_PERCENT));
+// Post views: 5 naira, no fee.
+export const VIEW_TASKS = ["Post View", "Channel Post View"];
+export const workerKobo = (price, taskType) =>
+  Math.floor(Number(price) * (100 - (VIEW_TASKS.includes(taskType) ? 0 : RULES.FEE_PERCENT)));
 
 // New tasks store costPerSlotKobo. Older tasks paid the fee on top.
 
-export function postCost(price, slots) {
+export function postCost(price, slots, taskType) {
   const check = calcCost(price, slots);
   if (!check.valid) return check;
   const totalKobo = Number(price) * 100 * Number(slots);
-  const totalRewardKobo = workerKobo(price) * Number(slots);
+  const totalRewardKobo = workerKobo(price, taskType) * Number(slots);
   return { valid: true, totalKobo, totalRewardKobo, totalFeeKobo: totalKobo - totalRewardKobo };
 }
 
@@ -73,7 +76,8 @@ export const LOCAL = {
   /* ----- poster pays and posts ----- */
   async [FN.createTask](body) {
     const user = me();
-    const cost = postCost(body.rewardNaira, body.slots);
+    const cost = postCost(body.rewardNaira, body.slots, body.taskType);
+    if (VIEW_TASKS.includes(body.taskType) && Number(body.rewardNaira) !== 5) fail("Post views cost ₦5.");
     if (!cost.valid) fail(cost.error);
 
     if (!/^[a-f0-9]{32}$/i.test(String(body.requestId || ""))) fail("Please reload the page and try again.");
@@ -106,7 +110,7 @@ export const LOCAL = {
 
       tx.set(taskRef, {
         ...check.clean,
-        rewardNaira: workerKobo(body.rewardNaira) / 100, // what each worker gets
+        rewardNaira: workerKobo(body.rewardNaira, body.taskType) / 100, // what each worker gets
         costPerSlotKobo: Number(body.rewardNaira) * 100, // what the poster paid per worker
         platform: String(body.platform || ""),
         taskType: String(body.taskType || ""),
@@ -134,7 +138,7 @@ export const LOCAL = {
 
       const task = taskSnap.data();
       if (task.posterId !== user.uid) fail("This is not your task.");
-      if (task.status !== "pending_review" && task.status !== "open") fail("This task cannot be cancelled now.");
+      if (task.status !== "pending_review") fail("Published tasks cannot be cancelled.");
 
       const walletSnap = await tx.get(walletRef(user.uid));
       const unused = Math.max(0, Number(task.slots) - Number(task.slotsTaken || 0));
