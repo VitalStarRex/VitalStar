@@ -51,7 +51,8 @@ export async function renderTasks(ctx) {
     const shown = filter === "all" ? [...tasks] : tasks.filter((t) => t.category === filter);
     if (sort === "pay") shown.sort((a, b) => shownKobo(b) - shownKobo(a));
 
-    const chips = [["all", "All"], ...Object.entries(CATEGORIES)]
+    const hidden = /survey|review/i; // filter buttons not shown
+    const chips = [["all", "All"], ...Object.entries(CATEGORIES).filter(([key, label]) => !hidden.test(`${key} ${label}`))]
       .map(([key, label]) => chip("filter", key, label, key === filter))
       .join("");
 
