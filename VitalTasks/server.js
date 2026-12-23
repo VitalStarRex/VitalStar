@@ -1,8 +1,8 @@
 import { RULES, auth, calcCost, db, formatNaira, isAdmin, isValidTaskId, safeHttpsUrl, supabaseRequest, validateTaskForm } from "./helpers.js";
-import { collection, doc, getDoc, getDocs, query, orderBy, limit, runTransaction, serverTimestamp, increment } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { collection, doc, getDoc, getDocs, query, orderBy, limit, runTransaction, serverTimestamp, increment, where, Timestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { COL, FN, docsToList, CUSTOM_MIN_REWARD, MIN_WORKERS, MAX_SHOTS, PROOF_TYPES, EXTRA, costPerSlot } from "./core.js";
 
-export const USE_EDGE_FUNCTIONS = false;
+export const USE_EDGE_FUNCTIONS = true;
 
 export const fail = (message) => {
   throw new Error(message);
@@ -70,6 +70,52 @@ export function postCost(price, slots, taskType) {
   const totalKobo = Number(price) * 100 * Number(slots);
   const totalRewardKobo = workerKobo(price, taskType) * Number(slots);
   return { valid: true, totalKobo, totalRewardKobo, totalFeeKobo: totalKobo - totalRewardKobo };
+}
+
+export const TASK_HOURS = 96;
+
+// Closes the signed-in poster's expired tasks and refunds unfilled places.
+async function refundExpired(uid) {
+  const mine = await getDocs(query(collection(db, COL.tasks), where("posterId", "==", uid)));
+  const expired = (t) => t.status === "open" && t.deadline && t.deadline.toDate().getTime() < Date.now();
+
+  for (const item of mine.docs.filter((d) => expired(d.data()))) {
+    await runTransaction(db, async (tx) => {
+      const taskSnap = await tx.get(item.ref);
+      if (!taskSnap.exists() || !expired(taskSnap.data())) return; // already refunded
+
+      const task = taskSnap.data();
+      const walletSnap = await tx.get(walletRef(uid));
+      const unused = Math.max(0, Number(task.slots) - Number(task.slotsTaken || 0));
+      const refund = unused * costPerSlot(task);
+
+      if (refund > 0) moveMoney(tx, uid, walletSnap, refund, `Refund (expired): ${task.title}`, taskSnap.id);
+      tx.update(item.ref, { status: "closed" });
+    });
+  }
+}
+
+export const APPEAL_HOURS = 48;
+
+const appealClosed = (sub) => !!sub.reviewedAt && Date.now() - sub.reviewedAt.toDate().getTime() > APPEAL_HOURS * 3600000;
+
+// Refunds the poster for rejected work that was not appealed in time.
+async function refundRejected(uid) {
+  const mine = await getDocs(query(collection(db, COL.submissions), where("posterId", "==", uid)));
+  const due = (s) => s.status === "rejected" && appealClosed(s);
+
+  for (const item of mine.docs.filter((d) => due(d.data()))) {
+    await runTransaction(db, async (tx) => {
+      const subSnap = await tx.get(item.ref);
+      if (!subSnap.exists() || !due(subSnap.data())) return; // already settled
+
+      const sub = subSnap.data();
+      const walletSnap = await tx.get(walletRef(uid));
+
+      moveMoney(tx, uid, walletSnap, costPerSlot(sub), `Refund (rejected work): ${sub.taskTitle}`, subSnap.id);
+      tx.update(item.ref, { status: "rejected_final" });
+    });
+  }
 }
 
 export const LOCAL = {
@@ -258,6 +304,7 @@ export const LOCAL = {
       const sub = subSnap.data();
       if (sub.workerId !== user.uid) fail("This is not your submission.");
       if (sub.status !== "rejected") fail("Only a rejected submission can be appealed.");
+      if (appealClosed(sub)) fail("The 48-hour appeal period has ended.");
 
       tx.update(subRef, { status: "appealed" });
       tx.set(appealRef, {
@@ -277,6 +324,8 @@ export const LOCAL = {
   /* ----- wallet ----- */
   async [FN.getWallet]() {
     const user = me();
+    await refundExpired(user.uid).catch((error) => console.warn("Refund check failed", error));
+    await refundRejected(user.uid).catch((error) => console.warn("Refund check failed", error));
     const snap = await getDoc(walletRef(user.uid));
     const list = await getDocs(
       query(collection(db, "users", user.uid, "transactions"), orderBy("createdAt", "desc"), limit(30))
@@ -301,7 +350,7 @@ export const LOCAL = {
       if (task.status !== "pending_review") fail("This task was already reviewed.");
 
       if (body.decision === "approve") {
-        tx.update(taskRef, { status: "open", approvedAt: serverTimestamp() });
+        tx.update(taskRef, { status: "open", approvedAt: serverTimestamp(), deadline: Timestamp.fromMillis(Date.now() + TASK_HOURS * 3600000) });
       } else if (body.decision === "reject") {
         const reason = String(body.reason || "").trim();
         if (reason.length < RULES.REASON_MIN) fail("Please give a reason.");
@@ -375,7 +424,7 @@ export const LOCAL = {
 };
 
 export async function callServer(fn, body = {}) {
-  if (USE_EDGE_FUNCTIONS) return supabaseRequest(fn, body);
+  if (USE_EDGE_FUNCTIONS) return supabaseRequest("vitaltasks", { ...body, fn });
 
   const handler = LOCAL[fn];
   if (!handler) fail("This is not available yet.");
