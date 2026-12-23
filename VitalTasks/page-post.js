@@ -1,5 +1,5 @@
 import { RULES, escapeHtml, formatNaira, friendlyError, newRequestId, safeHttpsUrl, setBusy, showToast, validateTaskForm } from "./helpers.js";
-import { FN, POST_GROUPS, MIN_WORKERS, MAX_STEPS, MAX_SHOTS, EXTRA, app } from "./core.js";
+import { FN, POST_GROUPS, CUSTOM_MIN_REWARD, MIN_WORKERS, MAX_STEPS, MAX_SHOTS, EXTRA, app } from "./core.js";
 import { postCost, callServer } from "./server.js";
 
 /* =========================================
@@ -12,17 +12,47 @@ const DRAFT_KEY = "vt-post-draft";
 const QUICK_SLOTS = [5, 10, 20, 50];
 const SHOT_MAX = 55;
 const TEXT_MAX = 250;
-const MIN_REWARD = 210; // lowest price per worker for a custom task, in naira
 
 /* [steps for the worker, what the screenshot must show] */
 const TASK_GUIDE = {
-  "Video View": [["Open the task link.", "Watch the video for at least 30 seconds (or to the end if it is shorter)."], "the video playing, with the title and watch time visible"],
-  "Like": [["Open the task link.", "Tap the Like button on the post or video."], "the Like button highlighted on that post"],
-  "Follow": [["Open the task link.", "Tap Follow, Subscribe or Join on the page or channel."], "the page name with Following, Subscribed or Joined"],
-  "Comment": [["Open the task link.", "Write a short, honest comment about the post.", "Send your comment."], "your comment and your account name"],
-  "Sign Up": [["Open the task link.", "Create a new account and finish any verification."], "your new account or dashboard (hide your password)"],
-  "Install App": [["Open the task link.", "Install the app.", "Open the app once."], "the app open on your phone"],
-  "Referral Link": [["Open the referral link.", "Register using that link and finish any verification."], "your new account or dashboard (hide your password)"],
+  "Video View": [["Open the task link.", "Watch for at least 30 seconds (or to the end if it is shorter)."], "the video playing, with the title and watch time visible"],
+  "Reel View": [["Open the task link.", "Watch for at least 30 seconds (or to the end if it is shorter)."], "the video playing, with the title and watch time visible"],
+  "Story View": [["Open the task link.", "View the whole story or status."], "the story or status you viewed"],
+  "Status View": [["Open the task link.", "View the whole story or status."], "the story or status you viewed"],
+  "Post View": [["Open the task link.", "Read the whole post."], "the post you viewed"],
+  "Channel Post View": [["Open the task link.", "Read the whole post."], "the post you viewed"],
+  "Video Like": [["Open the task link.", "Tap Like on the post or video."], "the Like button highlighted"],
+  "Post Like": [["Open the task link.", "Tap Like on the post or video."], "the Like button highlighted"],
+  "Reel Like": [["Open the task link.", "Tap Like on the post or video."], "the Like button highlighted"],
+  "Status Like": [["Open the task link.", "Tap Like on the post or video."], "the Like button highlighted"],
+  "Channel Post Reaction": [["Open the task link.", "Add a reaction to the post."], "your reaction on the post"],
+  "Video Comment": [["Open the task link.", "Write a short, honest comment and send it."], "your comment and your account name"],
+  "Post Comment": [["Open the task link.", "Write a short, honest comment and send it."], "your comment and your account name"],
+  "Video Share": [["Open the task link.", "Tap Share and post it on your own account."], "the shared post on your account"],
+  "Post Share": [["Open the task link.", "Tap Share and post it on your own account."], "the shared post on your account"],
+  "Post Repost": [["Open the task link.", "Tap Repost."], "the post reposted on your account"],
+  "Channel Subscribe": [["Open the task link.", "Tap Subscribe."], "the channel name showing Subscribed"],
+  "Page Follow": [["Open the task link.", "Tap Follow."], "the name showing Following"],
+  "Account Follow": [["Open the task link.", "Tap Follow."], "the name showing Following"],
+  "Channel Follow": [["Open the task link.", "Tap Follow."], "the name showing Following"],
+  "Channel Join": [["Open the task link.", "Tap Join."], "that you have joined, with the name visible"],
+  "Group Join": [["Open the task link.", "Tap Join."], "that you have joined, with the name visible"],
+  "App Download": [["Open the task link.", "Download the app."], "the finished download"],
+  "App Installation": [["Open the task link.", "Install the app.", "Open the app once."], "the app open on your phone"],
+  "App Sign Up": [["Open the task link.", "Create a new account and finish any verification."], "your new account or dashboard (hide your password)"],
+  "Website Sign Up": [["Open the task link.", "Create a new account and finish any verification."], "your new account or dashboard (hide your password)"],
+  "Website Registration": [["Open the task link.", "Create a new account and finish any verification."], "your new account or dashboard (hide your password)"],
+  "App Login": [["Open the task link.", "Log in to your account."], "that you are logged in (hide your password)"],
+  "Website Login": [["Open the task link.", "Log in to your account."], "that you are logged in (hide your password)"],
+  "App Testing": [["Open the task link.", "Try the main features.", "Note anything that does not work."], "the features you tested"],
+  "Website Testing": [["Open the task link.", "Try the main features.", "Note anything that does not work."], "the features you tested"],
+  "App Feedback": [["Open the task link.", "Use it for a few minutes.", "Send your honest feedback."], "the feedback you sent"],
+  "Website Feedback": [["Open the task link.", "Use it for a few minutes.", "Send your honest feedback."], "the feedback you sent"],
+  "Website Review": [["Open the task link.", "Use it for a few minutes.", "Write an honest review."], "the review you posted"],
+  "App Referral": [["Open the task link.", "Register using this link and finish any verification."], "your new account or dashboard (hide your password)"],
+  "Referral Link": [["Open the task link.", "Register using this link and finish any verification."], "your new account or dashboard (hide your password)"],
+  "Website Visit": [["Open the task link.", "Stay on the website for at least 30 seconds."], "the website open, with its address visible"],
+  "Newsletter Subscription": [["Open the task link.", "Enter your email and confirm the subscription."], "the subscription confirmation"],
 };
 
 /* Platform icons: [background, letters]. Swap these for the task card icons. */
@@ -72,7 +102,7 @@ const SVG = {
   signup: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 8v8M8 12h8",
 };
 const ic = (n) => `<svg class="vtp-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="${SVG[n]}"/></svg>`;
-const TASK_ICONS = { "Video View": "play", "Like": "heart", "Follow": "follow", "Comment": "text", "Sign Up": "signup", "Install App": "phone", "Referral Link": "link" };
+const TASK_ICONS = {"Video View": "play", "Reel View": "play", "Story View": "play", "Status View": "play", "Post View": "play", "Channel Post View": "play", "Video Like": "heart", "Post Like": "heart", "Reel Like": "heart", "Status Like": "heart", "Channel Post Reaction": "heart", "Video Comment": "text", "Post Comment": "text", "Video Share": "send", "Post Share": "send", "Post Repost": "send", "Channel Subscribe": "follow", "Page Follow": "follow", "Account Follow": "follow", "Channel Follow": "follow", "Channel Join": "follow", "Group Join": "follow", "App Download": "phone", "App Installation": "phone", "App Sign Up": "signup", "Website Sign Up": "signup", "Website Registration": "signup", "App Login": "signup", "Website Login": "signup", "App Testing": "check", "Website Testing": "check", "App Feedback": "text", "Website Feedback": "text", "Website Review": "text", "App Referral": "link", "Referral Link": "link", "Website Visit": "eye", "Newsletter Subscription": "text"};
 
 const CSS = `
 .vtp-svg{width:1.15em;height:1.15em;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;vertical-align:-.2em;margin-right:6px;flex:none}
@@ -184,8 +214,8 @@ export async function renderPost(ctx) {
           <div data-custom>
             <label class="vt-label" for="f-reward">${ic("cash")}Price per worker (₦)</label>
             <input class="vt-input" id="f-reward" type="number" inputmode="numeric" step="1"
-                   min="${MIN_REWARD}" max="${RULES.MAX_REWARD_NAIRA}" placeholder="Minimum ₦${MIN_REWARD}">
-            <p class="vt-error" id="reward-error" hidden>Reward must be at least ₦${MIN_REWARD}.</p>
+                   min="${CUSTOM_MIN_REWARD}" max="${RULES.MAX_REWARD_NAIRA}" placeholder="Minimum ₦${CUSTOM_MIN_REWARD}">
+            <p class="vt-error" id="reward-error" hidden>Reward must be at least ₦${CUSTOM_MIN_REWARD}.</p>
           </div>
           <div class="vt-cost vt-row" id="reward-box"><span>${ic("cash")}Price per worker</span><strong class="vt-reward" id="reward-show"></strong></div>
 
@@ -347,7 +377,7 @@ export async function renderPost(ctx) {
 
     const slots = Number($("#f-slots").value);
     const each = reward();
-    const enough = each >= (isCustom() ? MIN_REWARD : 1);
+    const enough = each >= (isCustom() ? CUSTOM_MIN_REWARD : 1);
     $("#slots-total").textContent = enough && slots >= MIN_WORKERS
       ? `${slots} workers × ${formatNaira(each * 100)} = ${formatNaira(each * slots * 100)} total`
       : "";
@@ -377,8 +407,8 @@ export async function renderPost(ctx) {
 
     if (!custom && !safeHttpsUrl(link)) return { error: "Please paste a link that starts with https://" };
     if (custom && !state.steps.length) return { error: "Add at least one step to follow." };
-    if (custom && (!Number.isInteger(reward()) || reward() < MIN_REWARD)) {
-      return { error: `Reward must be at least ₦${MIN_REWARD}.` };
+    if (custom && (!Number.isInteger(reward()) || reward() < CUSTOM_MIN_REWARD)) {
+      return { error: `Reward must be at least ₦${CUSTOM_MIN_REWARD}.` };
     }
     if (!Number.isInteger(slots) || slots < MIN_WORKERS) return { error: `You need at least ${MIN_WORKERS} workers.` };
     if (custom && wants.some((w) => !w)) return { error: "Say what workers should submit." };
