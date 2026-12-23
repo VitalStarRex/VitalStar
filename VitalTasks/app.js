@@ -76,13 +76,11 @@ function drawHeader() {
   const icon = (path) =>
     `<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${path}</svg>`;
   const userIcon = icon('<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>');
-  const homeIcon = icon('<path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/>');
   const row = "display:inline-flex;align-items:center;gap:6px";
 
-  userLabel.style.cssText = "display:inline-flex;align-items:center;gap:12px;min-width:0";
+  userLabel.style.cssText = "display:inline-flex;align-items:center;min-width:0";
   userLabel.innerHTML = `
-    <span style="${row};min-width:0">${userIcon}<span id="vt-name" style="max-width:38vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escapeHtml(user.displayName || "")}</span></span>
-    <a class="vt-link" href="https://vitalstar.web.app/home.html" style="${row};text-decoration:none">${homeIcon}Home</a>`;
+    <span style="${row};min-width:0">${userIcon}<span id="vt-name" style="max-width:38vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escapeHtml(user.displayName || "")}</span></span>`;
 
   showFullName(user);
 }
