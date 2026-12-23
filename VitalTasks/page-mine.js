@@ -51,7 +51,7 @@ export async function renderMyTasks(ctx) {
     const list = tasks.length
       ? tasks
           .map((task) => {
-            const canCancel = task.status === "pending_review" || task.status === "open";
+            const canCancel = task.status === "pending_review"; // no cancel once an admin approves it
 
             return `
               <div>
