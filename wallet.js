@@ -9,6 +9,25 @@ import {
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 /* =========================================
+   NO RED: warnings and failures show in amber,
+   money out shows in neutral colours
+========================================= */
+
+const noRed = document.createElement("style");
+noRed.textContent = `
+:root,body{--red:#f5c65b!important;--danger:#f5c65b!important;--error:#f5c65b!important;--bad:#f5c65b!important}
+.tx-amount.negative{color:inherit!important}
+.tx-ico.out{color:#48adff!important;background:rgba(72,173,255,.14)!important;border-color:rgba(72,173,255,.3)!important;box-shadow:none!important}
+.pill.fail,.hint.bad{color:#f5c65b!important}
+.pill.fail{background:rgba(245,198,91,.14)!important;border-color:rgba(245,198,91,.35)!important}
+#amountWrap.invalid{border-color:#f5c65b!important;box-shadow:none!important}
+#payBanner[data-type="error"]{color:inherit!important;background:#1d1a10!important;border-color:#f5c65b!important}
+#payBanner[data-type="error"] #payBannerIcon{color:#161200!important;background:#f5c65b!important}
+#statusDot[data-state="bad"]{background:#f5c65b!important;box-shadow:0 0 8px #f5c65b!important}
+`;
+document.head.appendChild(noRed);
+
+/* =========================================
    VITALSTAR WALLET CONFIGURATION
 ========================================= */
 
@@ -108,7 +127,7 @@ function launchConfetti() {
 
   const colors = [
     "#48adff", "#53e4ef", "#a078ff",
-    "#f5c65b", "#45d6a0", "#ff7188"
+    "#f5c65b", "#45d6a0", "#8fd0ff"
   ];
 
   const pieces = Array.from({ length: 110 }, () => ({
