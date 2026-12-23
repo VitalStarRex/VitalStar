@@ -1,5 +1,5 @@
 import { RULES, escapeHtml, formatNaira, friendlyError, newRequestId, safeHttpsUrl, setBusy, showToast, validateTaskForm } from "./helpers.js";
-import { FN, POST_GROUPS, CUSTOM_MIN_REWARD, MIN_WORKERS, MAX_STEPS, MAX_SHOTS, EXTRA, app } from "./core.js";
+import { FN, POST_GROUPS, MIN_WORKERS, MAX_STEPS, MAX_SHOTS, EXTRA, app } from "./core.js";
 import { postCost, callServer } from "./server.js";
 
 /* =========================================
@@ -12,6 +12,18 @@ const DRAFT_KEY = "vt-post-draft";
 const QUICK_SLOTS = [5, 10, 20, 50];
 const SHOT_MAX = 55;
 const TEXT_MAX = 250;
+const MIN_REWARD = 210; // lowest price per worker for a custom task, in naira
+
+/* [steps for the worker, what the screenshot must show] */
+const TASK_GUIDE = {
+  "Video View": [["Open the task link.", "Watch the video for at least 30 seconds (or to the end if it is shorter)."], "the video playing, with the title and watch time visible"],
+  "Like": [["Open the task link.", "Tap the Like button on the post or video."], "the Like button highlighted on that post"],
+  "Follow": [["Open the task link.", "Tap Follow, Subscribe or Join on the page or channel."], "the page name with Following, Subscribed or Joined"],
+  "Comment": [["Open the task link.", "Write a short, honest comment about the post.", "Send your comment."], "your comment and your account name"],
+  "Sign Up": [["Open the task link.", "Create a new account and finish any verification."], "your new account or dashboard (hide your password)"],
+  "Install App": [["Open the task link.", "Install the app.", "Open the app once."], "the app open on your phone"],
+  "Referral Link": [["Open the referral link.", "Register using that link and finish any verification."], "your new account or dashboard (hide your password)"],
+};
 
 /* Platform icons: [background, letters]. Swap these for the task card icons. */
 const ICONS = {
@@ -31,11 +43,40 @@ const ICONS = {
 function platformIcon(name) {
   const key = Object.keys(ICONS).find((k) => k.length > 1 && String(name).toLowerCase().includes(k))
     || String(name).toLowerCase();
-  const [bg, mark] = ICONS[key] || ["#6a4ee8", String(name || "★").charAt(0).toUpperCase()];
+  const [bg, mark] = ICONS[key] || ["#6a4ee8", Array.from(String(name || "★"))[0].toUpperCase()];
   return `<span class="vtp-icon" style="background:${bg}" aria-hidden="true">${escapeHtml(mark)}</span>`;
 }
 
+const SVG = {
+  grid: "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z",
+  phone: "M7 3h10v18H7zM11 18h2",
+  check: "M5 12l5 5 9-10",
+  list: "M9 6h11M9 12h11M9 18h11M4 6h1M4 12h1M4 18h1",
+  title: "M5 6h14M12 6v13",
+  link: "M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1",
+  users: "M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM3 20c0-4 3-6 6-6s6 2 6 6M16 5a3 3 0 0 1 0 6M18 14c2 1 3 3 3 6",
+  cash: "M3 6h18v12H3zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z",
+  wallet: "M3 7h18v13H3zM3 7l13-3v3M16 13h2",
+  camera: "M4 8h4l2-3h4l2 3h4v12H4zM12 10a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7z",
+  text: "M4 5h16v11H9l-5 4zM8 9h8M8 12h5",
+  upload: "M12 16V4M7 9l5-5 5 5M4 17v3h16v-3",
+  plus: "M12 5v14M5 12h14",
+  trash: "M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13",
+  eye: "M2 12s4-7 10-7 10 7 10 7-4 7-10 7-10-7-10-7zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z",
+  edit: "M4 20l4-1L20 7l-3-3L5 16zM14 7l3 3",
+  send: "M21 3L10 14M21 3l-7 18-4-7-7-4z",
+  shield: "M12 3L5 6v6c0 4.5 3 7.5 7 9 4-1.5 7-4.5 7-9V6z",
+  heart: "M12 20S3 14.5 3 8.5A4.5 4.5 0 0 1 12 6a4.5 4.5 0 0 1 9 2.500C21 14.500 12 20 12 20z",
+  play: "M7 4l13 8-13 8z",
+  follow: "M10 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM3 21c0-4 3-7 7-7s7 3 7 7M19 7v6M16 10h6",
+  signup: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 8v8M8 12h8",
+};
+const ic = (n) => `<svg class="vtp-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="${SVG[n]}"/></svg>`;
+const TASK_ICONS = { "Video View": "play", "Like": "heart", "Follow": "follow", "Comment": "text", "Sign Up": "signup", "Install App": "phone", "Referral Link": "link" };
+
 const CSS = `
+.vtp-svg{width:1.15em;height:1.15em;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;vertical-align:-.2em;margin-right:6px;flex:none}
+#add-step{white-space:nowrap;flex:none}
 .vtp-section{margin-top:18px;padding-top:4px;border-top:1px solid #ffffff14}
 .vtp-section h2{font-size:16px;margin:12px 0 4px}
 .vtp-tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:8px}
@@ -47,16 +88,23 @@ const CSS = `
 .vtp-want{margin-bottom:8px}
 .vtp-count{display:block;text-align:right;font-size:12px;color:var(--muted);margin-top:2px}
 .vtp-count.vtp-full{color:var(--red)}
-.vtp-money{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.vtp-money div{min-width:0;overflow-wrap:anywhere}
-.vtp-money div+div{text-align:right}
-.vtp-money span{display:block;font-size:12px;color:var(--muted)}
-.vtp-money strong{font-size:19px}
+.vtp-balance{margin:-4px 0 10px;font-size:12px;color:#a3e635}
 .vtp-low{color:var(--red);font-size:13px;margin:8px 0 0}
 .vtp-card{display:flex;gap:12px;align-items:center;padding:14px;border-radius:18px;border:1px solid #ffffff24;background:#ffffff0c;margin-bottom:14px}
 .vtp-card .vtp-mid{flex:1;min-width:0;overflow-wrap:anywhere}
 .vtp-card small{display:block;color:var(--muted);margin-top:3px}
 .vtp-card .vt-reward{flex:none}
+
+/* Compact layout: these override the shared app styles on this page only */
+#post-form{padding:14px}
+#post-form .vt-label{margin:14px 0 7px;font-size:13px;letter-spacing:0;text-transform:none}
+#post-form #f-groups{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:0}
+.vtp-emoji{font-size:22px;line-height:32px}
+#post-form .vtp-tiles{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+#post-form .vtp-tile{gap:5px;padding:9px 2px;border-radius:12px;font-size:11px;line-height:1.2}
+#post-form .vtp-tile .vtp-icon{width:32px;height:32px;border-radius:10px;font-size:13px}
+#post-form .vt-input{min-height:46px;padding-top:10px;padding-bottom:10px;border-radius:12px;font-size:16px}
+#post-form .vtp-section{margin-top:14px}
 `;
 
 if (!document.getElementById("vt-post-styles")) {
@@ -91,36 +139,37 @@ export async function renderPost(ctx) {
   let balanceKobo = null;
 
   const chip = (kind, value, label, on) =>
-    `<button type="button" class="vt-chip" data-${kind}="${escapeHtml(value)}" aria-pressed="${on}">${escapeHtml(label)}</button>`;
+    `<button type="button" class="vt-chip" data-${kind}="${escapeHtml(value)}" aria-pressed="${on}">${kind === "task" ? ic(TASK_ICONS[value] || "check") : kind === "proof" ? ic(value === "text" ? "text" : "camera") : ""}${escapeHtml(label)}</button>`;
 
   app.innerHTML = `
     <h1 class="vt-h1" id="post-heading">Create a task</h1>
+    <p class="vtp-balance" id="top-balance">${ic("wallet")}Wallet balance: loading…</p>
 
     <form class="vt-card" id="post-form" novalidate>
-      <label class="vt-label">Task category</label>
+      <label class="vt-label">${ic("grid")}Task category</label>
       <div class="vt-chips" id="f-groups"></div>
 
       <div id="platform-wrap">
-        <label class="vt-label">Platform</label>
+        <label class="vt-label">${ic("phone")}Platform</label>
         <div class="vtp-tiles" id="f-platforms"></div>
       </div>
 
       <div id="task-wrap">
-        <label class="vt-label">Task</label>
+        <label class="vt-label">${ic("check")}Task</label>
         <details class="vt-pick"><summary class="vt-input" id="s-task"></summary><div class="vt-chips" id="f-tasks"></div></details>
       </div>
 
       <div id="details-wrap">
         <div class="vtp-section">
-          <h2>Task details</h2>
+          <h2>${ic("list")}Task details</h2>
           <div data-custom>
-            <label class="vt-label" for="f-title">Task title</label>
+            <label class="vt-label" for="f-title">${ic("title")}Task title</label>
             <input class="vt-input" id="f-title" maxlength="${RULES.TITLE_MAX}" placeholder="e.g. Like a YouTube video">
 
-            <label class="vt-label" for="f-step">Steps to follow</label>
+            <label class="vt-label" for="f-step">${ic("list")}Steps to follow</label>
             <div class="vt-steprow">
               <input class="vt-input" id="f-step" maxlength="300" placeholder="Type a step, then tap Add">
-              <button type="button" class="vt-btn vt-sm" id="add-step">Add</button>
+              <button type="button" class="vt-btn vt-sm" id="add-step">${ic("plus")}Add</button>
             </div>
             <p class="vt-note" id="step-count"></p>
             <ol class="vt-steps" id="step-list"></ol>
@@ -131,16 +180,16 @@ export async function renderPost(ctx) {
         </div>
 
         <div class="vtp-section">
-          <h2>Workers and price</h2>
+          <h2>${ic("users")}Workers and price</h2>
           <div data-custom>
-            <label class="vt-label" for="f-reward">Price per worker (₦)</label>
+            <label class="vt-label" for="f-reward">${ic("cash")}Price per worker (₦)</label>
             <input class="vt-input" id="f-reward" type="number" inputmode="numeric" step="1"
-                   min="${CUSTOM_MIN_REWARD}" max="${RULES.MAX_REWARD_NAIRA}" placeholder="Minimum ₦${CUSTOM_MIN_REWARD}">
-            <p class="vt-error" id="reward-error" hidden>Reward must be at least ₦${CUSTOM_MIN_REWARD}.</p>
+                   min="${MIN_REWARD}" max="${RULES.MAX_REWARD_NAIRA}" placeholder="Minimum ₦${MIN_REWARD}">
+            <p class="vt-error" id="reward-error" hidden>Reward must be at least ₦${MIN_REWARD}.</p>
           </div>
-          <div class="vt-cost vt-row" id="reward-box"><span>Price per worker</span><strong class="vt-reward" id="reward-show"></strong></div>
+          <div class="vt-cost vt-row" id="reward-box"><span>${ic("cash")}Price per worker</span><strong class="vt-reward" id="reward-show"></strong></div>
 
-          <label class="vt-label" for="f-slots">Workers needed (minimum ${MIN_WORKERS})</label>
+          <label class="vt-label" for="f-slots">${ic("users")}Workers needed (minimum ${MIN_WORKERS})</label>
           <input class="vt-input" id="f-slots" type="number" inputmode="numeric" step="1"
                  min="${MIN_WORKERS}" max="${RULES.MAX_SLOTS}" value="${MIN_WORKERS}">
           <div class="vtp-quick" id="f-quick"></div>
@@ -148,16 +197,16 @@ export async function renderPost(ctx) {
         </div>
 
         <div class="vtp-section" data-custom>
-          <h2>Proof</h2>
-          <label class="vt-label">Proof required</label>
+          <h2>${ic("shield")}Proof</h2>
+          <label class="vt-label">${ic("shield")}Proof required</label>
           <details class="vt-pick"><summary class="vt-input" id="s-proof"></summary><div class="vt-chips" id="f-proofs"></div></details>
 
           <div id="shots-wrap">
-            <label class="vt-label">How many screenshots?</label>
+            <label class="vt-label">${ic("camera")}How many screenshots?</label>
             <div class="vt-chips" id="f-shots"></div>
           </div>
 
-          <label class="vt-label">What to submit</label>
+          <label class="vt-label">${ic("upload")}What to submit</label>
           <div id="f-wants"></div>
         </div>
 
@@ -166,8 +215,8 @@ export async function renderPost(ctx) {
 
       <div class="vt-error" id="post-error" role="alert"></div>
       <div class="vt-actions">
-        <button type="button" class="vt-btn vt-ghost" id="clear-task">Clear</button>
-        <button class="vt-btn" type="submit" style="flex:1">Preview task</button>
+        <button type="button" class="vt-btn vt-ghost" id="clear-task">${ic("trash")}Clear</button>
+        <button class="vt-btn" type="submit" style="flex:1">${ic("eye")}Preview task</button>
       </div>
     </form>
 
@@ -205,7 +254,10 @@ export async function renderPost(ctx) {
 
   function drawChoices() {
     $("#f-groups").innerHTML = Object.entries(POST_GROUPS)
-      .map(([key, g]) => chip("group", key, g.label, key === state.group)).join("");
+      .map(([key, g]) => {
+        const [mark, ...words] = g.label.split(" ");
+        return `<button type="button" class="vtp-tile" data-group="${escapeHtml(key)}" aria-pressed="${key === state.group}"><span class="vtp-emoji" aria-hidden="true">${escapeHtml(mark)}</span><span>${escapeHtml(words.join(" "))}</span></button>`;
+      }).join("");
 
     $("#f-platforms").innerHTML = Object.keys(group().platforms || {})
       .map((name) => `<button type="button" class="vtp-tile" data-platform="${escapeHtml(name)}" aria-pressed="${name === state.platform}">${platformIcon(name)}<span>${escapeHtml(name)}</span></button>`)
@@ -217,8 +269,8 @@ export async function renderPost(ctx) {
     $("#f-proofs").innerHTML = ["screenshot", "text"]
       .map((key) => chip("proof", key, key === "text" ? "Text only" : "Screenshot", key === state.proof)).join("");
 
-    $("#s-task").textContent = state.task ? `${state.task} · ${formatNaira(reward() * 100)}` : "Choose task";
-    $("#s-proof").textContent = state.proof === "text" ? "Text only" : "Screenshot";
+    $("#s-task").innerHTML = ic(TASK_ICONS[state.task] || "check") + escapeHtml(state.task ? `${state.task} · ${formatNaira(reward() * 100)}` : "Choose task");
+    $("#s-proof").innerHTML = state.proof === "text" ? ic("text") + "Text only" : ic("camera") + "Screenshot";
 
     $("#f-shots").innerHTML = Array.from({ length: MAX_SHOTS }, (_, i) =>
       chip("shots", String(i + 1), String(i + 1), i + 1 === state.shots)).join("");
@@ -231,9 +283,9 @@ export async function renderPost(ctx) {
     $("#details-wrap").hidden = !ready;
     $("#shots-wrap").hidden = state.proof !== "screenshot";
     form.querySelectorAll("[data-custom]").forEach((el) => (el.hidden = !isCustom()));
-    $("#link-label").textContent = isCustom()
+    $("#link-label").innerHTML = ic("link") + (isCustom()
       ? "Task link (optional)"
-      : state.group === "referral" ? "Referral link" : "Task link";
+      : state.group === "referral" ? "Referral link" : "Task link");
 
     updateCost();
   }
@@ -275,12 +327,13 @@ export async function renderPost(ctx) {
 
   const isLow = (cost) => balanceKobo !== null && cost.totalKobo > balanceKobo;
 
+  function showBalance() {
+    $("#top-balance").innerHTML =
+      ic("wallet") + `Wallet balance: ${balanceKobo === null ? "not available" : formatNaira(balanceKobo)}`;
+  }
+
   function costRows(cost) {
-    const balance = balanceKobo === null ? "Not available" : formatNaira(balanceKobo);
-    return `<div class="vtp-money">
-        <div><span>You pay</span><strong>${escapeHtml(formatNaira(cost.totalKobo))}</strong></div>
-        <div><span>Wallet balance</span><strong>${escapeHtml(balance)}</strong></div>
-      </div>
+    return `<div class="vt-row"><strong>${ic("wallet")}You pay</strong><strong>${escapeHtml(formatNaira(cost.totalKobo))}</strong></div>
       ${isLow(cost) ? `<p class="vtp-low" role="alert">Your balance is ${escapeHtml(formatNaira(cost.totalKobo - balanceKobo))} short. Fund your wallet or reduce the workers before posting.</p>` : ""}`;
   }
 
@@ -294,7 +347,7 @@ export async function renderPost(ctx) {
 
     const slots = Number($("#f-slots").value);
     const each = reward();
-    const enough = each >= (isCustom() ? CUSTOM_MIN_REWARD : 1);
+    const enough = each >= (isCustom() ? MIN_REWARD : 1);
     $("#slots-total").textContent = enough && slots >= MIN_WORKERS
       ? `${slots} workers × ${formatNaira(each * 100)} = ${formatNaira(each * slots * 100)} total`
       : "";
@@ -324,19 +377,21 @@ export async function renderPost(ctx) {
 
     if (!custom && !safeHttpsUrl(link)) return { error: "Please paste a link that starts with https://" };
     if (custom && !state.steps.length) return { error: "Add at least one step to follow." };
-    if (custom && (!Number.isInteger(reward()) || reward() < CUSTOM_MIN_REWARD)) {
-      return { error: `Reward must be at least ₦${CUSTOM_MIN_REWARD}.` };
+    if (custom && (!Number.isInteger(reward()) || reward() < MIN_REWARD)) {
+      return { error: `Reward must be at least ₦${MIN_REWARD}.` };
     }
     if (!Number.isInteger(slots) || slots < MIN_WORKERS) return { error: `You need at least ${MIN_WORKERS} workers.` };
     if (custom && wants.some((w) => !w)) return { error: "Say what workers should submit." };
 
     const name = state.platform && state.group === "social" ? `${state.platform} ${state.task}` : state.task;
 
+    const [steps, shows] = TASK_GUIDE[state.task] || [["Open the task link.", `Complete this task: ${name}.`], "the completed task"];
+
     const result = validateTaskForm({
       title: custom ? $("#f-title").value : name,
       instructions: custom
         ? state.steps.map((step, i) => `${i + 1}. ${step}`).join("\n")
-        : `Open the task link and complete this task: ${name}. Then take a screenshot that shows you did it.`,
+        : [...steps, "Take a screenshot as proof."].map((step, i) => `${i + 1}. ${step}`).join("\n"),
       link,
       category: group().category,
       rewardNaira: String(reward()),
@@ -348,7 +403,7 @@ export async function renderPost(ctx) {
     const proofType = custom ? state.proof : "screenshot";
     const screenshotCount = custom && proofType === "screenshot" ? state.shots : 1;
 
-    let submitInstructions = `Upload a screenshot showing the completed task: ${name}.`;
+    let submitInstructions = `Upload a screenshot showing ${shows}.`;
     if (custom) {
       submitInstructions = proofType === "text"
         ? wants[0]
@@ -379,7 +434,7 @@ export async function renderPost(ctx) {
   function showPreview() {
     const cost = postCost(draft.rewardNaira, draft.slots);
     const row = (label, value) =>
-      value ? `<label class="vt-label">${label}</label><p class="vt-pre">${escapeHtml(value)}</p>` : "";
+      value ? `<label class="vt-label">${ic({ "What to do": "list", "Task link": "link", "What to submit": "upload" }[label])}${label}</label><p class="vt-pre">${escapeHtml(value)}</p>` : "";
 
     preview.innerHTML = `
       <div class="vt-card">
@@ -387,7 +442,7 @@ export async function renderPost(ctx) {
           ${platformIcon(draft.platform || group().label)}
           <div class="vtp-mid">
             <strong>${escapeHtml(draft.title)}</strong>
-            <small>${escapeHtml(draft.platform || group().label)} · ${escapeHtml(String(draft.slots))} spots</small>
+            <small>${escapeHtml(draft.platform || group().label.split(" ").slice(1).join(" "))} · ${escapeHtml(String(draft.slots))} spots</small>
           </div>
           <strong class="vt-reward">${escapeHtml(formatNaira(Number(draft.rewardNaira) * 100))}</strong>
         </div>
@@ -395,11 +450,11 @@ export async function renderPost(ctx) {
         ${row("Task link", draft.link)}
         ${row("What to submit", draft.submitInstructions)}
         <div class="vt-cost">${costRows(cost)}</div>
-        <p class="vt-note">Every new task is checked by an admin before it goes live.</p>
+        <p class="vt-note">${ic("shield")}Every new task is checked by an admin before it goes live.</p>
         <div class="vt-error" id="publish-error" role="alert"></div>
         <div class="vt-actions">
-          <button type="button" class="vt-btn vt-ghost vt-sm" id="edit-task">Edit task</button>
-          <button type="button" class="vt-btn vt-sm" id="publish-task">Publish task</button>
+          <button type="button" class="vt-btn vt-ghost vt-sm" id="edit-task">${ic("edit")}Edit task</button>
+          <button type="button" class="vt-btn vt-sm" id="publish-task">${ic("send")}Publish task</button>
         </div>
       </div>`;
 
@@ -415,6 +470,7 @@ export async function renderPost(ctx) {
   async function publish() {
     const button = $("#publish-task");
     const edit = $("#edit-task");
+    const label = button.innerHTML;
     setBusy(button, true, "Posting...");
     edit.disabled = true;
 
@@ -426,6 +482,7 @@ export async function renderPost(ctx) {
     } catch (err) {
       $("#publish-error").textContent = friendlyError(err);
       setBusy(button, false);
+      button.innerHTML = label;
       edit.disabled = false;
     }
   }
@@ -515,8 +572,9 @@ export async function renderPost(ctx) {
       if (!ctx.isCurrent() || !form.isConnected) return;
       balanceKobo = Number(data.balanceKobo);
       if (!Number.isFinite(balanceKobo)) balanceKobo = null;
+      showBalance();
       updateCost();
       if (!preview.hidden && !$("#publish-task").disabled) showPreview();
     })
-    .catch(() => { /* shows "Not available"; the server still checks the money */ });
+    .catch(() => { if (form.isConnected) showBalance(); /* the server still checks the money */ });
 }
