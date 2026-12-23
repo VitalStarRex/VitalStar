@@ -34,11 +34,11 @@ export const CONFIG = {
 // These match the rules inside the Supabase functions.
 // The server always has the final say.
 export const RULES = {
-  MIN_REWARD_NAIRA: 10,
+  MIN_REWARD_NAIRA: 1,
   MAX_REWARD_NAIRA: 5000,
   MIN_SLOTS: 1,
   MAX_SLOTS: 1000,
-  FEE_PERCENT: 15,
+  FEE_PERCENT: 10,
   TITLE_MIN: 5,
   TITLE_MAX: 80,
   INSTRUCTIONS_MIN: 20,
@@ -263,7 +263,7 @@ export function formatNaira(kobo) {
 }
 
 // Works out what a poster pays. The fee is exact because rewards are
-// whole naira: fee per slot (kobo) = reward in naira x 15.
+// whole naira: fee per slot (kobo) = reward in naira x 10.
 export function calcCost(rewardNaira, slots) {
   const reward = Number(rewardNaira);
   const people = Number(slots);
