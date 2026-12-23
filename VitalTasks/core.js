@@ -102,6 +102,21 @@ progress.vt-progress{width:100%;height:8px;margin-top:10px;accent-color:var(--cy
 .vt-steps li{counter-increment:s;display:flex;gap:10px;align-items:flex-start;padding:8px 12px;border-radius:13px;background:#ffffff0a;border:1px solid #ffffff18}
 .vt-steps li::before{content:counter(s);flex:none;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:700;background:linear-gradient(135deg,#35d0ff,#7c5cff)}
 .vt-steps li span{flex:1;min-width:0}
+/* Task cards and Tasks page */
+.vt-task{position:relative;border-radius:20px;background:linear-gradient(160deg,#ffffff12,#ffffff05);border-color:#ffffff1c;box-shadow:0 12px 30px #00000044,inset 0 1px 0 #ffffff18;transition:transform .15s}
+.vt-task:active{transform:scale(.98)}
+.vt-head{display:flex;gap:12px;align-items:center}
+.vt-head>div{flex:1;min-width:0}
+.vt-task .vt-head h3{margin:2px 0 0;word-break:break-word}
+.vt-icon{flex:none;width:44px;height:44px;border-radius:13px;display:grid;place-items:center;font-weight:800;font-size:14px;color:#fff}
+.vt-bar{height:7px;border-radius:999px;background:#ffffff14;overflow:hidden;margin:12px 0 6px}
+.vt-bar i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#35d0ff,#7c5cff)}
+.vt-hero{padding:18px;border-radius:20px;margin-bottom:14px;background:linear-gradient(120deg,#35d0ff33,#7c5cff33);border:1px solid #ffffff22}
+.vt-hero h1{margin:0 0 12px}
+.vt-stats{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.vt-stats div{background:#00000040;border-radius:13px;padding:10px 6px;text-align:center;min-width:0}
+.vt-stats strong{display:block;font-size:17px;color:#ffc965;word-break:break-word}
+.vt-stats span{font-size:11px;color:var(--muted)}
 `;
 
 if (typeof document !== "undefined" && !document.getElementById("vt-ui-styles")) {
@@ -131,17 +146,45 @@ export function shownKobo(task) {
   return own ? costPerSlot(task) : Math.round(Number(task.rewardNaira || 0) * 100);
 }
 
+// Short label and colour for each platform (letters, not official logos)
+const PLATFORM_LOOK = {
+  "YouTube": ["YT", "#e5383b"],
+  "Facebook": ["FB", "#2563eb"],
+  "Instagram": ["IG", "linear-gradient(135deg,#f59e0b,#db2777,#7c3aed)"],
+  "TikTok": ["TT", "linear-gradient(135deg,#0f766e,#111827,#be185d)"],
+  "X (Twitter)": ["X", "#1f2937"],
+  "Telegram": ["TG", "#0284c7"],
+  "WhatsApp": ["WA", "#16a34a"],
+  "Snapchat": ["SC", "#ca8a04"],
+  "Apps": ["📱", "#4f46e5"],
+  "Websites": ["🌐", "#0d9488"],
+};
+
+function taskIcon(task) {
+  const [text, colour] = PLATFORM_LOOK[task.platform] ||
+    (task.taskType === "Referral Link" ? ["🔗", "#9333ea"] : ["✨", "#7c5cff"]);
+  return `<span class="vt-icon" style="background:${colour}" aria-hidden="true">${text}</span>`;
+}
+
 export function taskCard(task) {
+  const total = Number(task.slots || 0);
+  const left = Number(slotsLeft(task));
+  const filled = total ? Math.min(100, Math.max(0, Math.round(((total - left) / total) * 100))) : 0;
+
   return `
     <a class="vt-card vt-task" href="#/task/${escapeHtml(task.id)}">
-      <div class="vt-row">
-        <span class="vt-cat">${escapeHtml(task.taskType || categoryLabel(task.category))}</span>
-        ${taskBadge(task)}
-      </div>
-      <h3>${escapeHtml(task.title)}</h3>
-      <div class="vt-row">
+      <div class="vt-head">
+        ${taskIcon(task)}
+        <div>
+          <span class="vt-cat">${escapeHtml(task.platform || task.taskType || categoryLabel(task.category))}</span>
+          <h3>${escapeHtml(task.title)}</h3>
+        </div>
         <strong class="vt-reward">${escapeHtml(formatNaira(shownKobo(task)))}</strong>
-        <span class="vt-muted">${slotsLeft(task)} of ${Number(task.slots || 0)} left</span>
+      </div>
+      <div class="vt-bar"><i style="width:${filled}%"></i></div>
+      <div class="vt-row">
+        <span class="vt-muted">${left} of ${total} slots left</span>
+        ${taskBadge(task)}
       </div>
     </a>`;
 }
