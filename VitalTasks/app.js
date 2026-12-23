@@ -1,5 +1,6 @@
-import { auth, escapeHtml, isAdmin } from "./helpers.js";
-import { onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { auth, db, escapeHtml, isAdmin } from "./helpers.js";
+import { doc, getDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { spinner, errorBox, app, session } from "./core.js";
 
 const userLabel = document.getElementById("vt-user");
@@ -72,18 +73,33 @@ function drawHeader() {
     return;
   }
 
-  const name = user.email || "Signed in";
-  userLabel.innerHTML =
-    `${escapeHtml(name)} · <button type="button" class="vt-link" id="vt-signout">Sign out</button>`;
+  const icon = (path) =>
+    `<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${path}</svg>`;
+  const userIcon = icon('<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>');
+  const homeIcon = icon('<path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/>');
+  const row = "display:inline-flex;align-items:center;gap:6px";
 
-  document.getElementById("vt-signout").addEventListener("click", async () => {
-    try {
-      await signOut(auth);
-      location.hash = "#/";
-    } catch {
-      /* ignore */
-    }
-  });
+  userLabel.style.cssText = "display:inline-flex;align-items:center;gap:12px;min-width:0";
+  userLabel.innerHTML = `
+    <span style="${row};min-width:0">${userIcon}<span id="vt-name" style="max-width:38vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escapeHtml(user.displayName || "")}</span></span>
+    <a class="vt-link" href="https://vitalstar.web.app/home.html" style="${row};text-decoration:none">${homeIcon}Home</a>`;
+
+  showFullName(user);
+}
+
+// The full name comes from the main Vitalstar profile: users/{userId}
+async function showFullName(user) {
+  let name = user.displayName || "";
+  try {
+    const data = (await getDoc(doc(db, "users", user.uid))).data() || {};
+    name =
+      data.fullName || data.fullname || data.full_name || data.name || data.displayName ||
+      [data.firstName, data.lastName].filter(Boolean).join(" ") || name;
+  } catch {
+    /* keep the sign-in name */
+  }
+  const label = document.getElementById("vt-name");
+  if (label && session.user?.uid === user.uid) label.textContent = name || "My account";
 }
 
 function runCleanup() {
