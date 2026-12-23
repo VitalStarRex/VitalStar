@@ -386,7 +386,7 @@ export async function renderPost(ctx) {
     $("#f-quick").innerHTML = QUICK_SLOTS.filter((n) => n >= MIN_WORKERS && n <= RULES.MAX_SLOTS)
       .map((n) => chip("slots", String(n), String(n), n === slots)).join("");
 
-    const cost = postCost(each, $("#f-slots").value);
+    const cost = postCost(each, $("#f-slots").value, isCustom() ? "Custom" : state.task);
     $("#cost-box").innerHTML = each && cost.valid
       ? costRows(cost)
       : `<span class="vt-muted">Enter a reward and number of workers to see the cost.</span>`;
@@ -462,7 +462,7 @@ export async function renderPost(ctx) {
   }
 
   function showPreview() {
-    const cost = postCost(draft.rewardNaira, draft.slots);
+    const cost = postCost(draft.rewardNaira, draft.slots, draft.taskType);
     const row = (label, value) =>
       value ? `<label class="vt-label">${ic({ "What to do": "list", "Task link": "link", "What to submit": "upload" }[label])}${label}</label><p class="vt-pre">${escapeHtml(value)}</p>` : "";
 
