@@ -58,7 +58,7 @@ export function moveMoney(tx, uid, snap, deltaKobo, description, ref = "") {
 
 // The fee comes OUT of the task price, so the worker gets the price minus the fee.
 // Post views: 5 naira, no fee.
-export const VIEW_TASKS = ["Post View", "Channel Post View"];
+export const VIEW_TASKS = ["Post View", "Channel Post View", "Video View", "Reel View", "Story View", "Status View"];
 export const workerKobo = (price, taskType) =>
   Math.floor(Number(price) * (100 - (VIEW_TASKS.includes(taskType) ? 0 : RULES.FEE_PERCENT)));
 
@@ -123,7 +123,7 @@ export const LOCAL = {
   async [FN.createTask](body) {
     const user = me();
     const cost = postCost(body.rewardNaira, body.slots, body.taskType);
-    if (VIEW_TASKS.includes(body.taskType) && Number(body.rewardNaira) !== 5) fail("Post views cost ₦5.");
+    if (VIEW_TASKS.includes(body.taskType) && Number(body.rewardNaira) !== 5) fail("Views cost ₦5.");
     if (!cost.valid) fail(cost.error);
 
     if (!/^[a-f0-9]{32}$/i.test(String(body.requestId || ""))) fail("Please reload the page and try again.");
