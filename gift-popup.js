@@ -62,6 +62,8 @@ box.onclick = () => {
   confetti();
 };
 pop.querySelector(".gp-later").onclick = () => pop.close();
+// So Back from the shop does not bring the pop-up up again
+pop.querySelector(".gp-go").onclick = () => pop.close();
 
 let stop = null, timer, session = 0;
 auth.onAuthStateChanged(async user => {
@@ -85,25 +87,45 @@ auth.onAuthStateChanged(async user => {
   if (current !== session) return;   // logged out or switched while loading
 
   const q = query(collection(db, "notifications"), where("receiverId", "==", user.uid), where("type", "==", "gift"));
-  const waiting = new Set();
+  const waiting = new Map(); // notification id -> gift id
   stop = onSnapshot(q, snap => {
     const weekAgo = Date.now() - 7 * 86400000;
     snap.docs.forEach(d => {
       const n = d.data();
-      if (n.giftId && !done.has(d.id) && (n.createdAt?.toMillis() ?? Date.now()) > weekAgo) waiting.add(d.id);
+      if (n.giftId && !done.has(d.id) && (n.createdAt?.toMillis() ?? Date.now()) > weekAgo) waiting.set(d.id, n.giftId);
     });
     if (!waiting.size) return;
     clearTimeout(timer);
     // A short pause so it arrives as a surprise; each gift pops up only once.
-    timer = setTimeout(() => {
-      const fresh = [...waiting];
-      waiting.clear();
-      fresh.forEach(id => done.add(id));
+    timer = setTimeout(async () => {
+      let opened;
+      try { opened = await openedStatus(user); }
+      catch (err) { console.error("Gift pop-up (check):", err); return; }
+      if (current !== session) return;
+      const known = [...waiting].filter(([id, gift]) => !done.has(id) && opened.has(gift));
+      if (!known.length) return;
+      const ids = known.map(([id]) => id);
+      ids.forEach(id => { done.add(id); waiting.delete(id); });
       try { localStorage.setItem(key, JSON.stringify([...done].slice(-200))); } catch {}
-      updateDoc(userRef, { seenGiftPopups: arrayUnion(...fresh) })
+      updateDoc(userRef, { seenGiftPopups: arrayUnion(...ids) })
         .catch(err => console.error("Gift pop-up (save):", err));
+      if (known.every(([, gift]) => opened.get(gift))) return; // all opened already
       if (!pop.open) pop.showModal();
       confetti();
     }, 1500);
   }, err => console.error("Gift pop-up:", err));
 });
+
+// Gift id -> opened or not, from the same service the shop uses
+async function openedStatus(user) {
+  const key = "sb_publishable_zhN5XgU9fBK13yIsoEOXhQ_pPTHWyyl";
+  const res = await fetch("https://dianyuelopltzxpqhofb.supabase.co/functions/v1/gifts", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", apikey: key, Authorization: `Bearer ${key}`, "X-Firebase-ID-Token": await user.getIdToken() },
+    body: JSON.stringify({ action: "inbox" }),
+    signal: AbortSignal.timeout(20000)
+  });
+  if (!res.ok) throw new Error(`Inbox check failed (${res.status})`);
+  const { gifts } = await res.json();
+  return new Map(gifts.map(g => [g.id, Boolean(g.opened)]));
+}
