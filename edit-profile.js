@@ -467,10 +467,28 @@ try {
     formData.append("file", file);
     formData.append("upload_preset", CLOUDINARY_UPLOAD_PRESET);
 
-    const response = await fetch(
-        "https://api.cloudinary.com/v1_1/" + CLOUDINARY_CLOUD_NAME + "/image/upload",
-        { method: "POST", body: formData }
-    );
+    // Make sure the phone can actually read the chosen file
+    try {
+        await file.arrayBuffer();
+    } catch (readError) {
+        console.error("File Read Error:", readError);
+        throw new Error("Your phone couldn't read this image. Save it to your device and choose it again.");
+    }
+
+    let response;
+
+    try {
+        response = await fetch(
+            "https://api.cloudinary.com/v1_1/" + CLOUDINARY_CLOUD_NAME + "/image/upload",
+            { method: "POST", body: formData }
+        );
+    } catch (networkError) {
+        console.error("Upload Network Error:", networkError);
+        throw new Error(
+            "Couldn't reach Cloudinary while uploading (" +
+            Math.ceil(file.size / 1024) + " KB). Check your connection and try again."
+        );
+    }
 
     const result = await response.json();
 
