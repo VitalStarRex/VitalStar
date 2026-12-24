@@ -497,7 +497,13 @@ function renderTransactions(snapshot) {
     const direction = String(d.direction || "").toLowerCase();
     const type = String(d.type || "").toLowerCase();
 
+    // Received gifts are money in; "Gift: ..." (sent) stays money out
+    const giftReceived =
+      type === "gift_received" ||
+      /^gift received\b/i.test(d.description || d.title || "");
+
     const incoming =
+      giftReceived ||
       direction === "credit" ||
       ["deposit", "task_earning", "earning", "credit"].includes(type);
 
