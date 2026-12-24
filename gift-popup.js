@@ -1,6 +1,6 @@
 // Surprise gift pop-up for home.html. Keep beside home.html and firebase.js.
 import { auth, db } from "./firebase.js";
-import { collection, query, where, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { collection, query, where, onSnapshot, doc, getDoc, updateDoc, arrayUnion } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 // The Gift Shop page, opened on its Inventory tab
 const GIFTS = "gift/index.html#inventory";
@@ -63,25 +63,45 @@ box.onclick = () => {
 };
 pop.querySelector(".gp-later").onclick = () => pop.close();
 
-let stop = null, timer;
-auth.onAuthStateChanged(user => {
+let stop = null, timer, session = 0;
+auth.onAuthStateChanged(async user => {
+  const current = ++session;
   stop?.(); clearTimeout(timer); stop = null;
   if (pop.open) pop.close();
   if (!user) return;
+
   const key = `giftSeen_${user.uid}`;
-  const seen = () => { try { return JSON.parse(localStorage.getItem(key)) || []; } catch { return []; } };
+  const local = () => { try { return JSON.parse(localStorage.getItem(key)) || []; } catch { return []; } };
+  const userRef = doc(db, "users", user.uid);
+
+  // Gifts already announced, saved on the account so it survives logout and new devices
+  const done = new Set(local());
+  try {
+    const profile = await getDoc(userRef);
+    (profile.data()?.seenGiftPopups || []).forEach(id => done.add(id));
+  } catch (err) {
+    console.error("Gift pop-up (load):", err);
+  }
+  if (current !== session) return;   // logged out or switched while loading
+
   const q = query(collection(db, "notifications"), where("receiverId", "==", user.uid), where("type", "==", "gift"));
+  const waiting = new Set();
   stop = onSnapshot(q, snap => {
-    const done = new Set(seen()), weekAgo = Date.now() - 7 * 86400000;
-    const fresh = snap.docs.filter(d => {
+    const weekAgo = Date.now() - 7 * 86400000;
+    snap.docs.forEach(d => {
       const n = d.data();
-      return n.giftId && !done.has(d.id) && (n.createdAt?.toMillis() ?? Date.now()) > weekAgo;
-    }).map(d => d.id);
-    if (!fresh.length) return;
+      if (n.giftId && !done.has(d.id) && (n.createdAt?.toMillis() ?? Date.now()) > weekAgo) waiting.add(d.id);
+    });
+    if (!waiting.size) return;
     clearTimeout(timer);
     // A short pause so it arrives as a surprise; each gift pops up only once.
     timer = setTimeout(() => {
-      try { localStorage.setItem(key, JSON.stringify([...seen(), ...fresh].slice(-200))); } catch {}
+      const fresh = [...waiting];
+      waiting.clear();
+      fresh.forEach(id => done.add(id));
+      try { localStorage.setItem(key, JSON.stringify([...done].slice(-200))); } catch {}
+      updateDoc(userRef, { seenGiftPopups: arrayUnion(...fresh) })
+        .catch(err => console.error("Gift pop-up (save):", err));
       if (!pop.open) pop.showModal();
       confetti();
     }, 1500);
