@@ -136,6 +136,11 @@ html[data-theme="light"] #serror:not(:empty){color:#b4234a}
 .gi small{display:block;margin-top:4px;color:var(--soft)}
 .gi button{border:0;border-radius:12px;padding:11px 18px;font-weight:700;color:#fff;cursor:pointer;background:linear-gradient(135deg,#6a3cff,#1479d8)}
 .gi.done{border-color:var(--gold)}
+/* Loading states */
+.spin{display:inline-block;flex:none;width:1em;height:1em;margin-right:6px;vertical-align:-2px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:spin .7s linear infinite}
+@keyframes spin{to{rotate:360deg}}
+.item button[aria-busy=true]:disabled,.actions button:disabled,.gi button:disabled{opacity:.8}
+.loading{display:block;text-align:center;padding:24px 16px;color:var(--soft);font-size:14px}
 </style>
 </head>
 <body>
@@ -318,7 +323,16 @@ const tint = (icon, name) => name.endsWith(' bar') ? `<span class="ingot ${name 
   : name.startsWith('Silver ') ? `<span class="silver">${icon}</span>` : icon;
 const MEANING = {"Candy": "Life is sweeter with a friend like you", "Cookie": "I saved the best one for you", "Coffee": "Let's sit and catch up soon", "Juice": "You refresh my days", "Soda": "Fun starts when you arrive", "Bubble tea": "Come and hang out with me", "Pizza": "I'd share my last slice with you", "Burger": "Lunch is on me, my friend", "Fries": "Everything is better with you beside me", "Taco": "Good food, better company", "Popcorn": "Save me a seat on movie night", "Football": "You're always on my team", "Table tennis": "I enjoy every round with you", "Game pad": "Player two will always be you", "Dice": "I'd take any chance with you", "Kitten": "Your friendship makes me smile", "Dolphin": "You make every day more joyful", "Watch": "My time with you is well spent", "T-shirt": "You belong with us", "TV": "Let's watch our favourite together", "Banana": "Nobody makes me laugh like you", "Rose": "My love for you keeps blooming", "Chocolate": "You make my life sweet", "Strawberry": "You are lovely inside and out", "Cherries": "We are better as a pair", "Love letter": "There are words my heart wants you to read", "Heart box": "My heart is yours to keep", "Heart": "I care about you deeply", "Sparkle heart": "You light up my heart", "Penguin": "I choose you for life", "Guitar": "You are my favourite song", "Piano": "Together we are in harmony", "Puzzle": "You are the piece I was missing", "Dress": "You take my breath away", "Lipstick": "Your smile is beautiful", "Gold ring": "My promise to you is forever", "Gold key": "You hold the key to my heart", "Gold chain": "Nothing can break our bond", "Ring": "Will you spend your life with me?", "Necklace": "Keep me close to your heart", "House": "Home is wherever you are", "Island": "I want time alone with you", "Crown": "You rule my heart", "Diamond": "My love for you cannot be broken", "Mango": "You are the sweetest part of my day", "Lucky clover": "I wish you the best of luck", "Apple": "I wish you good health", "Pineapple": "Welcome, and may you feel at home", "Grapes": "May you always have plenty", "Blossom": "Best wishes for your new beginning", "Rainbow": "May better days find you", "Moon": "Sleep well and sweet dreams", "Sun": "Good morning, have a bright day", "Kite": "May you fly higher than ever", "Backpack": "Travel safely and come back well", "Silver coin": "May good fortune follow you", "Silver spoon": "May you never lack", "Silver key": "May new doors open for you", "Silver bell": "May good news reach you soon", "Silver bar": "I wish you steady success", "Gold coins": "May you prosper in all you do", "Laptop": "I wish you success in your work", "Plant": "May you keep growing", "Castle": "May all your big dreams come true", "Cake": "Happy birthday, make a wish", "Cupcake": "A little joy for your big day", "Ice cream": "Enjoy your day, you deserve a treat", "Donut": "May your year be full and sweet", "Lollipop": "Stay young at heart", "Balloon": "Let your happiness rise today", "Candle": "Another year for your light to shine", "Bouquet": "I celebrate the day you were born", "Teddy bear": "A birthday hug to keep", "Handbag": "Treat yourself today", "Party popper": "Congratulations, you did it", "Confetti": "This calls for a celebration", "Star": "You did a great job", "Glowing star": "You shone brighter than everyone", "Peacock": "Be proud of what you achieved", "Trophy": "You are a true champion", "Silver medal": "So proud of how far you came", "Gold medal": "You are number one", "Gold star": "Your work is outstanding", "Gold bell": "Ring it out, your win is big", "Top hat": "Here's to your new level", "Gold bar": "Your effort is pure gold", "Sunflower": "Keep facing the light", "Cactus": "You can survive the hard seasons", "Fire": "Keep that fire burning", "Fox": "You are smart enough to figure it out", "Lion": "Be brave, you are strong", "Tiger": "Your strength is bigger than the challenge", "Frog": "Take the leap", "Butterfly": "Your change is beautiful", "Dragon": "Rise with great strength", "Basketball": "Aim high and take the shot", "Tennis ball": "It's your turn now", "Boxing glove": "Don't stop fighting", "Dartboard": "Stay focused and hit your goal", "Drum": "I'm cheering loudly for you", "Microphone": "Your voice matters", "Books": "Keep learning, it will pay off", "Pen": "You can write your own story", "Paint set": "Colour the world your way", "Sunglasses": "Your future is bright", "Sneakers": "Keep moving, one step at a time", "Heels": "Stand tall", "Computer": "Build the thing you dream of", "Tulip": "You are special to me", "Daisy": "My wishes for you are pure", "Hibiscus": "Your beauty never goes unnoticed", "Watermelon": "Rest and cool down", "Tea": "Take it easy, I'm thinking of you", "Snowflake": "There is nobody else like you", "Puppy": "I will always be loyal to you", "Bunny": "Sending you soft hugs", "Panda": "I wish you peace and calm", "Koala": "Hold on to me when you need to", "Unicorn": "You bring magic into my life", "Camera": "Thank you for the memories", "Glasses": "I see how hard you try", "Cap": "I've got you covered", "Scarf": "Stay warm, I care", "Umbrella": "I will shelter you in the storm", "Headphones": "I'm here to listen", "Phone": "Call me anytime"};
 const $ = id => document.getElementById(id);
-let user = null, balance = null, owned = {}, stops = [], busy = false;
+let user = null, balance = null, owned = null, stops = [], busy = false;
+let authReady = false, loadFailed = false, buying = null, opening = 0;
+
+const spinner = '<span class="spin" aria-hidden="true"></span>';
+const loading = text => `<span class="loading" role="status">${spinner}${text}</span>`;
+function setBusy(btn, on, label){
+  btn.disabled = on;
+  btn.setAttribute('aria-busy', on);
+  btn.innerHTML = (on ? spinner : '') + label;
+}
 
 let timer;
 function toast(msg){
@@ -330,6 +344,23 @@ function toast(msg){
 
 const requestId = () => Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10);
 
+// Unconfirmed requests keep their ID (even after a reload) so a retry can't charge or send twice
+const memory = {};
+const storeKey = key => `gift-request:${user.uid}:${key}`;
+function idFor(key, make){
+  const k = storeKey(key);
+  let id = memory[k];
+  try { id ||= localStorage.getItem(k); } catch {}
+  id ||= make();
+  memory[k] = id;
+  try { localStorage.setItem(k, id); } catch {}
+  return id;
+}
+function forget(k){
+  delete memory[k];
+  try { localStorage.removeItem(k); } catch {}
+}
+
 async function server(body){
   if (!user) throw new Error('Please log in first.');
   const res = await fetch(`${FUNCTIONS_URL}/gifts`, {
@@ -338,22 +369,52 @@ async function server(body){
     body: JSON.stringify(body),
     signal: AbortSignal.timeout(20000)
   }).catch(() => { throw new Error('No connection. Check your network and try again.'); });
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.error || 'The gift service is unavailable.');
+  const data = await res.json().catch(() => null);
+  if (!res.ok) {
+    const err = new Error(data?.error || 'The gift service is unavailable.');
+    // A clear "no" from the server. Timeouts, conflicts and server errors stay uncertain.
+    err.rejected = res.status >= 400 && res.status < 500 && ![408, 409, 425, 429].includes(res.status);
+    throw err;
+  }
+  if (!data) throw new Error('No reply from the gift service. Try again.');
   return data;
 }
 
+async function once(key, make, body){
+  const k = storeKey(key), id = idFor(key, make);
+  try {
+    const data = await server({...body, requestId: id});
+    forget(k);
+    return data;
+  } catch (err) {
+    if (err.rejected) forget(k);
+    throw err;
+  }
+}
+
+const tone = name => name.startsWith('Gold ') ? 'golden' : name.startsWith('Silver ') ? 'silvery' : '';
+const card = ([, icon, name], text, button) =>
+  `<div class="item ${tone(name)}"><div class="art"><span class="obj">${tint(icon, name)}</span></div><b>${name}</b><small>${text}</small>${button}</div>`;
+
 function render(){
-  $('coins').textContent = balance === null ? '₦…' : '₦' + balance.toLocaleString('en-NG', {minimumFractionDigits: 2, maximumFractionDigits: 2});
-  $('shop').innerHTML = ITEMS.filter(i => cat === 'All' || CATS[cat].includes(i[2])).map(([id,icon,name,price]) =>
-    `<div class="item ${name.startsWith('Gold ') ? 'golden' : name.startsWith('Silver ') ? 'silvery' : ''}"><div class="art"><span class="obj">${tint(icon, name)}</span></div><b>${name}</b><small>${MEANING[name]}</small>
-     <button data-id="${id}" ${balance === null || balance < price ? 'disabled' : ''}><span>Buy</span><span>₦${price.toLocaleString('en-US')}</span></button></div>`).join('');
-  const mine = ITEMS.filter(i => owned[i[0]] > 0);
-  $('count').textContent = mine.reduce((n, i) => n + owned[i[0]], 0);
+  const waiting = !authReady || (user && balance === null && !loadFailed);
+  if (balance !== null) $('coins').textContent = '₦' + balance.toLocaleString('en-NG', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+  else $('coins').innerHTML = waiting ? '<span class="spin" role="img" aria-label="Loading balance"></span>' : '₦…';
+
+  $('shop').innerHTML = ITEMS.filter(i => cat === 'All' || CATS[cat].includes(i[2])).map(item => {
+    const [id, , name, price] = item;
+    const active = buying === id;
+    const off = busy || balance === null || balance < price;
+    return card(item, MEANING[name], `<button data-id="${id}" aria-busy="${active}" ${off ? 'disabled' : ''}>${active ? spinner + 'Buying…' : `<span>Buy</span><span>₦${price.toLocaleString('en-US')}</span>`}</button>`);
+  }).join('');
+
+  const mine = ITEMS.filter(i => owned?.[i[0]] > 0);
+  const pendingGifts = !authReady || (user && owned === null && !loadFailed);
+  $('count').textContent = owned ? mine.reduce((n, i) => n + owned[i[0]], 0) : pendingGifts ? '…' : 0;
   $('mine').className = mine.length ? 'grid' : '';
-  $('mine').innerHTML = mine.map(([id,icon,name]) =>
-    `<div class="item ${name.startsWith('Gold ') ? 'golden' : name.startsWith('Silver ') ? 'silvery' : ''}"><div class="art"><span class="obj">${tint(icon, name)}</span></div><b>${name}</b><small>You have ${owned[id]}</small>
-     <button data-id="${id}">Send gift</button></div>`).join('') || 'No gifts yet. Buy one in the shop and it shows here.';
+  $('mine').innerHTML = pendingGifts ? loading('Loading your gifts…')
+    : mine.map(item => card(item, `You have ${owned[item[0]]}`, `<button data-id="${item[0]}">Send gift</button>`)).join('')
+    || (!user ? 'Log in to see your gifts.' : owned === null ? 'Could not load your gifts. Refresh the page.' : 'No gifts yet. Buy one in the shop and it shows here.');
 }
 
 // Gifts friends sent to you
@@ -372,32 +433,38 @@ function giftCard(g){
   if (g.opened) { show(g); return row; }
   const btn = el('button', 'Open');
   btn.onclick = async () => {
-    btn.disabled = true;
-    btn.textContent = 'Opening…';
+    setBusy(btn, true, 'Opening…');
+    opening++;
     try {
       show((await server({action:'open', giftId: g.id})).gift);
       btn.remove();
       row.animate([{transform:'scale(.9)'}, {transform:'scale(1.06)'}, {transform:'none'}], 450);
     } catch (err) {
-      btn.disabled = false;
-      btn.textContent = 'Open';
+      setBusy(btn, false, 'Open');
       toast(err.message);
     }
+    opening--;
   };
   row.append(btn);
   return row;
 }
 
+let inboxRun = 0;
 async function loadInbox(){
-  const current = user;
-  if (!current) { $('inbox').replaceChildren(); return; }
+  if (opening) return; // don't replace a card that is being opened
+  const current = user, run = ++inboxRun;
+  if (!current) {
+    $('inbox').innerHTML = authReady ? '' : loading('Loading gifts for you…');
+    return;
+  }
+  if (!$('inbox').querySelector('.gi')) $('inbox').innerHTML = loading('Loading gifts for you…');
   try {
     const {gifts} = await server({action:'inbox'});
-    if (current !== user) return;
+    if (run !== inboxRun || opening) return;
     $('inbox').replaceChildren(el('h2', '🎁 Gifts for you'), ...(gifts.length ? gifts.map(giftCard) : [el('small', 'No gifts yet.')]));
   } catch (err) {
     console.error(err);
-    $('inbox').replaceChildren(el('small', 'Could not load your gifts. Tap Inventory to try again.'));
+    if (run === inboxRun) $('inbox').replaceChildren(el('small', 'Could not load your gifts. Tap Inventory to try again.'));
   }
 }
 
@@ -416,7 +483,7 @@ let pending;
 $('shop').onclick = e => {
   const item = ITEMS.find(i => i[0] === e.target.closest('button')?.dataset.id);
   if (!item || busy || balance === null || balance < item[3]) return;
-  pending = {item, id: requestId()};
+  pending = item;
   const [, icon, name, price] = item;
   $('cicon').innerHTML = tint(icon, name);
   $('cname').textContent = `Buy ${name}?`;
@@ -426,21 +493,25 @@ $('shop').onclick = e => {
   $('confirm').showModal();
 };
 $('confirm').onclose = async () => {
-  const order = pending;
+  const item = pending;
   pending = null;
-  if ($('confirm').returnValue !== 'buy' || !order || busy) return;
+  if ($('confirm').returnValue !== 'buy' || !item || busy || !user) return;
   busy = true;
-  toast('Buying…');
+  buying = item[0];
+  render();
   try {
-    await server({action:'buy', itemId: order.item[0], requestId: order.id});
-    toast(`${order.item[2]} is in your inventory`);
+    await once(`buy:${item[0]}`, requestId, {action:'buy', itemId: item[0]});
+    toast(`${item[2]} is in your inventory`);
   } catch (err) {
     toast(err.message);
   }
   busy = false;
+  buying = null;
+  render();
 };
 
 let sending, friends = null;
+const sendButton = $('sform').querySelector('[value="buy"]');
 
 async function loadFriends(){
   const ids = new Set();
@@ -456,41 +527,62 @@ async function loadFriends(){
 
 $('mine').onclick = async e => {
   const item = ITEMS.find(i => i[0] === e.target.closest('button')?.dataset.id);
-  if (!item || !user || !owned[item[0]]) return;
-  sending = {item, id: requestId()};
+  if (!item || !user || busy || !owned?.[item[0]]) return;
+  const order = sending = {item};
   $('sicon').innerHTML = tint(item[1], item[2]);
   $('sname').textContent = `Send ${item[2]}`;
   $('smsg').textContent = `“${MEANING[item[2]]}” Your friend gets ₦${(item[3] * 88 / 100).toLocaleString('en-US', {minimumFractionDigits: 2})} when they open it.`;
   $('serror').textContent = '';
   $('note').value = '';
   $('to').replaceChildren(new Option('Loading friends…', ''));
+  $('to').disabled = true;
+  setBusy(sendButton, true, 'Loading…');
   $('send').showModal();
   try {
     friends ??= await loadFriends();
+    if (order !== sending) return;
     $('to').replaceChildren(new Option(friends.length ? 'Choose a friend' : 'No friends yet', ''), ...friends.map(f => new Option(f.name, f.uid)));
+    $('to').disabled = !friends.length;
+    setBusy(sendButton, false, 'Send');
+    sendButton.disabled = !friends.length;
   } catch (err) {
     console.error(err);
+    if (order !== sending) return;
+    setBusy(sendButton, false, 'Send');
+    sendButton.disabled = true;
     $('serror').textContent = 'Could not load your friends. Close this and try again.';
   }
 };
 $('scancel').onclick = () => $('send').close();
+// Keep the dialog open while a gift is on its way
+$('send').addEventListener('cancel', e => { if (busy) e.preventDefault(); });
+
+function lockSend(on){
+  setBusy(sendButton, on, on ? 'Sending…' : 'Send');
+  for (const id of ['scancel', 'to', 'note']) $(id).disabled = on;
+}
 
 $('sform').onsubmit = async e => {
   e.preventDefault();
   const order = sending, to = $('to').value;
   if (busy || !order) return;
   if (!to) { $('serror').textContent = 'Choose a friend.'; return; }
+  const [itemId, , name] = order.item;
   busy = true;
+  lockSend(true);
+  render();
   $('serror').textContent = '';
   try {
-    // keep one request id per friend so a retry can't send twice
-    await server({action:'send', itemId: order.item[0], to, note: $('note').value.trim() || MEANING[order.item[2]], requestId: `${order.id}-${to.replace(/[^A-Za-z0-9]/g,'').slice(0,28)}`});
+    await once(`send:${itemId}:${to}`, () => `${requestId()}-${to.replace(/[^A-Za-z0-9]/g,'').slice(0,28)}`,
+      {action:'send', itemId, to, note: $('note').value.trim() || MEANING[name]});
     $('send').close();
-    toast(`${order.item[2]} sent`);
+    toast(`${name} sent`);
   } catch (err) {
     $('serror').textContent = err.message;
   }
   busy = false;
+  lockSend(false);
+  render();
 };
 
 $('cats').innerHTML = ['All', ...Object.keys(CATS)].map(c =>
@@ -502,15 +594,17 @@ $('cats').onclick = e => {
   render();
 };
 
-
 render();
+loadInbox();
 auth.onAuthStateChanged(current => {
   stops.forEach(stop => stop());
-  stops = []; user = current; balance = null; owned = {}; friends = null;
+  stops = []; user = current; authReady = true; loadFailed = false;
+  balance = null; owned = null; friends = null;
+  $('inbox').replaceChildren();
   render();
   loadInbox();
   if (!user) { toast('Please log in to VitalStar to use the shop.'); return; }
-  const failed = err => { console.error(err); toast('Could not load your wallet or gifts.'); };
+  const failed = err => { console.error(err); loadFailed = true; render(); toast('Could not load your wallet or gifts.'); };
   stops = [
     onSnapshot(doc(db,'users',user.uid), snap => {
       const d = snap.data() || {};
