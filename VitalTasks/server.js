@@ -423,7 +423,7 @@ export const LOCAL = {
   },
 };
 
-const VITALTASKS_URL = "https://htuteinliuvjenshcukk.supabase.co/functions/v1/vitaltasks";
+const VITALTASKS_URL = "https://dianyuelopltzxpqhofb.supabase.co/functions/v1/vitaltasks";
 
 async function vitalTasksRequest(body) {
   const idToken = await me().getIdToken();
