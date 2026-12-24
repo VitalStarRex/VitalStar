@@ -716,6 +716,7 @@ header{
   contain-intrinsic-size: auto;
 }
 .vs-groups-grid[aria-busy="true"] { min-height: 0; }
+.coin-pill img.vsc{width:24px;height:24px}
 </style>
 </head>
 <body>
@@ -736,8 +737,8 @@ header{
         </div>
 
         <!-- Coin balance (filled by home.js) -->
-        <a href="wallet.html" class="coin-pill" id="walletButton" aria-label="Coin balance. Open wallet">
-            <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5.5"/><path d="M12 9.5v5M10.3 11.2h3.4"/></svg>
+        <a href="wallet.html" class="coin-pill" id="walletButton" aria-label="VSC balance. Open wallet">
+            <img class="ic vsc" src="vsc-coin.svg" alt="">
             <span id="walletBalance" data-coin-balance>…</span>
         </a>
 
@@ -911,7 +912,7 @@ document.addEventListener("click", function(event){
         <nav aria-label="Footer links">
             <a href="policy.html">Privacy Policy</a>
             <a href="terms.html">Terms</a>
-            <a href="http://rexweb.web.app">RexWeb</a>
+            <a href="https://rexweb.web.app">RexWeb</a>
         </nav>
 
         <p>&copy; <span id="vsYear">2026</span> VitalStar. All rights reserved.</p>
@@ -939,8 +940,8 @@ document.addEventListener("click", function(event){
 
     <!-- Coins (same route as before: wallet.html) -->
     <a href="wallet.html" class="coin-link">
-        <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5.5"/><path d="M12 9.5v5M10.3 11.2h3.4"/></svg>
-        <small>Coins</small>
+        <img class="ic vsc" src="vsc-coin.svg" alt="">
+        <small>Wallet</small>
     </a>
 
     <a href="profile.html">
