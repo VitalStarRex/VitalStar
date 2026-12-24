@@ -262,14 +262,14 @@ export const prices = (text) => Object.fromEntries(text.split("|").map((x) => {
 }));
 
 export const SOCIAL = {
-  "YouTube": prices("Video View:8|Video Like:15|Video Comment:23|Channel Subscribe:38|Video Share:38"),
-  "Facebook": prices("Post Like:15|Post Comment:23|Page Follow:38|Group Join:30|Video View:8|Video Like:15|Post Share:38"),
-  "Instagram": prices("Post Like:15|Post Comment:23|Account Follow:38|Reel View:8|Reel Like:15|Story View:8"),
-  "TikTok": prices("Video View:8|Video Like:15|Video Comment:23|Account Follow:38|Video Share:38"),
+  "YouTube": prices("Video View:5|Video Like:15|Video Comment:23|Channel Subscribe:38|Video Share:38"),
+  "Facebook": prices("Post Like:15|Post Comment:23|Page Follow:38|Group Join:30|Video View:5|Video Like:15|Post Share:38"),
+  "Instagram": prices("Post Like:15|Post Comment:23|Account Follow:38|Reel View:5|Reel Like:15|Story View:5"),
+  "TikTok": prices("Video View:5|Video Like:15|Video Comment:23|Account Follow:38|Video Share:38"),
   "X (Twitter)": prices("Post Like:15|Post Comment:23|Account Follow:38|Post Repost:38"),
   "Telegram": prices("Channel Join:30|Group Join:30|Post View:5"),
-  "WhatsApp": prices("Channel Follow:30|Group Join:30|Status View:8|Status Like:15|Channel Post View:5|Channel Post Reaction:15"),
-  "Snapchat": prices("Account Follow:38|Story View:8"),
+  "WhatsApp": prices("Channel Follow:30|Group Join:30|Status View:5|Status Like:15|Channel Post View:5|Channel Post Reaction:15"),
+  "Snapchat": prices("Account Follow:38|Story View:5"),
 };
 
 export const APPS_AND_SITES = {
