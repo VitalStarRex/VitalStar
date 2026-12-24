@@ -8,7 +8,7 @@ import { auth, db } from "./firebase.js";
 import {
   collection, query, where, orderBy, limit, onSnapshot,
   updateDoc, doc, getDoc, getDocs, addDoc, writeBatch,
-  deleteDoc, runTransaction, increment, serverTimestamp
+  deleteDoc, runTransaction, increment, serverTimestamp, setDoc
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 
@@ -257,6 +257,108 @@ function joinActionsHTML(n) {
 
 
 /* ============================================================
+   FOLLOW / UNFOLLOW
+   One record per pair: follows/{followerId}_{followingId}
+============================================================ */
+
+let following = null;            // Set of user ids I follow (null while loading)
+let stopFollowing = null;
+const followBusy = new Set();
+
+function watchFollowing(uid) {
+  if (stopFollowing) stopFollowing();
+  following = null;
+
+  stopFollowing = onSnapshot(
+    query(collection(db, "follows"), where("followerId", "==", uid)),
+    snap => {
+      following = new Set(snap.docs.map(d => d.data().followingId));
+      paintFollowButtons();
+    },
+    error => console.error("Follow list:", error)
+  );
+}
+
+function followHTML(n) {
+  const id = n.senderId;
+  if (!id || id === auth.currentUser?.uid) return "";
+  return `<div class="follow-actions" style="margin-top:8px">
+    <button type="button" class="action-btn" data-follow="${esc(id)}" data-type="${esc(n.type)}" hidden></button>
+  </div>`;
+}
+
+function paintFollowButtons() {
+  list.querySelectorAll("[data-follow]").forEach(button => {
+    if (!following) return;                       // stays hidden until known
+    const id = button.dataset.follow;
+    const isFollowing = following.has(id);
+
+    button.hidden = false;
+    button.disabled = followBusy.has(id);
+    button.textContent = isFollowing ? "Unfollow"
+      : button.dataset.type === "follow" ? "Follow back" : "Follow";
+    button.classList.toggle("success", !isFollowing);
+    button.classList.toggle("danger", isFollowing);
+    button.setAttribute("aria-pressed", String(isFollowing));
+  });
+}
+
+async function toggleFollow(targetId) {
+  const me = auth.currentUser;
+  if (!me || !following || followBusy.has(targetId)) return;
+
+  followBusy.add(targetId);
+  paintFollowButtons();
+
+  const followRef = doc(db, "follows", `${me.uid}_${targetId}`);
+
+  try {
+    if (following.has(targetId)) {
+      await deleteDoc(followRef);
+      toast("Unfollowed");
+    } else {
+      await setDoc(followRef, {
+        followerId: me.uid,
+        followingId: targetId,
+        createdAt: serverTimestamp()
+      });
+      toast("Following");
+      await notifyFollow(targetId);
+    }
+  } catch (e) {
+    console.error("Follow:", e);
+    toast("Could not update. Please try again.");
+  } finally {
+    followBusy.delete(targetId);
+    paintFollowButtons();
+  }
+}
+
+/* A fixed id per pair, so following again never piles up duplicates */
+async function notifyFollow(targetId) {
+  const me = auth.currentUser;
+  try {
+    const snap = await getDoc(doc(db, "users", me.uid));
+    const profile = snap.exists() ? snap.data() : {};
+    const name = profile.fullName || profile.username || me.displayName || "VitalStar User";
+    const photo = profile.profilePicture || profile.photoURL || me.photoURL || "";
+
+    await setDoc(doc(db, "notifications", `follow_${me.uid}_${targetId}`), {
+      receiverId: targetId, recipientId: targetId,
+      senderId: me.uid,
+      senderName: name,
+      senderPhoto: photo, senderPhotoURL: photo,
+      type: "follow",
+      text: "started following you", message: `${name} started following you`,
+      read: false, createdAt: serverTimestamp()
+    });
+  } catch (e) {
+    console.warn("Follow notification:", e);      // the follow itself is saved
+  }
+}
+
+
+/* ============================================================
    RENDER
 ============================================================ */
 
@@ -282,6 +384,7 @@ function cardHTML(id, n) {
       ${groupLabel}${postLabel}
       <time data-ms="${ms}">${esc(timeAgo(ms))}</time>
       ${joinActionsHTML(n)}
+      ${followHTML(n)}
     </div>
     ${unread ? `<span class="unread-dot" title="Unread"></span>` : ""}
   </div>`;
@@ -302,6 +405,7 @@ function render(snapshot) {
       html += cardHTML(d.id, data);
     });
     list.innerHTML = html;
+    paintFollowButtons();
   }
 
   markAllBtn.hidden = unreadCount === 0;
@@ -335,6 +439,9 @@ async function openNotification(id) {
 list.addEventListener("click", e => {
   const card = e.target.closest(".notification-card");
   if (!card) return;
+
+  const follow = e.target.closest("[data-follow]");
+  if (follow) { toggleFollow(follow.dataset.follow); return; }
 
   const act = e.target.closest("[data-act]");
   if (act) { handleJoinAction(act.dataset.act, card); return; }
@@ -382,10 +489,12 @@ markAllBtn.addEventListener("click", async () => {
 
 auth.onAuthStateChanged(user => {
   if (unsubscribe) { unsubscribe(); unsubscribe = null; }
+  if (stopFollowing) { stopFollowing(); stopFollowing = null; }
 
   if (!user) { location.href = "login.html"; return; }
 
   list.innerHTML = skeleton(4);
+  watchFollowing(user.uid);
 
   unsubscribe = onSnapshot(
     query(
