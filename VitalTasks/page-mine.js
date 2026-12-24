@@ -14,22 +14,30 @@ import { me, callServer } from "./server.js";
 
 
 const CSS = `
+/* colours follow the VitalStar theme switch (theme.js sets data-theme on <html>) */
+.vtm{--vtm-text:#eef0fa;--vtm-muted:#a5abc4;--vtm-card:#111528;--vtm-line:#ffffff1a;--vtm-track:#ffffff0d;--vtm-active:#ffffff1f;--vtm-shadow:0 8px 24px #0005;--vtm-note:#ffc14d1f}
+html[data-theme="light"] .vtm{--vtm-text:#141a2e;--vtm-muted:#5a6280;--vtm-card:#ffffff;--vtm-line:#141a2e1a;--vtm-track:#141a2e0d;--vtm-active:#ffffff;--vtm-shadow:0 6px 18px #1f2a5214;--vtm-note:#ffb0202b}
+.vtm{color:var(--vtm-text)}
+.vtm .vt-h1,.vtm .vt-card,.vtm .vt-card strong,.vtm .vt-card .vt-pre,.vtm .vt-link{color:var(--vtm-text)}
+.vtm .vt-muted{color:var(--vtm-muted)}
+.vtm .vt-card{background:var(--vtm-card)}
+.vtm .vt-ghost{color:var(--vtm-text);border:1px solid var(--vtm-line);background:var(--vtm-track)}
 .vtm{animation:vtm-in .25s ease-out}
 @keyframes vtm-in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 .vtm .vt-h1{margin-bottom:16px;font-size:26px;font-weight:800;letter-spacing:-.02em}
 
 /* tabs and status filters */
-.vtm .vt-tabs{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;margin:0 0 14px;padding:4px;border-radius:16px;background:#ffffff0a;border:1px solid #ffffff14}
-.vtm .vt-tabs .vt-chip{justify-content:center;text-align:center;width:100%;min-height:42px;padding:6px 4px;border:0;border-radius:12px;background:transparent;font-size:13px;font-weight:600;opacity:.65;transition:background .18s,opacity .18s,transform .12s}
-.vtm .vt-tabs .vt-chip[aria-pressed="true"]{opacity:1;background:#ffffff1c;box-shadow:inset 0 1px 0 #ffffff24,0 4px 14px #0004}
+.vtm .vt-tabs{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;margin:0 0 14px;padding:4px;border-radius:16px;background:var(--vtm-track);border:1px solid var(--vtm-line)}
+.vtm .vt-tabs .vt-chip{justify-content:center;text-align:center;width:100%;min-height:42px;padding:6px 4px;border:0;border-radius:12px;background:transparent;color:inherit;font-size:13px;font-weight:600;opacity:.65;transition:background .18s,opacity .18s,transform .12s}
+.vtm .vt-tabs .vt-chip[aria-pressed="true"]{opacity:1;background:var(--vtm-active);box-shadow:0 2px 10px #0002}
 
 /* cards */
-.vtm .vt-card{padding:18px;margin-bottom:14px;border-radius:20px;border:1px solid #ffffff17;box-shadow:0 8px 24px #0003;overflow-wrap:anywhere}
+.vtm .vt-card{padding:18px;margin-bottom:14px;border-radius:20px;border:1px solid var(--vtm-line);box-shadow:var(--vtm-shadow);overflow-wrap:anywhere}
 .vtm .vt-card .vt-row{flex-wrap:nowrap;align-items:flex-start;justify-content:space-between;gap:10px}
 .vtm .vt-card strong{line-height:1.4}
 .vtm .vt-reward{font-size:17px;font-weight:800;font-variant-numeric:tabular-nums}
 .vtm .vt-muted{font-size:12.5px}
-.vtm .vt-note{margin:12px 0 0;padding:9px 12px;border-radius:12px;background:#ffc14d18;font-size:12.5px;line-height:1.5}
+.vtm .vt-note{margin:12px 0 0;padding:9px 12px;border-radius:12px;background:var(--vtm-note);font-size:12.5px;line-height:1.5}
 
 /* buttons */
 .vtm .vt-actions{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-top:14px}
