@@ -13,6 +13,53 @@ import { callServer } from "./server.js";
 ========================================= */
 
 
+const CSS = `
+.vtt,.vtd{animation:vtt-in .25s ease-out}
+@keyframes vtt-in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+/* home: greeting and stats */
+.vtt .vt-hero{padding:20px 16px;border-radius:24px;box-shadow:var(--glass-shadow)}
+.vtt .vt-hero h1{font-size:24px;letter-spacing:-.02em}
+.vtt .vt-stats div{padding:13px 6px;border:1px solid var(--glass-line);border-radius:16px}
+.vtt .vt-stats strong{font-size:19px;font-weight:800;font-variant-numeric:tabular-nums}
+
+/* home: category pills and sort switch */
+.vtt .vt-tabs{margin-bottom:12px;scrollbar-width:none}
+.vtt .vt-tabs::-webkit-scrollbar{display:none}
+.vtt .vt-chip{flex:none;min-height:40px;padding:0 16px;background:var(--track);border-color:var(--glass-line)}
+.vtt .vt-chip[aria-pressed="true"]{color:#fff;border-color:transparent;background:linear-gradient(120deg,#1769d1,#6d45d9)}
+.vtt .vt-tabs.vtt-sort{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;margin-bottom:16px;border-radius:14px;background:var(--track)}
+.vtt .vtt-sort .vt-chip{min-height:38px;border:0;border-radius:11px;background:transparent}
+.vtt .vtt-sort .vt-chip[aria-pressed="true"]{color:var(--text);background:var(--active);box-shadow:0 2px 8px #0002}
+.vtt .vt-task{padding:18px;margin-bottom:14px}
+
+/* one task */
+.vtd>.vt-link{display:inline-flex;align-items:center;min-height:40px}
+.vtd .vt-card{padding:18px;margin-bottom:14px;border-radius:22px;background:var(--glass);border-color:var(--glass-line);box-shadow:var(--glass-shadow);overflow-wrap:anywhere}
+.vtd .vt-h1{font-size:23px;line-height:1.3;letter-spacing:-.02em}
+.vtd .vtt-pay{margin-top:12px;padding:12px 14px;border-radius:16px;background:var(--track)}
+.vtd .vtt-pay .vt-reward{font-size:26px;font-weight:800}
+.vtd .vt-label{margin:18px 0 6px;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.vtd .vt-label+.vt-pre{padding:12px 14px;border-radius:14px;background:var(--track);line-height:1.6}
+.vtd .vt-actions{margin-top:18px}
+.vtd .vt-actions .vt-btn{width:100%;min-height:48px;border-radius:14px}
+.vtd input[type=file]{padding:9px;border-style:dashed;border-width:2px}
+.vtd input[type=file]::file-selector-button{margin-right:10px;padding:8px 14px;border:0;border-radius:9px;background:var(--active);color:var(--text);font:inherit;font-weight:700}
+.vtd .vt-input:focus,.vtd .vt-textarea:focus{outline:2px solid var(--blue);outline-offset:1px}
+.vtd .vt-btn.vt-block{min-height:52px;border-radius:16px;font-size:16px}
+
+.vtt .vt-chip,.vtd .vt-btn{transition:transform .12s}
+.vtt .vt-chip:active,.vtd .vt-btn:active{transform:scale(.97)}
+@media (prefers-reduced-motion:reduce){.vtt,.vtd,.vtt *,.vtd *{animation:none!important;transition:none!important}}
+`;
+
+if (!document.getElementById("vt-tasks-styles")) {
+  const style = document.createElement("style");
+  style.id = "vt-tasks-styles";
+  style.textContent = CSS;
+  document.head.appendChild(style);
+}
+
 export async function renderTasks(ctx) {
   const { app, user } = ctx;
 
@@ -56,7 +103,7 @@ export async function renderTasks(ctx) {
       .map(([key, label]) => chip("filter", key, label, key === filter))
       .join("");
 
-    app.innerHTML = `
+    app.innerHTML = `<div class="vtt">
       <div class="vt-hero">
         <h1 class="vt-h1">Hi${firstName ? " " + escapeHtml(firstName) : ""} 👋</h1>
         <div class="vt-stats">
@@ -66,11 +113,11 @@ export async function renderTasks(ctx) {
         </div>
       </div>
       <div class="vt-tabs" role="group" aria-label="Filter by category">${chips}</div>
-      <div class="vt-tabs" role="group" aria-label="Sort tasks">
+      <div class="vt-tabs vtt-sort" role="group" aria-label="Sort tasks">
         ${chip("sort", "new", "Newest", sort === "new")}
         ${chip("sort", "pay", "Highest pay", sort === "pay")}
       </div>
-      ${shown.length ? shown.map(taskCard).join("") : emptyState("No tasks here yet. Check back soon.")}`;
+      ${shown.length ? shown.map(taskCard).join("") : emptyState("No tasks here yet. Check back soon.")}</div>`;
 
     app.querySelectorAll("[data-filter], [data-sort]").forEach((button) => {
       button.addEventListener("click", () => {
@@ -242,7 +289,7 @@ export async function renderTask(ctx) {
     }</p></div>`;
   }
 
-  app.innerHTML = `
+  app.innerHTML = `<div class="vtd">
     <a class="vt-link" href="#/">← All tasks</a>
 
     <div class="vt-card" style="margin-top:12px">
@@ -251,7 +298,7 @@ export async function renderTask(ctx) {
         ${taskBadge(task)}
       </div>
       <h1 class="vt-h1" style="margin-top:8px">${escapeHtml(task.title)}</h1>
-      <div class="vt-row">
+      <div class="vt-row vtt-pay">
         <strong class="vt-reward">${escapeHtml(formatNaira(shownKobo(task)))}</strong>
         <span class="vt-muted">${slotsLeft(task)} of ${Number(task.slots || 0)} left</span>
       </div>
@@ -281,7 +328,7 @@ export async function renderTask(ctx) {
       }
     </div>
 
-    ${action}`;
+    ${action}</div>`;
 
   if (!canSubmit) return;
 
