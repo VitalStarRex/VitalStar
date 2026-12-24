@@ -23,8 +23,8 @@ const PAGES = {
   tasks: (ctx) => import("./page-tasks.js").then((m) => m.renderTasks(ctx)),
   task: (ctx) => import("./page-tasks.js").then((m) => m.renderTask(ctx)),
   post: (ctx) => import("./page-post.js").then((m) => m.renderPost(ctx)),
-  "my-tasks": (ctx) => import("./page-mine.js").then((m) => m.renderMyTasks(ctx)),
-  review: (ctx) => import("./page-mine.js").then((m) => m.renderReview(ctx)),
+  "my-tasks": (ctx) => import("./page-mine.js?v=2").then((m) => m.renderMyTasks(ctx)),
+  review: (ctx) => import("./page-mine.js?v=2").then((m) => m.renderReview(ctx)),
   wallet: (ctx) => import("./page-wallet.js").then((m) => m.renderWallet(ctx)),
   admin: (ctx) => import("./page-admin.js").then((m) => m.renderAdmin(ctx)),
 };
