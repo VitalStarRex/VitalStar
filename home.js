@@ -45,13 +45,13 @@ function formatCoins(data){
     const naira = (Number.isFinite(kobo) ? kobo : 0) / 100;
 
     if(naira >= 1000000){
-        return new Intl.NumberFormat("en-NG", {
+        return "\u20A6" + new Intl.NumberFormat("en-NG", {
             notation: "compact",
             maximumFractionDigits: 1
         }).format(naira);
     }
 
-    return naira.toLocaleString("en-NG", {
+    return "\u20A6" + naira.toLocaleString("en-NG", {
         minimumFractionDigits: 0,
         maximumFractionDigits: 2
     });
