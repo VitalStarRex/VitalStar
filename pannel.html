@@ -70,19 +70,44 @@
   </section>
 
   <section class="panel hidden" data-panel="admin" id="adminPanel">
-    <div class="section-head"><div><h2>Admin Panel</h2><p>Review and manage incoming user reports.</p></div><span class="tag" id="adminRole">ADMIN</span></div>
-    <div class="record-top" style="margin-bottom:12px"><strong>Recent reports</strong><button class="btn" type="button" id="refreshReports">↻ Refresh</button></div>
+    <div class="section-head"><div><h2>Admin Panel</h2><p>Moderation and community operations.</p></div><span class="tag" id="adminRole">ADMIN</span></div>
+    <div class="grid">
+      <div class="tile"><strong>Registered users</strong><p>View registered user accounts.</p></div>
+      <div class="tile"><strong>Account moderation</strong><p>Ban or suspend users and verify eligible accounts.</p></div>
+      <div class="tile"><strong>Content moderation</strong><p>Delete inappropriate posts and comments; remove inappropriate videos and images.</p></div>
+      <div class="tile"><strong>Reports and complaints</strong><p>Manage user reports and handle user complaints.</p></div>
+      <div class="tile"><strong>Public chats</strong><p>Monitor public chats for rule violations.</p></div>
+      <div class="tile"><strong>Platform statistics</strong><p>View platform statistics.</p></div>
+    </div>
+    <div class="record-top" style="margin:22px 0 12px"><strong>Registered users</strong><button class="btn" type="button" id="refreshUsers">↻ Refresh</button></div>
+    <div id="usersList"><div class="list-empty">Open Admin Panel to load users.</div></div>
+    <div class="record-top" style="margin:22px 0 12px"><strong>Recent posts</strong><button class="btn" type="button" id="refreshPosts">↻ Refresh</button></div>
+    <div id="postsList"><div class="list-empty">Open Admin Panel to load posts.</div></div>
+    <div class="record-top" style="margin:22px 0 12px"><strong>Platform overview</strong><button class="btn" type="button" id="refreshStats">↻ Refresh</button></div>
+    <div class="grid" id="statsGrid"><div class="list-empty">Statistics load when the panel opens.</div></div>
+    <div class="record-top" style="margin:18px 0 12px"><strong>Recent reports</strong><button class="btn" type="button" id="refreshReports">↻ Refresh</button></div>
     <div id="reportsList"><div class="list-empty">Sign in with an administrator account to load reports.</div></div>
+    <p class="notice">Admins can manage users, reports and content. Account bans and verification use the existing users document fields.</p>
   </section>
 
   <section class="panel hidden" data-panel="owner" id="ownerPanel">
-    <div class="section-head"><div><h2>Owner Panel</h2><p>Owner-level access and role directory.</p></div><span class="tag" style="color:var(--gold)">OWNER</span></div>
+    <div class="section-head"><div><h2>Owner Panel</h2><p>Full platform control and owner-only settings.</p></div><span class="tag" style="color:var(--gold)">OWNER</span></div>
     <div class="grid">
-      <div class="tile"><strong>Owner access</strong><p>Your account has owner access because its UID has a matching document in <code>Owner/{uid}</code>. Owners also receive admin access.</p></div>
-      <div class="tile"><strong>Administrator access</strong><p>Admin access is granted when a matching document exists in <code>admins/{uid}</code>, or when the account is an owner.</p></div>
+      <div class="tile"><strong>Full platform control</strong><p>Owners have all administrator permissions plus control over the entire VitalStar platform.</p></div>
+      <div class="tile"><strong>Admin management</strong><p>Add and remove administrators.</p></div>
+      <div class="tile"><strong>User management</strong><p>Manage all users, including account bans and suspensions.</p></div>
+      <div class="tile"><strong>Content management</strong><p>Delete posts, comments and videos across VitalStar.</p></div>
+      <div class="tile"><strong>Website settings</strong><p>Manage platform-wide website settings.</p></div>
+      <div class="tile"><strong>Wallet and payments</strong><p>Manage wallet and payment operations.</p></div>
+      <div class="tile"><strong>Platform statistics</strong><p>View platform-wide statistics.</p></div>
+      <div class="tile"><strong>Permission control</strong><p>Control roles and permissions across the platform.</p></div>
     </div>
+    <div class="record-top" style="margin:22px 0 12px"><strong>Administrator management</strong></div>
+    <form id="adminRoleForm" class="tile"><div class="field"><label for="adminUid">User Firebase UID</label><input id="adminUid" required maxlength="128" placeholder="Paste the user's UID"></div><button class="btn primary" type="submit">Add administrator</button><div class="status" id="adminRoleStatus" aria-live="polite"></div></form>
+    <div class="record-top" style="margin:18px 0 10px"><strong>Manage administrators</strong><button class="btn" type="button" id="refreshAdmins">↻ Refresh</button></div>
+    <div id="adminList"><div class="list-empty">Owner access is required.</div></div>
     <div class="record-top" style="margin:18px 0 10px"><strong>Role document IDs</strong><button class="btn" type="button" id="refreshRoles">↻ Refresh</button></div>
-    <p class="notice">This directory displays document IDs only. Role assignment is intentionally not editable from this page; add or remove role documents securely in Firebase Console.</p>
+    <p class="notice">A UID in <code>Owner/{uid}</code> grants Owner access and automatically includes all Admin permissions. A UID in <code>admins/{uid}</code> grants Admin access only. The role directory below is read-only in this version. Admin assignment, user moderation, content deletion, website settings and wallet/payment controls must be wired to the correct existing collections and secured with Firestore Rules or trusted server-side functions before they can safely perform live changes.</p>
     <div id="rolesList"><div class="list-empty">Owner access is required to view this directory.</div></div>
   </section>
   <div class="footer">CONNECT • SHARE • SHINE</div>
@@ -91,7 +116,7 @@
 <script type="module">
 import { auth, db } from "./firebase.js";
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { collection, doc, getDoc, getDocs, addDoc, updateDoc, serverTimestamp, query, orderBy, limit } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { collection, doc, getDoc, getDocs, addDoc, updateDoc, deleteDoc, setDoc, serverTimestamp, query, orderBy, limit } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const $ = (id) => document.getElementById(id);
 let currentUser = null;
@@ -121,8 +146,8 @@ function showView(view) {
 document.querySelectorAll("[data-view]").forEach(button => button.addEventListener("click", async () => {
   const view = button.dataset.view;
   showView(view);
-  if (view === "admin" && isAdmin) await loadReports();
-  if (view === "owner" && isOwner) await loadRoles();
+  if (view === "admin" && isAdmin) { await Promise.all([loadReports(),loadUsers(),loadPosts(),loadStats()]); }
+  if (view === "owner" && isOwner) { await Promise.all([loadRoles(),loadAdmins()]); }
 }));
 
 function setBusy(button, busy, label) {
@@ -224,6 +249,39 @@ async function loadRoles() {
     list.innerHTML = `<div class="notice error">Could not load role documents. Check Firestore read permissions. ${safeText(error.message)}</div>`;
   }
 }
+
+function makeRecord(title, description, actions=[]) {
+  const article=document.createElement("article"); article.className="record";
+  const top=document.createElement("div"); top.className="record-top";
+  const heading=document.createElement("strong"); heading.textContent=title; top.append(heading);
+  if(actions.length) { const wrap=document.createElement("div"); wrap.style.cssText="display:flex;gap:7px;flex-wrap:wrap"; actions.forEach(a=>wrap.append(a)); top.append(wrap); }
+  const p=document.createElement("p"); p.textContent=description; article.append(top,p); return article;
+}
+function actionButton(label, fn, danger=false) { const b=document.createElement("button"); b.type="button"; b.className="btn"; b.textContent=label; if(danger)b.style.borderColor="var(--danger)"; b.addEventListener("click",fn); return b; }
+async function loadUsers(){
+ if(!isAdmin)return; const el=$("usersList"); el.textContent="Loading users…";
+ try { const snap=await getDocs(query(collection(db,"users"),limit(100))); el.replaceChildren();
+  if(snap.empty){el.textContent="No users found.";return;}
+  snap.forEach(d=>{const u=d.data(), banned=u.banned===true, verified=u.verified===true||u.isVerified===true;
+   const actions=[];
+   if(d.id!==currentUser.uid && !(isOwner && d.id===currentUser.uid)) actions.push(actionButton(banned?"Unban":"Ban",async()=>{if(!confirm(`${banned?"Unban":"Ban"} ${u.username||d.id}?`))return;try{await updateDoc(doc(db,"users",d.id),{banned:!banned});await loadUsers();}catch(e){showNotice("User update failed: "+e.message,"error");}},!banned));
+   actions.push(actionButton(verified?"Remove verification":"Verify",async()=>{try{await updateDoc(doc(db,"users",d.id),{verified:!verified,isVerified:!verified});await loadUsers();}catch(e){showNotice("Verification update failed: "+e.message,"error");}}));
+   const label=`${u.fullName||u.username||"Unnamed user"} · ${d.id}`;
+   el.append(makeRecord(label,`${u.email||"No email"} · ${banned?"BANNED":"Active"} · ${verified?"Verified":"Not verified"}`,actions));
+  });
+ }catch(e){el.textContent="Could not load users: "+e.message;}
+}
+async function loadPosts(){
+ if(!isAdmin)return; const el=$("postsList");el.textContent="Loading posts…";
+ try{const snap=await getDocs(query(collection(db,"posts"),limit(50)));el.replaceChildren();if(snap.empty){el.textContent="No posts found.";return;}
+ snap.forEach(d=>{const x=d.data();const title=x.text||x.caption||x.description||x.content||"Post without text";const del=actionButton("Delete post",async()=>{if(!confirm("Permanently delete this post document?"))return;try{await deleteDoc(doc(db,"posts",d.id));await loadPosts();}catch(e){showNotice("Delete failed: "+e.message,"error");}},true);el.append(makeRecord(String(title).slice(0,180),`Post ID: ${d.id} · User: ${x.uid||x.userId||"Unknown"}`,[del]));});
+ }catch(e){el.textContent="Could not load posts: "+e.message;}
+}
+async function loadStats(){if(!isAdmin)return;const el=$("statsGrid");el.textContent="Loading statistics…";try{const names=["users","posts","comments","chats","walletDeposits"];const snaps=await Promise.all(names.map(n=>getDocs(query(collection(db,n),limit(500)))));el.replaceChildren();names.forEach((n,i)=>{const t=document.createElement("div");t.className="tile";const b=document.createElement("strong");b.textContent=n;b.style.textTransform="capitalize";const p=document.createElement("p");p.textContent=snaps[i].size===500?"500+ records (sampled)":`${snaps[i].size} records`;t.append(b,p);el.append(t);});}catch(e){el.textContent="Statistics unavailable: "+e.message;}}
+async function loadAdmins(){if(!isOwner)return;const el=$("adminList");el.textContent="Loading administrators…";try{const snap=await getDocs(collection(db,"admins"));el.replaceChildren();if(snap.empty){el.textContent="No admin documents.";return;}snap.forEach(d=>{const remove=actionButton("Remove admin",async()=>{if(!confirm("Remove this administrator?"))return;try{await deleteDoc(doc(db,"admins",d.id));await loadAdmins();}catch(e){showNotice("Could not remove admin: "+e.message,"error");}},true);el.append(makeRecord(d.id,"Administrator UID",d.id===currentUser.uid?[]:[remove]));});}catch(e){el.textContent="Could not load admins: "+e.message;}}
+$("adminRoleForm").addEventListener("submit",async e=>{e.preventDefault();if(!isOwner)return;const uid=$("adminUid").value.trim();if(!uid||uid.length>128)return;try{await setDoc(doc(db,"admins",uid),{grantedAt:serverTimestamp(),grantedBy:currentUser.uid});$("adminUid").value="";setStatus("adminRoleStatus","Administrator added.","success");await loadAdmins();}catch(err){setStatus("adminRoleStatus","Could not add admin: "+err.message,"error");}});
+$("refreshUsers").addEventListener("click",loadUsers);$("refreshPosts").addEventListener("click",loadPosts);$("refreshStats").addEventListener("click",loadStats);$("refreshAdmins").addEventListener("click",loadAdmins);
+
 $("refreshReports").addEventListener("click", loadReports);
 $("refreshRoles").addEventListener("click", loadRoles);
 
@@ -245,8 +303,8 @@ onAuthStateChanged(auth, async (user) => {
     if (isOwner) $("adminRole").textContent = "OWNER • ADMIN";
     if (currentView === "admin" && !isAdmin) showView("help");
     if (currentView === "owner" && !isOwner) showView("help");
-    if (isAdmin && currentView === "admin") await loadReports();
-    if (isOwner && currentView === "owner") await loadRoles();
+    if (isAdmin && currentView === "admin") await Promise.all([loadReports(),loadUsers(),loadPosts(),loadStats()]);
+    if (isOwner && currentView === "owner") await Promise.all([loadRoles(),loadAdmins()]);
     if (!isAdmin) showNotice("Signed in. Your account has standard member access.");
   } catch (error) {
     console.error("Role check failed:", error);
