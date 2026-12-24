@@ -135,6 +135,18 @@ const CSS = `
 #post-form .vtp-tile .vtp-icon{width:32px;height:32px;border-radius:10px;font-size:13px}
 #post-form .vt-input{min-height:46px;padding-top:10px;padding-bottom:10px;border-radius:12px;font-size:16px}
 #post-form .vtp-section{margin-top:14px}
+/* Spacing and alignment */
+#post-heading{margin-bottom:8px}
+.vtp-balance{display:inline-flex;align-items:center;margin:0 0 14px;padding:7px 12px;border-radius:999px;background:#a3e63514;font-size:13px}
+#post-form{padding:18px 16px}
+#post-form .vt-label{margin:18px 0 9px}
+#post-form>.vt-label:first-child{margin-top:0}
+#post-form #f-groups,#post-form .vtp-tiles{gap:8px}
+#post-form .vtp-tile{justify-content:center;min-height:78px}
+#post-form .vtp-section{margin-top:22px;padding-top:6px}
+#post-form .vtp-section h2{margin:12px 0 0}
+#post-form .vt-cost{margin-top:14px}
+#post-form .vt-actions{margin-top:18px;gap:10px}
 `;
 
 if (!document.getElementById("vt-post-styles")) {
