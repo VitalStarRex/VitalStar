@@ -26,6 +26,14 @@ const NAME_MAX_LENGTH = 20;
 const NAME_LOCK_DAYS = 30;
 const NAME_LOCK_MS = NAME_LOCK_DAYS * 24 * 60 * 60 * 1000;
 
+const CLOUDINARY_CLOUD_NAME = "oyvocnb";
+const CLOUDINARY_UPLOAD_PRESET = "vitalstar_profile_picture";
+
+const IMAGE_MAX_MB = 4;
+const IMAGE_MAX_BYTES = IMAGE_MAX_MB * 1024 * 1024;
+const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
+const IMAGE_EXTENSIONS = /\.(jpe?g|png|webp)$/i;
+
 // ============================================================
 // ELEMENTS
 // ============================================================
@@ -92,19 +100,61 @@ if (isSubmitting) {
 // IMAGE PREVIEWS
 // ============================================================
 
-profileImage?.addEventListener("change", (e) => {
-imageFile = e.target.files[0] || null;
-if (imageFile && profilePreview) {
-    profilePreview.src = URL.createObjectURL(imageFile);
+// Returns an error message, or "" if the file is allowed.
+function getImageError(file) {
+
+// Some devices give no MIME type, so fall back to the file extension
+const typeOk = file.type
+    ? IMAGE_TYPES.includes(file.type)
+    : IMAGE_EXTENSIONS.test(file.name);
+
+if (!typeOk) return "Only JPG, JPEG, PNG and WebP images are allowed.";
+
+if (file.size > IMAGE_MAX_BYTES) {
+    return "Image is too large. Maximum size is " + IMAGE_MAX_MB + "MB.";
 }
+
+return "";
+
+}
+
+function setupImagePicker(input, preview, onPick) {
+
+if (!input) return;
+
+input.accept = ".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp";
+
+let previousSrc = null;
+
+input.addEventListener("change", (e) => {
+
+    let file = e.target.files[0] || null;
+    const error = file ? getImageError(file) : "";
+
+    if (error) {
+        alert(error);
+        input.value = "";   // lets the user pick again
+        file = null;
+    }
+
+    onPick(file);
+
+    if (!preview) return;
+
+    if (file) {
+        if (previousSrc === null) previousSrc = preview.getAttribute("src") || "";
+        preview.src = URL.createObjectURL(file);
+    } else if (previousSrc !== null) {
+        preview.setAttribute("src", previousSrc);
+        previousSrc = null;
+    }
+
 });
 
-coverImage?.addEventListener("change", (e) => {
-coverFile = e.target.files[0] || null;
-if (coverFile && coverPreview) {
-    coverPreview.src = URL.createObjectURL(coverFile);
 }
-});
+
+setupImagePicker(profileImage, profilePreview, (file) => { imageFile = file; });
+setupImagePicker(coverImage, coverPreview, (file) => { coverFile = file; });
 
 // ============================================================
 // DATE OF BIRTH — MODERN CALENDAR
@@ -406,16 +456,19 @@ try {
 
 async function uploadImage(file, loaderEl) {
 
+const fileError = getImageError(file);
+if (fileError) throw new Error(fileError);
+
 if (loaderEl) loaderEl.hidden = false;
 
 try {
 
     const formData = new FormData();
     formData.append("file", file);
-    formData.append("upload_preset", "vitalstar_upload");
+    formData.append("upload_preset", CLOUDINARY_UPLOAD_PRESET);
 
     const response = await fetch(
-        "https://api.cloudinary.com/v1_1/m0scmqqv/image/upload",
+        "https://api.cloudinary.com/v1_1/" + CLOUDINARY_CLOUD_NAME + "/image/upload",
         { method: "POST", body: formData }
     );
 
