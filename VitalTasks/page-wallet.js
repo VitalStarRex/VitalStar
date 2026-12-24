@@ -11,25 +11,25 @@ import { callServer } from "./server.js";
 ========================================= */
 
 const CSS = `
-.vtw-title{letter-spacing:-.4px}
-.vtw-balance{position:relative;overflow:hidden;padding:24px 22px;border-radius:26px;background:linear-gradient(135deg,#0ea5e9,#5b5bf0 55%,#9333ea);border:1px solid #ffffff33;box-shadow:0 22px 48px #5a4ae066,inset 0 1px 0 #ffffff44;color:#fff}
+.vtw-title{letter-spacing:-.4px;margin-bottom:16px}
+.vtw-balance{position:relative;overflow:hidden;padding:28px 22px;border-radius:24px;text-align:center;background:linear-gradient(135deg,#0ea5e9,#5b5bf0 55%,#9333ea);border:1px solid #ffffff33;box-shadow:0 22px 48px #5a4ae066,inset 0 1px 0 #ffffff44;color:#fff}
 .vtw-balance::before,.vtw-balance::after{content:"";position:absolute;border-radius:50%;background:#ffffff1a}
 .vtw-balance::before{width:190px;height:190px;right:-60px;top:-80px}
 .vtw-balance::after{width:120px;height:120px;right:40px;bottom:-85px}
 .vtw-balance>*{position:relative;z-index:1}
-.vtw-label{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;opacity:.9}
+.vtw-label{display:flex;align-items:center;justify-content:center;gap:8px;font-size:13px;font-weight:600;opacity:.9}
 .vtw-label svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .vtw-balance strong{display:block;font-size:42px;line-height:1.15;letter-spacing:-1px;margin-top:10px;word-break:break-word}
-.vtw-history{margin-top:18px}
-.vtw-history h2{font-size:16px;margin:0 4px 10px}
-.vtw-row{display:flex;align-items:center;gap:12px;padding:13px 14px;margin-bottom:8px;border-radius:18px;background:linear-gradient(160deg,#ffffff10,#ffffff05);border:1px solid #ffffff18}
+.vtw-history{margin-top:28px}
+.vtw-history h2{font-size:16px;margin:0 4px 12px}
+.vtw-row{display:flex;align-items:center;gap:14px;padding:15px 16px;margin-bottom:10px;border-radius:18px;background:linear-gradient(160deg,#ffffff10,#ffffff05);border:1px solid #ffffff18}
 .vtw-icon{flex:none;width:42px;height:42px;border-radius:14px;display:grid;place-items:center;font-size:18px;font-weight:800}
 .vtw-icon.vtw-in{color:var(--green);background:#45d6a022}
 .vtw-icon.vtw-out{color:var(--blue);background:#48adff22}
 .vtw-info{flex:1;min-width:0;word-break:break-word}
-.vtw-info div{font-weight:600;font-size:14px}
-.vtw-info div+div{font-weight:400;font-size:12px;color:var(--muted);margin-top:2px}
-.vtw-amount{flex:none;font-weight:800}
+.vtw-info div{font-weight:600;font-size:14px;line-height:1.4}
+.vtw-info div+div{font-weight:400;font-size:12px;color:var(--muted);margin-top:4px}
+.vtw-amount{flex:none;white-space:nowrap;text-align:right;font-weight:800}
 .vtw-amount.vtw-in{color:var(--green)}
 .vtw-empty{padding:34px 14px;text-align:center;border-radius:18px;border:1px dashed #ffffff26;color:var(--muted);font-size:14px}
 `;
@@ -84,8 +84,6 @@ export async function renderWallet(ctx) {
       <span class="vtw-label"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="14" rx="3"/><path d="M3 10h18M16 15h2"/></svg>Available balance</span>
       <strong>${escapeHtml(formatNaira(data.balanceKobo))}</strong>
     </div>
-
-    <a class="vt-btn" style="display:block;text-align:center;text-decoration:none;margin-top:14px" href="https://vitalstar.web.app/wallet.html">Fund wallet</a>
 
     <div class="vtw-history">
       <h2>History</h2>
