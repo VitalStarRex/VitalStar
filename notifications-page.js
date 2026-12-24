@@ -258,7 +258,8 @@ function joinActionsHTML(n) {
 
 /* ============================================================
    FOLLOW / UNFOLLOW
-   One record per pair: follows/{followerId}_{followingId}
+   Same records as the profile page:
+   users/{me}/following/{them} and users/{them}/followers/{me}
 ============================================================ */
 
 let following = null;            // Set of user ids I follow (null while loading)
@@ -270,9 +271,9 @@ function watchFollowing(uid) {
   following = null;
 
   stopFollowing = onSnapshot(
-    query(collection(db, "follows"), where("followerId", "==", uid)),
+    collection(db, "users", uid, "following"),
     snap => {
-      following = new Set(snap.docs.map(d => d.data().followingId));
+      following = new Set(snap.docs.map(d => d.id));
       paintFollowButtons();
     },
     error => console.error("Follow list:", error)
@@ -310,21 +311,29 @@ async function toggleFollow(targetId) {
   followBusy.add(targetId);
   paintFollowButtons();
 
-  const followRef = doc(db, "follows", `${me.uid}_${targetId}`);
+  const followingRef = doc(db, "users", me.uid, "following", targetId);
+  const followerRef = doc(db, "users", targetId, "followers", me.uid);
 
   try {
-    if (following.has(targetId)) {
-      await deleteDoc(followRef);
-      toast("Unfollowed");
-    } else {
-      await setDoc(followRef, {
-        followerId: me.uid,
-        followingId: targetId,
-        createdAt: serverTimestamp()
-      });
-      toast("Following");
-      await notifyFollow(targetId);
-    }
+    const nowFollowing = await runTransaction(db, async tx => {
+      const existing = await tx.get(followingRef);
+      const step = existing.exists() ? -1 : 1;
+
+      if (existing.exists()) {
+        tx.delete(followingRef);
+        tx.delete(followerRef);
+      } else {
+        tx.set(followingRef, { followedAt: serverTimestamp() });
+        tx.set(followerRef, { followedAt: serverTimestamp() });
+      }
+
+      tx.update(doc(db, "users", me.uid), { followingCount: increment(step) });
+      tx.update(doc(db, "users", targetId), { followersCount: increment(step) });
+      return step === 1;
+    });
+
+    toast(nowFollowing ? "Following" : "Unfollowed");
+    if (nowFollowing) await notifyFollow(targetId);
   } catch (e) {
     console.error("Follow:", e);
     toast("Could not update. Please try again.");
@@ -349,7 +358,7 @@ async function notifyFollow(targetId) {
       senderName: name,
       senderPhoto: photo, senderPhotoURL: photo,
       type: "follow",
-      text: "started following you", message: `${name} started following you`,
+      text: "started following you.", message: `${name} started following you.`,
       read: false, createdAt: serverTimestamp()
     });
   } catch (e) {
