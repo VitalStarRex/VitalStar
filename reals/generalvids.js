@@ -248,7 +248,7 @@ function getPlayableVideoUrl(url) {
             result =
                 result.replace(
                     marker,
-                    "/video/upload/f_mp4,q_auto/"
+                    "/video/upload/f_mp4,q_auto,c_limit,w_720/"
                 );
         }
     }
@@ -1063,60 +1063,75 @@ function rebuildFeed() {
 
 
 // ============================================================
-// RENDER
+// RENDER (keeps the videos already on screen)
 // ============================================================
 
 function renderFeed() {
+    let feed = container.querySelector(".general-reals-feed");
 
-    disconnectObserver();
+    if (!feed) {
+        disconnectObserver();
+        container.innerHTML = "";
+        feed = document.createElement("div");
+        feed.className = "general-reals-feed";
+        container.appendChild(feed);
+        setupObserver();
+    }
 
-    container.innerHTML = "";
+    const cards = new Map(
+        [...feed.children].map(card => [card.dataset.id, card])
+    );
+    const fresh = new Map(currentVideos.map(video => [video.id, video]));
+    const added = [];
 
-    const feed =
-        document.createElement(
-            "div"
-        );
-
-    feed.className =
-        "general-reals-feed";
-
-    currentVideos.forEach(
-        (video, index) => {
-
-            feed.appendChild(
-                createVideoCard(
-                    video,
-                    index
-                )
-            );
+    cards.forEach((card, id) => {
+        const next = fresh.get(id);
+        if (!next) {
+            observer?.unobserve(card.querySelector(".reals-video"));
+            releaseVideo(card.querySelector(".reals-video"));
+            card.remove();
+            return;
         }
-    );
-
-    container.appendChild(
-        feed
-    );
-
-    setupObserver(feed);
-
-    setupVideoBehavior(feed);
-
-    currentVideos.forEach(
-        video => {
-
-            if (
-                video.type === "post"
-            ) {
-
-                updateRealsLikeState(
-                    video
-                );
-
-                updateRealsRepostState(
-                    video
-                );
+        // Same object the buttons already use: refresh the counts only
+        for (const key of ["likes", "comments", "reposts", "shares"]) {
+            card.videoData[key] = next[key];
+            const count = card.querySelector(`.${key.slice(0, -1)}-action .action-count`);
+            if (count) {
+                count.dataset.value = String(next[key]);
+                count.textContent = formatCount(next[key]);
             }
         }
-    );
+    });
+
+    currentVideos.forEach(video => {
+        if (cards.has(video.id)) return;
+        const card = createVideoCard(video, 0);
+        card.videoData = video;
+        feed.appendChild(card); // new videos go to the end, so nothing jumps
+        setupVideoBehavior(card);
+        added.push(video);
+    });
+
+    [...feed.children].forEach((card, index) => {
+        card.dataset.index = String(index);
+    });
+
+    added.forEach(video => {
+        const element = feed.querySelector(`[data-id="${CSS.escape(video.id)}"] .reals-video`);
+        if (observer) observer.observe(element);
+        if (video.type === "post") {
+            updateRealsLikeState(video);
+            updateRealsRepostState(video);
+        }
+    });
+
+    if (!observer) {
+        const first = feed.querySelector(".reals-video");
+        if (first && !first.getAttribute("src")) {
+            activateVideo(first);
+            if (settings.autoplay) playVideo(first);
+        }
+    }
 }
 
 
@@ -1199,13 +1214,15 @@ function createVideoCard(
 
         <video
             class="reals-video"
-            src="${escapeHTML(video.video)}"
+            data-src="${escapeHTML(video.video)}"
             playsinline
             webkit-playsinline
-            ${settings.autoplay ? "autoplay" : ""}
             ${settings.muted ? "muted" : ""}
-            preload="metadata"
+            preload="none"
         ></video>
+
+        <div class="video-buffering" role="status" aria-label="Loading video"></div>
+        <button class="video-retry" type="button">Couldn’t load. Tap to retry</button>
 
 
         <div class="video-top-gradient"></div>
@@ -2778,90 +2795,44 @@ export function onSettingChange(
                 video.muted =
                     settings.muted;
 
-                video.preload =
-                    settings.dataSaver
-                        ? "metadata"
-                        : "auto";
-            }
+                            }
         );
 }
 
 
 // ============================================================
-// PRELOAD NEXT VIDEO
+// LOAD ONLY WHAT IS NEEDED
 // ============================================================
 
-function preloadNextVideo(
-    currentVideo,
-    videos
-) {
-
-    if (
-        !currentVideo ||
-        !videos ||
-        !videos.length
-    ) {
-        return;
+function attachSource(video, preload) {
+    video.preload = preload;
+    if (!video.getAttribute("src")) {
+        video.src = video.dataset.src;
     }
+}
 
-    const cards =
-        Array.from(
-            document.querySelectorAll(
-                ".reals-video-card"
-            )
-        );
+function releaseVideo(video) {
+    if (!video?.getAttribute("src")) return;
+    video.pause();
+    video.removeAttribute("src");
+    video.load();
+    video.closest(".reals-video-card")?.classList.remove("is-buffering", "has-error");
+}
 
-    const currentCard =
-        currentVideo.closest(
-            ".reals-video-card"
-        );
+function activateVideo(video) {
+    const cards = [...video.closest(".general-reals-feed").children];
+    const current = cards.indexOf(video.closest(".reals-video-card"));
 
-    if (!currentCard) {
-        return;
-    }
-
-    const currentIndex =
-        Number(
-            currentCard.dataset.index
-        );
-
-    const nextIndex =
-        currentIndex + 1;
-
-    if (
-        nextIndex >= cards.length
-    ) {
-        return;
-    }
-
-    const nextVideo =
-        cards[nextIndex]?.querySelector(
-            ".reals-video"
-        );
-
-    if (!nextVideo) {
-        return;
-    }
-
-    if (
-        nextVideo.dataset.preloaded === "true"
-    ) {
-        return;
-    }
-
-    nextVideo.preload =
-        settings.dataSaver
-            ? "metadata"
-            : "auto";
-
-    nextVideo.dataset.preloaded =
-        "true";
-
-    try {
-
-        nextVideo.load();
-
-    } catch {}
+    cards.forEach((card, index) => {
+        const element = card.querySelector(".reals-video");
+        if (index === current) {
+            attachSource(element, "auto");
+        } else if (index === current + 1) {
+            attachSource(element, settings.dataSaver ? "metadata" : "auto");
+        } else if (Math.abs(index - current) > 1) {
+            releaseVideo(element);
+        }
+    });
 }
 
 
@@ -2869,77 +2840,43 @@ function preloadNextVideo(
 // VIDEO BEHAVIOR
 // ============================================================
 
-function setupVideoBehavior(feed) {
+function setupVideoBehavior(card) {
+    const video = card.querySelector(".reals-video");
+    const on = (events, handler) =>
+        events.split(" ").forEach(name => video.addEventListener(name, handler));
+    const buffering = value => card.classList.toggle("is-buffering", value);
 
-    feed
-        .querySelectorAll(
-            ".reals-video"
-        )
-        .forEach(
-            video => {
+    on("loadstart waiting", () => {
+        card.classList.remove("has-error");
+        buffering(Boolean(video.getAttribute("src")));
+    });
+    on("playing canplay pause", () => buffering(false));
+    on("loadedmetadata suspend", () => { if (video.paused) buffering(false); });
+    on("error", () => {
+        if (!video.getAttribute("src")) return;
+        buffering(false);
+        card.classList.add("has-error");
+    });
+    on("play", () => {
+        card.classList.add("is-playing");
+        updatePlayIndicator(card, true);
+    });
+    on("pause", () => {
+        card.classList.remove("is-playing");
+        updatePlayIndicator(card, false);
+    });
+    on("click", event => {
+        event.stopPropagation();
+        if (video.paused) playVideo(video);
+        else video.pause();
+    });
 
-                video.addEventListener(
-                    "play",
-                    () => {
-
-                        const card =
-                            video.closest(
-                                ".reals-video-card"
-                            );
-
-                        card?.classList.add(
-                            "is-playing"
-                        );
-
-                        updatePlayIndicator(
-                            card,
-                            true
-                        );
-                    }
-                );
-
-                video.addEventListener(
-                    "pause",
-                    () => {
-
-                        const card =
-                            video.closest(
-                                ".reals-video-card"
-                            );
-
-                        card?.classList.remove(
-                            "is-playing"
-                        );
-
-                        updatePlayIndicator(
-                            card,
-                            false
-                        );
-                    }
-                );
-
-                video.addEventListener(
-                    "click",
-                    event => {
-
-                        event.stopPropagation();
-
-                        if (
-                            video.paused
-                        ) {
-
-                            playVideo(
-                                video
-                            );
-
-                        } else {
-
-                            video.pause();
-                        }
-                    }
-                );
-            }
-        );
+    card.querySelector(".video-retry").addEventListener("click", event => {
+        event.stopPropagation();
+        card.classList.remove("has-error");
+        video.load();
+        playVideo(video);
+    });
 }
 
 
@@ -2986,128 +2923,23 @@ function updatePlayIndicator(
 // OBSERVER
 // ============================================================
 
-function setupObserver(feed) {
+function setupObserver() {
+    if (!("IntersectionObserver" in window)) return;
 
-    if (
-        !("IntersectionObserver" in window)
-    ) {
-
-        const first =
-            feed.querySelector(
-                ".reals-video"
-            );
-
-        if (
-            first &&
-            settings.autoplay
-        ) {
-
-            playVideo(first);
-
-            preloadNextVideo(
-                first,
-                currentVideos
-            );
-        }
-
-        return;
-    }
-
-    observer =
-        new IntersectionObserver(
-            entries => {
-
-                entries.forEach(
-                    entry => {
-
-                        const video =
-                            entry.target;
-
-                        if (
-                            entry.isIntersecting &&
-                            entry.intersectionRatio >= .65
-                        ) {
-
-                            if (
-                                settings.autoplay
-                            ) {
-
-                                playVideo(
-                                    video
-                                );
-
-                                preloadNextVideo(
-                                    video,
-                                    currentVideos
-                                );
-                            }
-
-                        } else {
-
-                            video.pause();
-
-                            const card =
-                                video.closest(
-                                    ".reals-video-card"
-                                );
-
-                            const index =
-                                Number(
-                                    card?.dataset.index
-                                );
-
-                            const activeCard =
-                                document.querySelector(
-                                    ".reals-video-card.is-playing"
-                                );
-
-                            const activeIndex =
-                                Number(
-                                    activeCard?.dataset.index
-                                );
-
-                            if (
-                                Number.isFinite(index) &&
-                                Number.isFinite(activeIndex) &&
-                                Math.abs(
-                                    index -
-                                    activeIndex
-                                ) > 2
-                            ) {
-
-                                video.preload =
-                                    "metadata";
-
-                                video.removeAttribute(
-                                    "data-preloaded"
-                                );
-                            }
-                        }
-                    }
-                );
-            },
-            {
-                root:null,
-
-                rootMargin:
-                    "0px",
-
-                threshold:[
-                    0,
-                    .65,
-                    .9
-                ]
-            }
-        );
-
-    feed
-        .querySelectorAll(
-            ".reals-video"
-        )
-        .forEach(
-            video =>
-                observer.observe(video)
-        );
+    observer = new IntersectionObserver(
+        entries => {
+            entries.forEach(entry => {
+                const video = entry.target;
+                if (entry.isIntersecting && entry.intersectionRatio >= .65) {
+                    activateVideo(video);
+                    if (settings.autoplay) playVideo(video);
+                } else {
+                    video.pause();
+                }
+            });
+        },
+        { threshold: [0, .65] }
+    );
 }
 
 
@@ -3118,6 +2950,8 @@ function setupObserver(feed) {
 function playVideo(video) {
 
     if (!video) return;
+
+    activateVideo(video);
 
     document
         .querySelectorAll(
@@ -3208,6 +3042,7 @@ export function destroyGeneralVids() {
     currentVideos = [];
 
     if (container) {
+        container.querySelectorAll(".reals-video").forEach(releaseVideo);
         container.innerHTML = "";
     }
 
@@ -4341,6 +4176,27 @@ function addStyles() {
                 translate(-50%,0);
         }
 
+
+        .video-buffering {
+            position:absolute; top:50%; left:50%; z-index:13;
+            width:52px; height:52px; margin:-26px 0 0 -26px;
+            border:4px solid rgba(255,255,255,.25); border-top-color:#fff; border-radius:50%;
+            opacity:0; pointer-events:none;
+        }
+        .is-buffering .video-buffering {
+            opacity:1; animation:vitalstarSpin .8s linear infinite;
+        }
+        .reals-video-card.is-buffering .video-play-indicator,
+        .reals-video-card.has-error .video-play-indicator {
+            opacity:0; pointer-events:none;
+        }
+        .video-retry {
+            display:none; position:absolute; top:50%; left:50%; z-index:14;
+            transform:translate(-50%,-50%); white-space:nowrap;
+            padding:12px 18px; border:0; border-radius:22px;
+            background:rgba(5,9,20,.85); color:#fff; font-size:13px;
+        }
+        .has-error .video-retry { display:block; }
 
         /* ====================================================
            ANIMATION
