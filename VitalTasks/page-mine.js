@@ -1,5 +1,5 @@
 import { RULES, db, escapeHtml, formatNaira, friendlyError, isValidTaskId, setBusy, showToast, submissionBadge, timeAgo, timeLeft } from "./helpers.js";
-import { collection, doc, getDoc, getDocs, query, where, limit } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { collection, doc, getDoc, getDocs, getCountFromServer, query, where, limit } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { COL, FN, docsToList, spinner, emptyState, errorBox, taskCard, askText, proofHtml, app } from "./core.js";
 import { me, callServer } from "./server.js";
 
@@ -14,16 +14,40 @@ import { me, callServer } from "./server.js";
 
 
 const CSS = `
-.vtm .vt-h1{margin-bottom:14px}
-.vtm .vt-tabs{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px;margin:0 0 14px;padding:5px;border-radius:16px;background:#ffffff0c;border:1px solid #ffffff18}
-.vtm .vt-tabs .vt-chip{justify-content:center;text-align:center;width:100%;min-height:42px;padding:6px 4px;border-radius:12px;font-size:13px}
-.vtm .vt-card{padding:16px;margin-bottom:14px;border-radius:18px;overflow-wrap:anywhere}
-.vtm .vt-card .vt-row{flex-wrap:nowrap;align-items:flex-start}
-.vtm .vt-actions{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-top:14px}
-.vtm .vt-actions>*{display:flex;align-items:center;justify-content:center;width:100%;min-height:44px;text-align:center}
-.vtm-item{margin-bottom:22px}
-.vtm-item .vt-actions{margin-top:8px}
+.vtm{animation:vtm-in .25s ease-out}
+@keyframes vtm-in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.vtm .vt-h1{margin-bottom:16px;font-size:26px;font-weight:800;letter-spacing:-.02em}
+
+/* tabs and status filters */
+.vtm .vt-tabs{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;margin:0 0 14px;padding:4px;border-radius:16px;background:#ffffff0a;border:1px solid #ffffff14}
+.vtm .vt-tabs .vt-chip{justify-content:center;text-align:center;width:100%;min-height:42px;padding:6px 4px;border:0;border-radius:12px;background:transparent;font-size:13px;font-weight:600;opacity:.65;transition:background .18s,opacity .18s,transform .12s}
+.vtm .vt-tabs .vt-chip[aria-pressed="true"]{opacity:1;background:#ffffff1c;box-shadow:inset 0 1px 0 #ffffff24,0 4px 14px #0004}
+
+/* cards */
+.vtm .vt-card{padding:18px;margin-bottom:14px;border-radius:20px;border:1px solid #ffffff17;box-shadow:0 8px 24px #0003;overflow-wrap:anywhere}
+.vtm .vt-card .vt-row{flex-wrap:nowrap;align-items:flex-start;justify-content:space-between;gap:10px}
+.vtm .vt-card strong{line-height:1.4}
+.vtm .vt-reward{font-size:17px;font-weight:800;font-variant-numeric:tabular-nums}
+.vtm .vt-muted{font-size:12.5px}
+.vtm .vt-note{margin:12px 0 0;padding:9px 12px;border-radius:12px;background:#ffc14d18;font-size:12.5px;line-height:1.5}
+
+/* buttons */
+.vtm .vt-actions{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-top:14px}
+.vtm .vt-actions>*{display:flex;align-items:center;justify-content:center;width:100%;min-height:46px;border-radius:14px;font-weight:700;text-align:center;transition:transform .12s,filter .18s}
+.vtm .vt-actions>*:active,.vtm .vt-tabs .vt-chip:active{transform:scale(.97)}
+.vtm a:focus-visible,.vtm button:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+@media (hover:hover){.vtm .vt-actions>*:hover{filter:brightness(1.15)}}
+
+/* posted tasks: card and its buttons read as one group */
+.vtm-item{margin-bottom:26px}
+.vtm-item .vt-card{margin-bottom:0}
+.vtm-item .vt-actions{margin-top:10px}
+
+.vtm-count{display:inline-block;min-width:22px;margin-left:8px;padding:0 6px;border-radius:11px;background:var(--red);color:#fff;font-size:12px;font-weight:800;line-height:22px;text-align:center;box-shadow:0 0 0 3px #ff5d7a33}
+.vtm-count[hidden]{display:none}
 .vtm-reason{margin:10px 0 0;padding:11px 13px;border-radius:12px;background:#ff5d7a18;border-left:3px solid var(--red);font-size:13px;line-height:1.5;overflow-wrap:anywhere}
+
+@media (prefers-reduced-motion:reduce){.vtm,.vtm *{animation:none!important;transition:none!important}}
 `;
 
 if (!document.getElementById("vt-mine-styles")) {
@@ -81,7 +105,7 @@ export async function renderMyTasks(ctx) {
                 ${taskCard(task)}
                 ${task.status === "rejected" ? reasonBox("Why it was rejected", task.rejectReason) : ""}
                 <div class="vt-actions">
-                  <a class="vt-btn vt-ghost vt-sm" href="#/review/${escapeHtml(task.id)}">Review submissions</a>
+                  <a class="vt-btn vt-ghost vt-sm" href="#/review/${escapeHtml(task.id)}">Review submissions<span class="vtm-count" data-pending="${escapeHtml(task.id)}" hidden></span></a>
                   ${
                     canCancel
                       ? `<button type="button" class="vt-btn vt-danger vt-sm" data-cancel="${escapeHtml(task.id)}">Cancel task</button>`
@@ -110,6 +134,27 @@ export async function renderMyTasks(ctx) {
           setBusy(button, false);
         }
       });
+    });
+
+    // Fill in the badges after the list is on screen, so the page is not held up.
+    app.querySelectorAll("[data-pending]").forEach(async (badge) => {
+      try {
+        const snap = await getCountFromServer(
+          query(
+            collection(db, COL.submissions),
+            where("taskId", "==", badge.dataset.pending),
+            where("status", "==", "pending")
+          )
+        );
+        const count = snap.data().count;
+        if (!ctx.isCurrent() || !count) return;
+
+        badge.textContent = count > 99 ? "99+" : String(count);
+        badge.setAttribute("aria-label", `${count} pending`);
+        badge.hidden = false;
+      } catch (error) {
+        console.warn("Could not count pending submissions", error);
+      }
     });
 
     return;
