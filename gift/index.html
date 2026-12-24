@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gift Shop</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f7f3ee;--card:#fff;--line:#e8e0d6;--ink:#231c1a;--soft:#7a6e68;--wine:#6e1f36;--gold:#b08a3e}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:Inter,system-ui,sans-serif;background:var(--bg);color:var(--ink);min-height:100vh;padding:20px 16px 100px;max-width:760px;margin:auto;-webkit-tap-highlight-color:transparent}
+h1,h2,.item b,.daily strong{font-family:Fraunces,Georgia,serif;font-weight:600}
+button{font-family:inherit}
+h1{font-size:26px;letter-spacing:-.01em}
+h2{font-size:20px;margin:32px 0 8px}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.coins{display:flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:99px;padding:8px 14px;font-weight:600;font-size:14px;font-variant-numeric:tabular-nums}
+.coins::before{content:"";width:14px;height:14px;border-radius:50%;background:linear-gradient(135deg,#f3dc9b,#b08a3e)}
+.daily{display:flex;align-items:center;gap:18px;margin-top:20px;padding:20px;border-radius:20px;background:var(--wine);color:#fbeee6}
+.daily strong{display:block;font-size:19px;margin-bottom:4px}
+.daily p{font-size:13px;line-height:1.5;opacity:.8;font-variant-numeric:tabular-nums}
+.box{flex:none;position:relative;width:64px;height:52px;margin-top:10px;border:0;border-radius:6px;cursor:pointer;background:linear-gradient(90deg,transparent 27px,#d9b463 27px 37px,transparent 37px),#f7ece0}
+.box::before{content:"";position:absolute;left:-4px;right:-4px;top:-8px;height:15px;border-radius:4px;background:linear-gradient(90deg,transparent 31px,#d9b463 31px 41px,transparent 41px),#fff8ef;box-shadow:0 3px 5px #0003}
+.box::after{content:"";position:absolute;left:14px;top:-19px;width:36px;height:11px;background:radial-gradient(ellipse 9px 5.5px at 9px 50%,transparent 55%,#d9b463 60% 98%,transparent),radial-gradient(ellipse 9px 5.5px at 27px 50%,transparent 55%,#d9b463 60% 98%,transparent)}
+.box.ready{animation:float 2.4s ease-in-out infinite}
+.box:disabled{opacity:.5;cursor:default}
+@keyframes float{50%{translate:0 -5px}}
+nav{position:sticky;top:0;z-index:2;display:flex;gap:22px;overflow-x:auto;background:var(--bg);margin:0 -16px 16px;padding:0 16px;border-bottom:1px solid var(--line);scrollbar-width:none}
+nav button{flex:none;padding:14px 0 11px;border:0;border-bottom:2px solid transparent;background:none;color:var(--soft);font-weight:500;font-size:14px;cursor:pointer}
+nav button[aria-pressed=true]{color:var(--ink);border-bottom-color:var(--wine)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.item{display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:8px}
+.art{display:grid;place-items:center;aspect-ratio:4/3;border-radius:10px;background:#f4eee7;font-size:44px}
+.item b{font-size:16px;margin:10px 4px 0}
+.item small{flex:1;margin:4px 4px 12px;color:var(--soft);font-size:12px;line-height:1.5}
+.item button{display:flex;justify-content:space-between;align-items:center;padding:10px 12px;border:0;border-radius:10px;background:var(--ink);color:#fff;font-weight:600;font-size:13px;font-variant-numeric:tabular-nums;cursor:pointer}
+.item button:active:enabled{background:var(--wine)}
+.item button:disabled{background:#eee8e1;color:#958a83;cursor:default}
+.gold{display:inline-block;filter:sepia(1) saturate(2.2)}
+.silver{display:inline-block;filter:grayscale(1) brightness(1.1)}
+.ingot{display:inline-block;width:1.25em;height:.65em;clip-path:polygon(18% 0,82% 0,100% 100%,0 100%);background:linear-gradient(160deg,#fbe9b0,#c99b3f 55%,#96702a);vertical-align:middle}
+.ingot.ag{background:linear-gradient(160deg,#fff,#bfc4cb 55%,#868d96)}
+.item.golden .art{background:#f8efd9}
+.item.silvery .art{background:#eceef1}
+button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+#mine{display:flex;flex-wrap:wrap;gap:8px;color:var(--soft);font-size:14px}
+.chip{display:flex;align-items:center;gap:6px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 12px;font-size:24px}
+.chip em{font-style:normal;font-size:12px;font-weight:600;color:var(--soft)}
+#toast{position:fixed;left:50%;bottom:24px;translate:-50% 8px;z-index:3;width:max-content;max-width:90%;text-align:center;background:var(--ink);color:#fff;padding:14px 20px;border-radius:14px;font-size:14px;line-height:1.4;box-shadow:0 10px 30px #0003;opacity:0;pointer-events:none;transition:opacity .25s,translate .25s}
+#toast.show{opacity:1;translate:-50% 0}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+/* compact cards */
+.grid{grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:8px}
+.item{border-radius:12px;padding:5px;text-align:center}
+.art{aspect-ratio:16/11;border-radius:8px;font-size:30px}
+.item b{font-size:13px;margin:6px 2px 0;line-height:1.25}
+.item small{font-size:10.5px;line-height:1.35;margin:3px 2px 8px}
+.item button{justify-content:center;gap:4px;padding:7px 4px;border-radius:8px;font-size:12px}
+/* 3D materials */
+body{background:linear-gradient(#fbf8f4,#eee6dc) fixed}
+.coins{background:linear-gradient(#fff,#f1e9df);box-shadow:inset 0 1px 0 #fff,0 3px 0 #d8ccbd,0 6px 12px #3a241a1f}
+.coins::before{background:radial-gradient(circle at 32% 28%,#fff6cf,#e2bb55 45%,#8d6822);box-shadow:0 1px 2px #0006}
+.daily{background:radial-gradient(120% 140% at 15% 0%,#9a3553,#6e1f36 55%,#4c1225);box-shadow:inset 0 1px 0 #ffffff40,0 5px 0 #3b0d1c,0 14px 24px #4c122545}
+.box{background:linear-gradient(90deg,transparent 27px,#c99a3c 27px,#ffe7a3 32px,#b98a2e 37px,transparent 37px),linear-gradient(100deg,#fffaf3,#ecdccb 70%,#cfb9a3);box-shadow:inset 0 -5px 8px #0002,0 9px 10px #0006}
+.box::before{background:linear-gradient(90deg,transparent 31px,#c99a3c 31px,#ffe7a3 36px,#b98a2e 41px,transparent 41px),linear-gradient(#fff,#efe1d2);box-shadow:inset 0 -3px 0 #d5bfa8,0 4px 6px #0004}
+.item{border:0;background:linear-gradient(#fff,#f8f3ed);box-shadow:inset 0 1px 0 #fff,0 4px 0 #dacfc1,0 9px 16px #3a241a21}
+.grid{row-gap:14px}
+.art{background:radial-gradient(circle at 35% 25%,#fff,#f1e8de 55%,#dfd2c3);box-shadow:inset 0 3px 7px #6b4a3326,0 1px 0 #fff}
+.item.golden .art{background:radial-gradient(circle at 35% 25%,#fffdf2,#f7e6b4 55%,#d9b765)}
+.item.silvery .art{background:radial-gradient(circle at 35% 25%,#fff,#e3e7ec 55%,#b9c0ca)}
+.obj{display:inline-block;font-size:34px;line-height:1.1;filter:drop-shadow(0 2px 0 #0000002b) drop-shadow(0 7px 5px #00000040)}
+.item button{background:linear-gradient(#4a3c38,#231c1a);box-shadow:inset 0 1px 0 #ffffff4d,0 3px 0 #0d0a09,0 5px 8px #0003;margin-bottom:3px}
+.item button:active:enabled{translate:0 3px;box-shadow:inset 0 1px 0 #ffffff4d,0 0 0 #0d0a09}
+.item button:disabled{background:#e9e2da;box-shadow:inset 0 2px 4px #0001}
+.chip{border:0;background:linear-gradient(#fff,#f4eee7);box-shadow:0 3px 0 #dacfc1,0 6px 10px #3a241a1f}
+#toast{background:linear-gradient(#453733,#231c1a);box-shadow:inset 0 1px 0 #ffffff33,0 4px 0 #0d0a09,0 14px 30px #0005}
+dialog{margin:auto;width:min(300px,88vw);padding:22px 18px 18px;border:0;border-radius:22px;text-align:center;color:var(--ink);background:linear-gradient(#fff,#f6f0e9);box-shadow:0 6px 0 #cbbdac,0 24px 50px #0006}
+dialog::backdrop{background:#1a0d0fa6}
+dialog .obj{font-size:56px}
+dialog h3{font:600 19px Fraunces,Georgia,serif;margin:12px 0 6px}
+dialog p{font-size:13px;line-height:1.5;color:var(--soft)}
+.actions{display:flex;gap:10px;margin-top:18px}
+.actions button{flex:1;padding:12px;border:0;border-radius:12px;font-weight:600;font-size:14px;cursor:pointer;background:#ece5dd;color:var(--ink);box-shadow:0 3px 0 #cfc3b5}
+.actions button[value=buy]{background:linear-gradient(#8c2e49,#6e1f36);color:#fff;box-shadow:0 3px 0 #3b0d1c}
+.tabs{display:flex;gap:4px;margin-top:22px;padding:4px;border-radius:14px;background:#e6ddd2;box-shadow:inset 0 2px 4px #0001}
+.tabs button{flex:1;padding:11px;border:0;border-radius:11px;background:none;font-weight:600;font-size:14px;color:var(--soft);cursor:pointer}
+.tabs button[aria-selected=true]{background:#fff;color:var(--ink);box-shadow:0 2px 0 #cfc3b5}
+[hidden]{display:none!important}
+#inventory{margin-top:16px}
+#mine:not(.grid){display:block;text-align:center;padding:40px 16px}
+dialog input,dialog textarea{width:100%;margin-top:10px;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);font:16px Inter,system-ui,sans-serif;resize:none}
+#serror:not(:empty){margin-top:10px;color:var(--wine);user-select:text;white-space:pre-line}
+</style>
+</head>
+<body>
+<header><h1>Gift Shop</h1><span class="coins"><span id="coins">0</span></span></header>
+
+<section class="daily">
+  <button class="box" id="box" aria-label="Open daily gift"></button>
+  <div><strong>Daily gift</strong><p id="status"></p></div>
+</section>
+
+<div class="tabs" role="tablist">
+  <button role="tab" data-view="store" aria-selected="true">Shop</button>
+  <button role="tab" data-view="inventory" aria-selected="false">Inventory (<span id="count">0</span>)</button>
+</div>
+<section id="store">
+  <nav id="cats"></nav>
+  <div class="grid" id="shop"></div>
+</section>
+<section id="inventory" hidden>
+  <div id="mine"></div>
+</section>
+<div id="toast" role="status"></div>
+<dialog id="send" aria-labelledby="sname">
+  <form id="sform">
+    <div class="obj" id="sicon"></div>
+    <h3 id="sname"></h3>
+    <p id="smsg"></p>
+    <input id="to" placeholder="Their name" aria-label="Their name" maxlength="30" required>
+    <input id="from" placeholder="Your name" aria-label="Your name" maxlength="30" required>
+    <textarea id="note" rows="2" placeholder="Add a note (optional)" aria-label="Note" maxlength="200"></textarea>
+    <p id="serror" role="alert"></p>
+    <div class="actions"><button type="button" id="scancel">Cancel</button><button value="buy">Send</button></div>
+  </form>
+</dialog>
+<dialog id="confirm" aria-labelledby="cname">
+  <form method="dialog">
+    <div class="obj" id="cicon"></div>
+    <h3 id="cname"></h3>
+    <p id="cmsg"></p>
+    <div class="actions"><button value="cancel" autofocus>Cancel</button><button value="buy" id="cbuy"></button></div>
+  </form>
+</dialog>
+
+<script>
+const ITEMS = [
+  ['rose','🌹','Rose',20],
+  ['chocolate','🍫','Chocolate',140],
+  ['lollipop','🍭','Lollipop',260],
+  ['candy','🍬','Candy',380],
+  ['cookie','🍪','Cookie',500],
+  ['donut','🍩','Donut',620],
+  ['cupcake','🧁','Cupcake',740],
+  ['ice cream','🍦','Ice cream',860],
+  ['strawberry','🍓','Strawberry',980],
+  ['cherries','🍒','Cherries',1100],
+  ['tulip','🌷','Tulip',1220],
+  ['sunflower','🌻','Sunflower',1340],
+  ['daisy','🌼','Daisy',1460],
+  ['blossom','🌸','Blossom',1580],
+  ['hibiscus','🌺','Hibiscus',1700],
+  ['bouquet','💐','Bouquet',1820],
+  ['lucky clover','🍀','Lucky clover',1940],
+  ['cactus','🌵','Cactus',2060],
+  ['plant','🪴','Plant',2180],
+  ['apple','🍎','Apple',2300],
+  ['watermelon','🍉','Watermelon',2420],
+  ['pineapple','🍍','Pineapple',2540],
+  ['mango','🥭','Mango',2660],
+  ['grapes','🍇','Grapes',2780],
+  ['banana','🍌','Banana',2900],
+  ['coffee','☕','Coffee',3020],
+  ['tea','🍵','Tea',3140],
+  ['juice','🧃','Juice',3260],
+  ['soda','🥤','Soda',3380],
+  ['bubble tea','🧋','Bubble tea',3500],
+  ['pizza','🍕','Pizza',3620],
+  ['burger','🍔','Burger',3740],
+  ['fries','🍟','Fries',3850],
+  ['taco','🌮','Taco',3970],
+  ['popcorn','🍿','Popcorn',4090],
+  ['balloon','🎈','Balloon',4210],
+  ['party popper','🎉','Party popper',4330],
+  ['confetti','🎊','Confetti',4450],
+  ['love letter','💌','Love letter',4570],
+  ['heart box','💝','Heart box',4690],
+  ['heart','❤️','Heart',4810],
+  ['sparkle heart','💖','Sparkle heart',4930],
+  ['star','⭐','Star',5050],
+  ['glowing star','🌟','Glowing star',5170],
+  ['rainbow','🌈','Rainbow',5290],
+  ['moon','🌙','Moon',5410],
+  ['sun','☀️','Sun',5530],
+  ['fire','🔥','Fire',5650],
+  ['snowflake','❄️','Snowflake',5770],
+  ['puppy','🐶','Puppy',5890],
+  ['kitten','🐱','Kitten',6010],
+  ['bunny','🐰','Bunny',6130],
+  ['panda','🐼','Panda',6250],
+  ['koala','🐨','Koala',6370],
+  ['fox','🦊','Fox',6490],
+  ['lion','🦁','Lion',6610],
+  ['tiger','🐯','Tiger',6730],
+  ['frog','🐸','Frog',6850],
+  ['penguin','🐧','Penguin',6970],
+  ['butterfly','🦋','Butterfly',7090],
+  ['dolphin','🐬','Dolphin',7210],
+  ['unicorn','🦄','Unicorn',7330],
+  ['dragon','🐉','Dragon',7450],
+  ['peacock','🦚','Peacock',7570],
+  ['football','⚽','Football',7690],
+  ['basketball','🏀','Basketball',7810],
+  ['tennis ball','🎾','Tennis ball',7930],
+  ['table tennis','🏓','Table tennis',8050],
+  ['boxing glove','🥊','Boxing glove',8170],
+  ['game pad','🎮','Game pad',8290],
+  ['dice','🎲','Dice',8410],
+  ['puzzle','🧩','Puzzle',8530],
+  ['dartboard','🎯','Dartboard',8650],
+  ['kite','🪁','Kite',8770],
+  ['guitar','🎸','Guitar',8890],
+  ['piano','🎹','Piano',9010],
+  ['drum','🥁','Drum',9130],
+  ['microphone','🎤','Microphone',9250],
+  ['headphones','🎧','Headphones',9370],
+  ['books','📚','Books',9490],
+  ['pen','🖊️','Pen',9610],
+  ['paint set','🎨','Paint set',9730],
+  ['camera','📷','Camera',9850],
+  ['watch','⌚','Watch',9970],
+  ['glasses','👓','Glasses',10090],
+  ['sunglasses','🕶️','Sunglasses',10210],
+  ['sneakers','👟','Sneakers',10330],
+  ['heels','👠','Heels',10450],
+  ['dress','👗','Dress',10570],
+  ['t-shirt','👕','T-shirt',10690],
+  ['cap','🧢','Cap',10810],
+  ['top hat','🎩','Top hat',10930],
+  ['handbag','👜','Handbag',11050],
+  ['backpack','🎒','Backpack',11170],
+  ['scarf','🧣','Scarf',11280],
+  ['lipstick','💄','Lipstick',11400],
+  ['umbrella','🌂','Umbrella',11520],
+  ['phone','📱','Phone',11640],
+  ['laptop','💻','Laptop',11760],
+  ['computer','🖥️','Computer',11880],
+  ['tv','📺','TV',12000],
+  ['candle','🕯️','Candle',12120],
+  ['cake','🎂','Cake',12240],
+  ['teddy','🧸','Teddy bear',12360],
+  ['trophy','🏆','Trophy',12480],
+  ['ring','💍','Ring',12600],
+  ['necklace','📿','Necklace',12720],
+  ['house','🏠','House',12840],
+  ['castle','🏰','Castle',12960],
+  ['island','🏝️','Island',13080],
+  ['crown','👑','Crown',13200],
+  ['gold medal','🥇','Gold medal',13320],
+  ['silver coin','🪙','Silver coin',13440],
+  ['silver spoon','🥄','Silver spoon',13560],
+  ['silver key','🔑','Silver key',13680],
+  ['silver bell','🔔','Silver bell',13800],
+  ['silver medal','🥈','Silver medal',13920],
+  ['silver bar','⬜','Silver bar',14040],
+  ['gold coins','💰','Gold coins',14160],
+  ['gold star','🌟','Gold star',14280],
+  ['gold key','🗝️','Gold key',14400],
+  ['gold bell','🛎️','Gold bell',14520],
+  ['gold ring','💍','Gold ring',14640],
+  ['gold chain','📿','Gold chain',14760],
+  ['gold bar','🟨','Gold bar',14880],
+  ['diamond','💎','Diamond',15000]
+];
+const CATS = {"Friendship": ["Candy", "Cookie", "Coffee", "Juice", "Soda", "Bubble tea", "Pizza", "Burger", "Fries", "Taco", "Popcorn", "Football", "Table tennis", "Game pad", "Dice", "Kitten", "Dolphin", "Watch", "T-shirt", "TV", "Banana"], "Love": ["Rose", "Chocolate", "Strawberry", "Cherries", "Love letter", "Heart box", "Heart", "Sparkle heart", "Penguin", "Guitar", "Piano", "Puzzle", "Dress", "Lipstick", "Gold ring", "Gold key", "Gold chain", "Ring", "Necklace", "House", "Island", "Crown", "Diamond", "Mango"], "Wishes": ["Lucky clover", "Apple", "Pineapple", "Grapes", "Blossom", "Rainbow", "Moon", "Sun", "Kite", "Backpack", "Silver coin", "Silver spoon", "Silver key", "Silver bell", "Silver bar", "Gold coins", "Laptop", "Plant", "Castle"], "Birthday": ["Cake", "Cupcake", "Ice cream", "Donut", "Lollipop", "Balloon", "Candle", "Bouquet", "Teddy bear", "Handbag"], "Congrats": ["Party popper", "Confetti", "Star", "Glowing star", "Peacock", "Trophy", "Silver medal", "Gold medal", "Gold star", "Gold bell", "Top hat", "Gold bar"], "Encouragement": ["Sunflower", "Cactus", "Fire", "Fox", "Lion", "Tiger", "Frog", "Butterfly", "Dragon", "Basketball", "Tennis ball", "Boxing glove", "Dartboard", "Drum", "Microphone", "Books", "Pen", "Paint set", "Sunglasses", "Sneakers", "Heels", "Computer"], "Care": ["Tulip", "Daisy", "Hibiscus", "Watermelon", "Tea", "Snowflake", "Puppy", "Bunny", "Panda", "Koala", "Unicorn", "Camera", "Glasses", "Cap", "Scarf", "Umbrella", "Headphones", "Phone"]};
+let cat = 'All';
+const tint = (icon, name) => name.endsWith(' bar') ? `<span class="ingot ${name === 'Silver bar' ? 'ag' : ''}"></span>`
+  : name.startsWith('Gold ') ? `<span class="gold">${icon}</span>`
+  : name.startsWith('Silver ') ? `<span class="silver">${icon}</span>` : icon;
+const MEANING = {"Candy": "Life is sweeter with a friend like you", "Cookie": "I saved the best one for you", "Coffee": "Let's sit and catch up soon", "Juice": "You refresh my days", "Soda": "Fun starts when you arrive", "Bubble tea": "Come and hang out with me", "Pizza": "I'd share my last slice with you", "Burger": "Lunch is on me, my friend", "Fries": "Everything is better with you beside me", "Taco": "Good food, better company", "Popcorn": "Save me a seat on movie night", "Football": "You're always on my team", "Table tennis": "I enjoy every round with you", "Game pad": "Player two will always be you", "Dice": "I'd take any chance with you", "Kitten": "Your friendship makes me smile", "Dolphin": "You make every day more joyful", "Watch": "My time with you is well spent", "T-shirt": "You belong with us", "TV": "Let's watch our favourite together", "Banana": "Nobody makes me laugh like you", "Rose": "My love for you keeps blooming", "Chocolate": "You make my life sweet", "Strawberry": "You are lovely inside and out", "Cherries": "We are better as a pair", "Love letter": "There are words my heart wants you to read", "Heart box": "My heart is yours to keep", "Heart": "I care about you deeply", "Sparkle heart": "You light up my heart", "Penguin": "I choose you for life", "Guitar": "You are my favourite song", "Piano": "Together we are in harmony", "Puzzle": "You are the piece I was missing", "Dress": "You take my breath away", "Lipstick": "Your smile is beautiful", "Gold ring": "My promise to you is forever", "Gold key": "You hold the key to my heart", "Gold chain": "Nothing can break our bond", "Ring": "Will you spend your life with me?", "Necklace": "Keep me close to your heart", "House": "Home is wherever you are", "Island": "I want time alone with you", "Crown": "You rule my heart", "Diamond": "My love for you cannot be broken", "Mango": "You are the sweetest part of my day", "Lucky clover": "I wish you the best of luck", "Apple": "I wish you good health", "Pineapple": "Welcome, and may you feel at home", "Grapes": "May you always have plenty", "Blossom": "Best wishes for your new beginning", "Rainbow": "May better days find you", "Moon": "Sleep well and sweet dreams", "Sun": "Good morning, have a bright day", "Kite": "May you fly higher than ever", "Backpack": "Travel safely and come back well", "Silver coin": "May good fortune follow you", "Silver spoon": "May you never lack", "Silver key": "May new doors open for you", "Silver bell": "May good news reach you soon", "Silver bar": "I wish you steady success", "Gold coins": "May you prosper in all you do", "Laptop": "I wish you success in your work", "Plant": "May you keep growing", "Castle": "May all your big dreams come true", "Cake": "Happy birthday, make a wish", "Cupcake": "A little joy for your big day", "Ice cream": "Enjoy your day, you deserve a treat", "Donut": "May your year be full and sweet", "Lollipop": "Stay young at heart", "Balloon": "Let your happiness rise today", "Candle": "Another year for your light to shine", "Bouquet": "I celebrate the day you were born", "Teddy bear": "A birthday hug to keep", "Handbag": "Treat yourself today", "Party popper": "Congratulations, you did it", "Confetti": "This calls for a celebration", "Star": "You did a great job", "Glowing star": "You shone brighter than everyone", "Peacock": "Be proud of what you achieved", "Trophy": "You are a true champion", "Silver medal": "So proud of how far you came", "Gold medal": "You are number one", "Gold star": "Your work is outstanding", "Gold bell": "Ring it out, your win is big", "Top hat": "Here's to your new level", "Gold bar": "Your effort is pure gold", "Sunflower": "Keep facing the light", "Cactus": "You can survive the hard seasons", "Fire": "Keep that fire burning", "Fox": "You are smart enough to figure it out", "Lion": "Be brave, you are strong", "Tiger": "Your strength is bigger than the challenge", "Frog": "Take the leap", "Butterfly": "Your change is beautiful", "Dragon": "Rise with great strength", "Basketball": "Aim high and take the shot", "Tennis ball": "It's your turn now", "Boxing glove": "Don't stop fighting", "Dartboard": "Stay focused and hit your goal", "Drum": "I'm cheering loudly for you", "Microphone": "Your voice matters", "Books": "Keep learning, it will pay off", "Pen": "You can write your own story", "Paint set": "Colour the world your way", "Sunglasses": "Your future is bright", "Sneakers": "Keep moving, one step at a time", "Heels": "Stand tall", "Computer": "Build the thing you dream of", "Tulip": "You are special to me", "Daisy": "My wishes for you are pure", "Hibiscus": "Your beauty never goes unnoticed", "Watermelon": "Rest and cool down", "Tea": "Take it easy, I'm thinking of you", "Snowflake": "There is nobody else like you", "Puppy": "I will always be loyal to you", "Bunny": "Sending you soft hugs", "Panda": "I wish you peace and calm", "Koala": "Hold on to me when you need to", "Unicorn": "You bring magic into my life", "Camera": "Thank you for the memories", "Glasses": "I see how hard you try", "Cap": "I've got you covered", "Scarf": "Stay warm, I care", "Umbrella": "I will shelter you in the storm", "Headphones": "I'm here to listen", "Phone": "Call me anytime"};
+const DAY = 86400000, KEY = 'giftShop';
+const $ = id => document.getElementById(id);
+let state = {coins:100, last:0, owned:{}};
+try { Object.assign(state, JSON.parse(localStorage.getItem(KEY)) || {}); } catch(e) {}
+if (!state.bonus) { state.coins = 500000; state.bonus = true; save(); }
+
+function save(){ try { localStorage.setItem(KEY, JSON.stringify(state)); } catch(e) {} }
+
+let timer;
+function toast(msg){
+  $('toast').textContent = msg;
+  $('toast').classList.add('show');
+  clearTimeout(timer);
+  timer = setTimeout(() => $('toast').classList.remove('show'), 2000);
+}
+
+function tick(){
+  const left = state.last + DAY - Date.now(), ready = left <= 0;
+  $('box').disabled = !ready;
+  $('box').classList.toggle('ready', ready);
+  if (ready) $('status').textContent = 'Tap the box to open your daily gift';
+  else {
+    const s = Math.ceil(left / 1000);
+    $('status').textContent = `Next gift in ${Math.floor(s/3600)}h ${Math.floor(s%3600/60)}m ${s%60}s`;
+  }
+}
+
+function render(){
+  $('coins').textContent = state.coins.toLocaleString('en-US');
+  $('shop').innerHTML = ITEMS.filter(i => cat === 'All' || CATS[cat].includes(i[2])).map(([id,icon,name,price]) =>
+    `<div class="item ${name.startsWith('Gold ') ? 'golden' : name.startsWith('Silver ') ? 'silvery' : ''}"><div class="art"><span class="obj">${tint(icon, name)}</span></div><b>${name}</b><small>${MEANING[name]}</small>
+     <button data-id="${id}" ${state.coins < price ? 'disabled' : ''}><span>Buy</span><span>${price.toLocaleString('en-US')}</span></button></div>`).join('');
+  const mine = ITEMS.filter(i => state.owned[i[0]] > 0);
+  $('count').textContent = mine.reduce((n, i) => n + state.owned[i[0]], 0);
+  $('mine').className = mine.length ? 'grid' : '';
+  $('mine').innerHTML = mine.map(([id,icon,name]) =>
+    `<div class="item ${name.startsWith('Gold ') ? 'golden' : name.startsWith('Silver ') ? 'silvery' : ''}"><div class="art"><span class="obj">${tint(icon, name)}</span></div><b>${name}</b><small>You have ${state.owned[id]}</small>
+     <button data-id="${id}">Send gift</button></div>`).join('') || 'No gifts yet. Buy one in the shop and it shows here.';
+}
+
+$('box').onclick = () => {
+  if (Date.now() < state.last + DAY) return;
+  const win = [50,75,100,150,300][Math.floor(Math.random()*5)];
+  state.coins += win;
+  state.last = Date.now();
+  save(); render(); tick();
+  toast(`You got ${win} coins!`);
+};
+
+let pending;
+$('shop').onclick = e => {
+  const item = ITEMS.find(i => i[0] === e.target.closest('button')?.dataset.id);
+  if (!item || state.coins < item[3]) return;
+  pending = item;
+  const [, icon, name, price] = item;
+  $('cicon').innerHTML = tint(icon, name);
+  $('cname').textContent = `Buy ${name}?`;
+  $('cmsg').textContent = `“${MEANING[name]}”`;
+  $('cbuy').textContent = `Buy for ${price.toLocaleString('en-US')}`;
+  $('confirm').returnValue = '';
+  $('confirm').showModal();
+};
+$('confirm').onclose = () => {
+  const item = pending;
+  pending = null;
+  if ($('confirm').returnValue !== 'buy' || !item || state.coins < item[3]) return;
+  state.coins -= item[3];
+  state.owned[item[0]] = (state.owned[item[0]] || 0) + 1;
+  save(); render();
+  toast(`${item[2]}: ${MEANING[item[2]]}`);
+};
+
+document.querySelector('.tabs').onclick = e => {
+  const view = e.target.closest('button')?.dataset.view;
+  if (!view) return;
+  for (const b of document.querySelectorAll('.tabs button')) b.setAttribute('aria-selected', b.dataset.view === view);
+  $('store').hidden = view !== 'store';
+  $('inventory').hidden = view !== 'inventory';
+};
+
+let sending;
+$('mine').onclick = e => {
+  const item = ITEMS.find(i => i[0] === e.target.closest('button')?.dataset.id);
+  if (!item || !state.owned[item[0]]) return;
+  sending = item;
+  $('sicon').innerHTML = tint(item[1], item[2]);
+  $('sname').textContent = `Send ${item[2]}`;
+  $('smsg').textContent = `“${MEANING[item[2]]}”`;
+  $('to').value = $('note').value = $('serror').textContent = '';
+  $('from').value = state.from || '';
+  $('send').showModal();
+};
+$('scancel').onclick = () => $('send').close();
+
+let busy = false;
+$('sform').onsubmit = async e => {
+  e.preventDefault();
+  const item = sending, to = $('to').value.trim(), from = $('from').value.trim(), note = $('note').value.trim();
+  if (busy || !item || !state.owned[item[0]]) return;
+  if (!to || !from) { $('serror').textContent = 'Please add both names.'; return; }
+  busy = true;
+  // silver and gold items reuse other emoji, so the name always goes with it
+  const text = `${to}, ${from} sent you a gift: ${item[1]} ${item[2]}\n“${MEANING[item[2]]}”` + (note ? `\n\n${note}` : '');
+  let done = 'Gift shared';
+  try {
+    if (navigator.share) await navigator.share({text});
+    else {
+      await navigator.clipboard.writeText(text);
+      done = 'Gift copied. Paste it in a chat to send it.';
+    }
+  } catch (err) {
+    if (err.name !== 'AbortError') $('serror').textContent = `Couldn't share here. Copy this and send it yourself, the gift stays in your inventory:\n\n${text}`;
+    busy = false;
+    return;
+  }
+  busy = false;
+  state.from = from;
+  state.owned[item[0]]--;
+  save(); render();
+  $('send').close();
+  toast(done);
+};
+
+$('cats').innerHTML = ['All', ...Object.keys(CATS)].map(c =>
+  `<button data-c="${c}" aria-pressed="${c === cat}">${c}</button>`).join('');
+$('cats').onclick = e => {
+  if (!e.target.dataset.c) return;
+  cat = e.target.dataset.c;
+  for (const b of $('cats').children) b.setAttribute('aria-pressed', b.dataset.c === cat);
+  render();
+};
+
+render(); tick(); setInterval(tick, 1000);
+</script>
+</body>
+</html>
