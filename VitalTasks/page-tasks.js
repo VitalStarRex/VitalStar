@@ -43,8 +43,18 @@ const CSS = `
 .vtd .vt-label+.vt-pre{padding:12px 14px;border-radius:14px;background:var(--track);line-height:1.6}
 .vtd .vt-actions{margin-top:18px}
 .vtd .vt-actions .vt-btn{width:100%;min-height:48px;border-radius:14px}
-.vtd input[type=file]{padding:9px;border-style:dashed;border-width:2px}
-.vtd input[type=file]::file-selector-button{margin-right:10px;padding:8px 14px;border:0;border-radius:9px;background:var(--active);color:var(--text);font:inherit;font-weight:700}
+.vtd .vtd-title{font-size:19px;letter-spacing:-.01em;margin-bottom:2px}
+.vtd .vtd-drop{display:block;position:relative;padding:10px;border:1.5px dashed var(--blue);border-radius:18px;background:var(--track);cursor:pointer;text-align:center}
+.vtd .vtd-drop:focus-within{outline:2px solid var(--blue);outline-offset:2px}
+.vtd .vtd-file{position:absolute;width:1px;height:1px;opacity:0}
+.vtd .vtd-drop img{margin:0;background:transparent}
+.vtd .vtd-drop img[hidden]{display:none}
+.vtd .vtd-empty{display:flex;flex-direction:column;align-items:center;gap:6px;padding:18px 8px}
+.vtd .vtd-empty svg{width:44px;height:44px;padding:10px;border-radius:50%;background:var(--active);fill:none;stroke:var(--blue);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.vtd .vtd-empty small{color:var(--muted);font-size:12px}
+.vtd .vtd-change{display:block;padding-top:8px;color:var(--blue);font-size:13px;font-weight:700}
+.vtd .vtd-drop img:not([hidden])~.vtd-empty,.vtd .vtd-drop img[hidden]~.vtd-change{display:none}
+.vtd #proof-form .vt-textarea,.vtd #proof-form .vt-input{border-radius:16px;padding:13px 14px;background:var(--track);border-color:var(--line)}
 .vtd .vt-input:focus,.vtd .vt-textarea:focus{outline:2px solid var(--blue);outline-offset:1px}
 .vtd .vt-btn.vt-block{min-height:52px;border-radius:16px;font-size:16px}
 
@@ -235,9 +245,17 @@ export async function renderTask(ctx) {
   if (proofType === "screenshot") {
     const shots = Math.min(MAX_SHOTS, Number(task.screenshotCount || 1));
     proofField = Array.from({ length: shots }, (_, i) => `
-      <label class="vt-label" for="proof-file-${i}">Screenshot ${shots > 1 ? i + 1 : ""} (JPG, PNG or WEBP, up to 5 MB)</label>
-      <input class="vt-input" id="proof-file-${i}" type="file" data-shot accept="image/jpeg,image/png,image/webp">
-      <img class="vt-proof" alt="Preview of your screenshot" hidden>`).join("");
+      <span class="vt-label">Screenshot${shots > 1 ? " " + (i + 1) : ""}</span>
+      <label class="vtd-drop">
+        <input class="vtd-file" id="proof-file-${i}" type="file" data-shot accept="image/jpeg,image/png,image/webp">
+        <img class="vt-proof" alt="Preview of your screenshot" hidden>
+        <span class="vtd-empty">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V5m-4 4 4-4 4 4M5 15v3a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-3"/></svg>
+          <b>Tap to add screenshot</b>
+          <small>JPG, PNG or WEBP, up to 5 MB</small>
+        </span>
+        <span class="vtd-change">Tap to change</span>
+      </label>`).join("");
   } else if (proofType === "link") {
     proofField = `
       <label class="vt-label" for="proof-link">Link to your proof (must start with https://)</label>
@@ -267,7 +285,8 @@ export async function renderTask(ctx) {
   } else if (canSubmit) {
     action = `
       <form class="vt-card" id="proof-form" novalidate>
-        <strong>Send your proof (${escapeHtml(PROOF_TYPES[proofType].toLowerCase())})</strong>
+        <h2 class="vtd-title">Submit your proof</h2>
+        <p class="vt-muted">Finish the task first, then send your ${escapeHtml(PROOF_TYPES[proofType].toLowerCase())}.</p>
 
         ${proofField}
 
@@ -275,13 +294,13 @@ export async function renderTask(ctx) {
           proofType === "text"
             ? ""
             : `<label class="vt-label" for="proof-note">Note (optional)</label>
-               <textarea class="vt-textarea" id="proof-note" maxlength="${RULES.NOTE_MAX}" style="min-height:70px"></textarea>`
+               <textarea class="vt-textarea" id="proof-note" maxlength="${RULES.NOTE_MAX}" style="min-height:84px" placeholder="Anything the poster should know?"></textarea>`
         }
 
         <progress class="vt-progress" id="proof-bar" max="100" value="0" hidden></progress>
         <div class="vt-error" id="proof-error" role="alert"></div>
 
-        <button class="vt-btn vt-block" type="submit">Submit</button>
+        <button class="vt-btn vt-block" type="submit">Submit proof</button>
       </form>`;
   } else {
     action = `<div class="vt-card"><p class="vt-muted">${
