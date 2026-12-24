@@ -10,7 +10,7 @@ import { auth, db, rtdb } from "./firebase.js";
 import {
     collection, query, orderBy, limit, onSnapshot,
     getDoc, getDocs, doc, deleteDoc, updateDoc, increment,
-    setDoc, addDoc, serverTimestamp, where
+    setDoc, addDoc, serverTimestamp, where, runTransaction
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
@@ -871,6 +871,8 @@ onSnapshot(
 
             feed.innerHTML = html;
 
+            showMyLikes();
+
             hideVitalStarLoader();
 
         }catch(error){
@@ -961,6 +963,73 @@ async function deletePost(postId){
 // LIKE
 // ============================================================
 
+// One record per user, shared with Reels and Comments: postLikes/{postId}_{uid}.
+// "likes" holds older likes made on this page, so it is still checked.
+const likedPosts = new Map();
+const likesInFlight = new Set();
+
+const likeButtonFor = postId => feed?.querySelector(
+    `[data-post-id="${CSS.escape(postId)}"] .post-buttons button:first-child`
+);
+
+function paintLike(postId){
+
+    const button = likeButtonFor(postId);
+
+    if(!button){
+        return;
+    }
+
+    const liked = likedPosts.get(postId) === true;
+    const icon = button.querySelector(".vs-ic");
+
+    button.setAttribute("aria-pressed", String(liked));
+
+    if(icon){
+        icon.style.fill = liked ? "currentColor" : "none";
+    }
+}
+
+async function showMyLikes(){
+
+    await auth.authStateReady();
+
+    const user = auth.currentUser;
+
+    if(!user || !feed){
+        return;
+    }
+
+    feed.querySelectorAll(".post-card").forEach(async card => {
+
+        const postId = card.dataset.postId;
+        const id = `${postId}_${user.uid}`;
+
+        paintLike(postId);
+
+        try{
+
+            const [current, old] = await Promise.all([
+                getDoc(doc(db, "postLikes", id)),
+                getDoc(doc(db, "likes", id))
+            ]);
+
+            likedPosts.set(postId, current.exists() || old.exists());
+            paintLike(postId);
+
+        }catch(error){
+            console.warn("Like state error:", error);
+        }
+    });
+}
+
+// Refresh the hearts when the user comes back with the Back button
+window.addEventListener("pageshow", event => {
+    if(event.persisted){
+        showMyLikes();
+    }
+});
+
 window.likePost = async function(postId){
 
     const user = auth.currentUser;
@@ -970,9 +1039,13 @@ window.likePost = async function(postId){
         return;
     }
 
-    const button = document.querySelector(
-        `[data-post-id="${CSS.escape(postId)}"] .post-buttons button:first-child`
-    );
+    if(likesInFlight.has(postId)){
+        return;
+    }
+
+    likesInFlight.add(postId);
+
+    const button = likeButtonFor(postId);
 
     if(button){
 
@@ -985,37 +1058,54 @@ window.likePost = async function(postId){
 
     try{
 
-        const likeRef = doc(db, "likes", `${postId}_${user.uid}`);
+        const id = `${postId}_${user.uid}`;
         const postRef = doc(db, "posts", postId);
+        const likeRef = doc(db, "postLikes", id);
+        const oldRef = doc(db, "likes", id);
 
-        const likeSnap = await getDoc(likeRef);
+        const result = await runTransaction(db, async transaction => {
 
-        if(likeSnap.exists()){
+            const post = await transaction.get(postRef);
 
-            await deleteDoc(likeRef);
+            if(!post.exists()){
+                return null;
+            }
 
-            await updateDoc(postRef, { likes: increment(-1) });
+            const current = await transaction.get(likeRef);
+            const old = await transaction.get(oldRef);
+            const records = [current, old].filter(item => item.exists());
 
-            return;
-        }
+            if(records.length){
 
-        await setDoc(likeRef, {
-            uid: user.uid,
-            postId,
-            createdAt: serverTimestamp()
+                records.forEach(item => transaction.delete(item.ref));
+
+                // Two records means this user was counted twice
+                transaction.update(postRef, { likes: increment(-records.length) });
+
+                return { liked: false, data: post.data() };
+            }
+
+            transaction.set(likeRef, {
+                uid: user.uid,
+                postId,
+                createdAt: serverTimestamp()
+            });
+
+            transaction.update(postRef, { likes: increment(1) });
+
+            return { liked: true, data: post.data() };
         });
 
-        await updateDoc(postRef, { likes: increment(1) });
-
-        const postSnap = await getDoc(postRef);
-
-        if(!postSnap.exists()){
+        if(!result){
             return;
         }
 
-        const postData = postSnap.data();
+        likedPosts.set(postId, result.liked);
+        paintLike(postId);
 
-        if(postData.uid === user.uid){
+        const postData = result.data;
+
+        if(!result.liked || postData.uid === user.uid){
             return;
         }
 
@@ -1032,7 +1122,9 @@ window.likePost = async function(postId){
             senderId: user.uid,
             senderName: currentUser.fullName || currentUser.username || "VitalStar User",
             senderPhoto: currentUser.profilePicture || "",
+            senderPhotoURL: currentUser.profilePicture || "",
             text: "liked your post ❤️",
+            message: `${currentUser.fullName || currentUser.username || "VitalStar User"} liked your post ❤️`,
             type: "like",
             postId,
             read: false,
@@ -1041,6 +1133,8 @@ window.likePost = async function(postId){
 
     }catch(error){
         console.error("Like error:", error);
+    }finally{
+        likesInFlight.delete(postId);
     }
 };
 
@@ -1071,14 +1165,39 @@ window.repostPost = async function(postId){
     try{
 
         const postRef = doc(db, "posts", postId);
-        const postSnap = await getDoc(postRef);
+        const repostRef = doc(db, "postReposts", `${postId}_${user.uid}`);
 
-        if(!postSnap.exists()){
+        const reposted = await runTransaction(db, async transaction => {
+
+            const post = await transaction.get(postRef);
+
+            if(!post.exists()){
+                return null;
+            }
+
+            const mine = await transaction.get(repostRef);
+
+            if(mine.exists()){
+                transaction.delete(repostRef);
+                transaction.update(postRef, { reposts: increment(-1) });
+                return false;
+            }
+
+            transaction.set(repostRef, {
+                postId,
+                uid: user.uid,
+                createdAt: serverTimestamp()
+            });
+            transaction.update(postRef, { reposts: increment(1) });
+            return true;
+        });
+
+        if(reposted === null){
             alert("Post not found.");
             return;
         }
 
-        await updateDoc(postRef, { reposts: increment(1) });
+        alert(reposted ? "Post reposted" : "Repost removed");
 
     }catch(error){
         console.error("Repost error:", error);
