@@ -56,6 +56,12 @@ const groupPrivacy = new Map();
 
 let groupSnapshotNumber = 0;
 
+// Who the viewer follows (null until loaded)
+let following = null;
+let followingUnsubscribe = null;
+let followingRun = 0;
+const followBusy = new Set();
+
 
 // ============================================================
 // SETTINGS
@@ -824,6 +830,8 @@ function initializeFeed() {
 
     cleanupListeners();
 
+    watchFollowing();
+
     normalPosts = [];
     groupPosts = [];
     groupPrivacy.clear();
@@ -1202,6 +1210,8 @@ function renderFeed() {
         }
     });
 
+    paintFollowButtons();
+
     if (!observer) {
         const first = feed.querySelector(".reals-video");
         if (first && !first.getAttribute("src")) {
@@ -1473,6 +1483,12 @@ function createVideoCard(
                     }
 
                 </div>
+
+                ${
+                    !isGroup && video.creatorId
+                        ? `<button class="follow-chip" type="button" data-action="follow" hidden></button>`
+                        : ""
+                }
 
             </div>
 
@@ -1832,6 +1848,12 @@ function handleAction(
 
     switch (action) {
 
+        case "follow":
+
+            toggleFollow(video);
+
+            break;
+
         case "like":
 
             handleLike(
@@ -1912,6 +1934,138 @@ function showGroupOnlyMessage() {
     showToast(
         "This action can only be taken inside the group."
     );
+}
+
+
+// ============================================================
+// FOLLOW (same records as the profile and notifications pages)
+// ============================================================
+
+async function watchFollowing() {
+
+    const run = followingRun;
+
+    await auth.authStateReady();
+
+    const user = auth.currentUser;
+
+    // The feed may have been closed or reloaded while waiting
+    if (!user || run !== followingRun) return;
+
+    followingUnsubscribe = onSnapshot(
+        collection(db, "users", user.uid, "following"),
+        snapshot => {
+            following = new Set(snapshot.docs.map(item => item.id));
+            paintFollowButtons();
+        },
+        error => console.error("VitalStar follow list error:", error)
+    );
+}
+
+
+function paintFollowButtons() {
+
+    if (!container || !following) return;
+
+    const me = auth.currentUser?.uid;
+
+    container.querySelectorAll(".reals-video-card").forEach(card => {
+
+        const button = card.querySelector(".follow-chip");
+        const id = card.videoData?.creatorId;
+
+        if (!button || !id) return;
+
+        const isFollowing = following.has(id);
+
+        button.hidden = id === me;
+        button.disabled = followBusy.has(id);
+        button.textContent = isFollowing ? "Following" : "Follow";
+        button.classList.toggle("is-following", isFollowing);
+        button.setAttribute("aria-pressed", String(isFollowing));
+    });
+}
+
+
+async function toggleFollow(video) {
+
+    const user = auth.currentUser;
+
+    if (!user) {
+        window.location.href = "../login.html";
+        return;
+    }
+
+    const targetId = video.creatorId;
+
+    if (!targetId || targetId === user.uid || followBusy.has(targetId)) return;
+
+    followBusy.add(targetId);
+    paintFollowButtons();
+
+    const followingRef = doc(db, "users", user.uid, "following", targetId);
+    const followerRef = doc(db, "users", targetId, "followers", user.uid);
+
+    try {
+
+        const nowFollowing = await runTransaction(db, async transaction => {
+
+            const existing = await transaction.get(followingRef);
+            const step = existing.exists() ? -1 : 1;
+
+            if (existing.exists()) {
+                transaction.delete(followingRef);
+                transaction.delete(followerRef);
+            } else {
+                transaction.set(followingRef, { followedAt: serverTimestamp() });
+                transaction.set(followerRef, { followedAt: serverTimestamp() });
+            }
+
+            transaction.update(doc(db, "users", user.uid), { followingCount: increment(step) });
+            transaction.update(doc(db, "users", targetId), { followersCount: increment(step) });
+
+            return step === 1;
+        });
+
+        if (nowFollowing) notifyFollow(targetId);
+
+    } catch (error) {
+
+        console.error("VitalStar Reals follow error:", error);
+        showToast("Unable to update follow.");
+
+    } finally {
+
+        followBusy.delete(targetId);
+        paintFollowButtons();
+    }
+}
+
+
+// One notification per follower, so following again adds no duplicates
+async function notifyFollow(targetId) {
+
+    try {
+
+        const sender = await getCurrentUserData();
+
+        await setDoc(doc(db, "notifications", `follow_${sender.uid}_${targetId}`), {
+            receiverId: targetId,
+            recipientId: targetId,
+            senderId: sender.uid,
+            senderName: sender.fullName,
+            senderPhoto: sender.profilePicture,
+            senderPhotoURL: sender.profilePicture,
+            type: "follow",
+            text: "started following you.",
+            message: `${sender.fullName} started following you.`,
+            read: false,
+            createdAt: serverTimestamp()
+        });
+
+    } catch (error) {
+        console.warn("VitalStar follow notification:", error);
+    }
 }
 
 
@@ -3146,6 +3300,11 @@ function playVideo(video) {
 // ============================================================
 
 function cleanupListeners() {
+
+    followingRun++;
+    followingUnsubscribe?.();
+    followingUnsubscribe = null;
+    following = null;
 
     if (
         typeof normalUnsubscribe ===
@@ -4596,6 +4755,17 @@ function addStyles() {
             background:rgba(0,0,0,.6); color:#fff; font-size:12px;
         }
         .reals-video-card.is-muted.is-playing .sound-hint { display:block; }
+
+        /* Follow button beside the creator's name */
+        .creator-row .creator-details { flex:0 1 auto; }
+        .follow-chip {
+            flex-shrink:0; min-height:30px; padding:5px 14px; border-radius:16px;
+            border:1px solid #fff; background:#2563eb; color:#fff;
+            font-size:12px; font-weight:700; cursor:pointer;
+        }
+        .follow-chip.is-following { background:rgba(0,0,0,.45); border-color:rgba(255,255,255,.55); }
+        .follow-chip:disabled { opacity:.6; }
+        .follow-chip[hidden] { display:none; }
 
     `;
 
