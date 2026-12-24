@@ -129,6 +129,13 @@ html[data-theme="light"] .item.golden .art{background:radial-gradient(circle at 
 html[data-theme="light"] .item.silvery .art{background:radial-gradient(circle at 35% 25%,#fff,#e3e7ec 55%,#b9c0ca)}
 html[data-theme="light"] .item button:disabled{background:#e6eaf5;color:#7b86a8;box-shadow:none}
 html[data-theme="light"] #serror:not(:empty){color:#b4234a}
+/* Received gifts */
+#inbox h2,#inventory h2{font-size:19px;margin:20px 0 10px}
+.gi{display:flex;align-items:center;gap:12px;margin-bottom:10px;padding:14px;border-radius:18px;background:var(--card);border:1px solid var(--line)}
+.gi div{flex:1;min-width:0;overflow-wrap:anywhere}
+.gi small{display:block;margin-top:4px;color:var(--soft)}
+.gi button{border:0;border-radius:12px;padding:11px 18px;font-weight:700;color:#fff;cursor:pointer;background:linear-gradient(135deg,#6a3cff,#1479d8)}
+.gi.done{border-color:var(--gold)}
 </style>
 </head>
 <body>
@@ -143,6 +150,8 @@ html[data-theme="light"] #serror:not(:empty){color:#b4234a}
   <div class="grid" id="shop"></div>
 </section>
 <section id="inventory" hidden>
+  <div id="inbox"></div>
+  <h2>Gifts you bought</h2>
   <div id="mine"></div>
 </section>
 <div id="toast" role="status"></div>
@@ -152,6 +161,7 @@ html[data-theme="light"] #serror:not(:empty){color:#b4234a}
     <h3 id="sname"></h3>
     <p id="smsg"></p>
     <select id="to" aria-label="Friend" required></select>
+    <textarea id="note" rows="2" maxlength="200" placeholder="Add a note (optional)" aria-label="Note"></textarea>
     <p id="serror" role="alert"></p>
     <div class="actions"><button type="button" id="scancel">Cancel</button><button value="buy">Send</button></div>
   </form>
@@ -330,6 +340,7 @@ async function server(body){
   }).catch(() => { throw new Error('No connection. Check your network and try again.'); });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(data.error || 'The gift service is unavailable.');
+  return data;
 }
 
 function render(){
@@ -345,13 +356,61 @@ function render(){
      <button data-id="${id}">Send gift</button></div>`).join('') || 'No gifts yet. Buy one in the shop and it shows here.';
 }
 
+// Gifts friends sent to you
+const el = (tag, text = '') => Object.assign(document.createElement(tag), {textContent: text});
+
+function giftCard(g){
+  const row = el('div'), info = el('div');
+  row.className = 'gi';
+  info.append(el('b', g.senderName), el('small', g.note));
+  row.append(info);
+  const show = gift => {
+    row.classList.add('done');
+    const icon = ITEMS.find(i => i[0] === gift.itemId)?.[1] || '🎁';
+    info.append(el('small', `${icon} ${gift.name}: ₦${gift.amount.toLocaleString('en-NG', {minimumFractionDigits: 2})} added to your wallet`));
+  };
+  if (g.opened) { show(g); return row; }
+  const btn = el('button', 'Open');
+  btn.onclick = async () => {
+    btn.disabled = true;
+    btn.textContent = 'Opening…';
+    try {
+      show((await server({action:'open', giftId: g.id})).gift);
+      btn.remove();
+      row.animate([{transform:'scale(.9)'}, {transform:'scale(1.06)'}, {transform:'none'}], 450);
+    } catch (err) {
+      btn.disabled = false;
+      btn.textContent = 'Open';
+      toast(err.message);
+    }
+  };
+  row.append(btn);
+  return row;
+}
+
+async function loadInbox(){
+  const current = user;
+  if (!current) { $('inbox').replaceChildren(); return; }
+  try {
+    const {gifts} = await server({action:'inbox'});
+    if (current !== user) return;
+    $('inbox').replaceChildren(el('h2', '🎁 Gifts for you'), ...(gifts.length ? gifts.map(giftCard) : [el('small', 'No gifts yet.')]));
+  } catch (err) {
+    console.error(err);
+    $('inbox').replaceChildren(el('small', 'Could not load your gifts. Tap Inventory to try again.'));
+  }
+}
+
 document.querySelector('.tabs').onclick = e => {
   const view = e.target.closest('button')?.dataset.view;
   if (!view) return;
   for (const b of document.querySelectorAll('.tabs button')) b.setAttribute('aria-selected', b.dataset.view === view);
   $('store').hidden = view !== 'store';
   $('inventory').hidden = view !== 'inventory';
+  if (view === 'inventory') loadInbox();
 };
+// The pop-up link ends in #inventory, so open that tab straight away
+if (location.hash === '#inventory') document.querySelector('[data-view="inventory"]').click();
 
 let pending;
 $('shop').onclick = e => {
@@ -401,8 +460,9 @@ $('mine').onclick = async e => {
   sending = {item, id: requestId()};
   $('sicon').innerHTML = tint(item[1], item[2]);
   $('sname').textContent = `Send ${item[2]}`;
-  $('smsg').textContent = `“${MEANING[item[2]]}” Your friend gets ₦${(item[3] * 95 / 100).toLocaleString('en-US')} in their wallet.`;
+  $('smsg').textContent = `“${MEANING[item[2]]}” Your friend gets ₦${(item[3] * 88 / 100).toLocaleString('en-US', {minimumFractionDigits: 2})} when they open it.`;
   $('serror').textContent = '';
+  $('note').value = '';
   $('to').replaceChildren(new Option('Loading friends…', ''));
   $('send').showModal();
   try {
@@ -424,7 +484,7 @@ $('sform').onsubmit = async e => {
   $('serror').textContent = '';
   try {
     // keep one request id per friend so a retry can't send twice
-    await server({action:'send', itemId: order.item[0], to, requestId: `${order.id}-${to.replace(/[^A-Za-z0-9]/g,'').slice(0,28)}`});
+    await server({action:'send', itemId: order.item[0], to, note: $('note').value.trim() || MEANING[order.item[2]], requestId: `${order.id}-${to.replace(/[^A-Za-z0-9]/g,'').slice(0,28)}`});
     $('send').close();
     toast(`${order.item[2]} sent`);
   } catch (err) {
@@ -448,6 +508,7 @@ auth.onAuthStateChanged(current => {
   stops.forEach(stop => stop());
   stops = []; user = current; balance = null; owned = {}; friends = null;
   render();
+  loadInbox();
   if (!user) { toast('Please log in to VitalStar to use the shop.'); return; }
   const failed = err => { console.error(err); toast('Could not load your wallet or gifts.'); };
   stops = [
