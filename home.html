@@ -955,7 +955,18 @@ document.addEventListener("click", function(event){
 <script type="module" src="presence.js"></script>
 <script type="module" src="message-badge.js"></script>
 <script type="module" src="post.js"></script>
-<script type="module" src="home.js"></script>
+<!-- Keeps the naira sign on the top balance, even if an older home.js is cached -->
+<script>
+(function(){
+    var el = document.getElementById("walletBalance");
+    function fix(){
+        if(/^\d/.test(el.textContent.trim())) el.textContent = "\u20A6" + el.textContent.trim();
+    }
+    new MutationObserver(fix).observe(el, {childList:true, characterData:true, subtree:true});
+    fix();
+})();
+</script>
+<script type="module" src="home.js?v=2"></script>
 <script type="module" src="online-count.js"></script>
 <script type="module" src="notifications.js"></script>
 <script type="module" src="logout.js"></script>
