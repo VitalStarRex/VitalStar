@@ -716,7 +716,7 @@ header{
   contain-intrinsic-size: auto;
 }
 .vs-groups-grid[aria-busy="true"] { min-height: 0; }
-.coin-pill img.vsc{width:24px;height:24px}
+.coin-pill{padding:0 12px}
 </style>
 </head>
 <body>
@@ -737,8 +737,7 @@ header{
         </div>
 
         <!-- Coin balance (filled by home.js) -->
-        <a href="wallet.html" class="coin-pill" id="walletButton" aria-label="VSC balance. Open wallet">
-            <img class="ic vsc" src="vsc-coin.svg" alt="">
+        <a href="wallet.html" class="coin-pill" id="walletButton" aria-label="Wallet balance. Open wallet">
             <span id="walletBalance" data-coin-balance>…</span>
         </a>
 
