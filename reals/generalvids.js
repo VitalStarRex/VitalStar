@@ -19,7 +19,8 @@ import {
     updateDoc,
     increment,
     addDoc,
-    serverTimestamp
+    serverTimestamp,
+    runTransaction
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 
@@ -63,10 +64,7 @@ function getSettings() {
                 "vitalstar_reals_autoplay"
             ) !== "false",
 
-        muted:
-            localStorage.getItem(
-                "vitalstar_reals_muted"
-            ) !== "false",
+        muted: localStorage.getItem("vitalstar_reals_muted") === "true",
 
         dataSaver:
             localStorage.getItem(
@@ -783,6 +781,11 @@ export function init(options = {}) {
 
     addStyles();
 
+    container.classList.toggle(
+        "hide-actions",
+        localStorage.getItem("vitalstar_reals_hideActions") === "true"
+    );
+
     showLoading();
 
     initializeFeed();
@@ -1121,7 +1124,6 @@ function renderFeed() {
         if (observer) observer.observe(element);
         if (video.type === "post") {
             updateRealsLikeState(video);
-            updateRealsRepostState(video);
         }
     });
 
@@ -1267,9 +1269,7 @@ function createVideoCard(
                 aria-label="Like"
             >
 
-                <span class="action-icon tiktok-heart-icon">
-                    ♡
-                </span>
+                <span class="action-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-8-4.9-8-10.6A4.4 4.4 0 0 1 12 6.8a4.4 4.4 0 0 1 8 2.6C20 15.1 12 20 12 20z"/></svg></span>
 
                 <span
                     class="action-count"
@@ -1288,9 +1288,7 @@ function createVideoCard(
                 aria-label="Comments"
             >
 
-                <span class="action-icon tiktok-comment-icon">
-                    <span></span>
-                </span>
+                <span class="action-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-12.4 7.6L3.5 20.5l1.4-5A8.5 8.5 0 1 1 21 11.5z"/></svg></span>
 
                 <span
                     class="action-count"
@@ -1302,25 +1300,7 @@ function createVideoCard(
             </button>
 
 
-            <button
-                class="reals-action repost-action"
-                type="button"
-                data-action="repost"
-                aria-label="Repost"
-            >
 
-                <span class="action-icon tiktok-repost-icon">
-                    ⟳
-                </span>
-
-                <span
-                    class="action-count"
-                    data-value="${video.reposts}"
-                >
-                    ${formatCount(video.reposts)}
-                </span>
-
-            </button>
 
 
             <button
@@ -1330,9 +1310,7 @@ function createVideoCard(
                 aria-label="Share"
             >
 
-                <span class="action-icon tiktok-share-icon">
-                    ↗
-                </span>
+                <span class="action-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 5l7 6.5-7 6.5v-4C8 14 5 16 3 19c0-6 4-10 11-10.5z"/></svg></span>
 
                 <span
                     class="action-count"
@@ -1344,18 +1322,7 @@ function createVideoCard(
             </button>
 
 
-            <button
-                class="reals-action mute-action"
-                type="button"
-                data-action="mute"
-                aria-label="Mute or unmute"
-            >
 
-                <span class="action-icon mute-icon">
-                    ${settings.muted ? "🔇" : "🔊"}
-                </span>
-
-            </button>
 
 
             <button
@@ -1365,13 +1332,18 @@ function createVideoCard(
                 aria-label="More options"
             >
 
-                <span class="action-icon tiktok-more-icon">
-                    ⋯
-                </span>
+                <span class="action-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="dots" d="M5 12h.01M12 12h.01M19 12h.01"/></svg></span>
 
             </button>
 
         </div>
+
+
+        <button class="actions-toggle" type="button" aria-label="Hide or show buttons">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-6.5 10-6.5S22 12 22 12s-3.5 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="2.8"/></svg>
+        </button>
+
+        <div class="sound-hint">Tap the video for sound</div>
 
 
         <div class="video-info">
@@ -1873,22 +1845,84 @@ function showGroupOnlyMessage() {
 // LIKE
 // ============================================================
 
-function handleLike(
-    video
-) {
-
-    if (
-        video.type === "group"
-    ) {
-
+async function handleLike(video, card) {
+    if (video.type === "group") {
         showGroupOnlyMessage();
-
         return;
     }
 
-    showToast(
-        "Enter comment section to like this post."
-    );
+    const user = auth.currentUser;
+    if (!user) {
+        window.location.href = "../login.html";
+        return;
+    }
+
+    const button = card?.querySelector(".like-action");
+    if (!video.originalId || !button || button.disabled) return;
+    button.disabled = true;
+
+    const postRef = doc(db, "posts", video.originalId);
+    const likeRef = doc(db, "postLikes", `${video.originalId}_${user.uid}`);
+
+    try {
+        const liked = await runTransaction(db, async transaction => {
+            const post = await transaction.get(postRef);
+            if (!post.exists()) throw new Error("Post not found");
+            const like = await transaction.get(likeRef);
+
+            if (like.exists()) {
+                transaction.delete(likeRef);
+                transaction.update(postRef, { likes: increment(-1) });
+                return false;
+            }
+
+            transaction.set(likeRef, {
+                postId: video.originalId,
+                uid: user.uid,
+                createdAt: serverTimestamp()
+            });
+            transaction.update(postRef, { likes: increment(1) });
+            return true;
+        });
+
+        button.classList.toggle("liked", liked);
+        const count = button.querySelector(".action-count");
+        const next = Math.max(0, Number(count.dataset.value) + (liked ? 1 : -1));
+        count.dataset.value = String(next);
+        count.textContent = formatCount(next);
+
+        if (liked) notifyOwner(video, "post_like", "liked your post.");
+    } catch (error) {
+        console.error("VitalStar Reals like error:", error);
+        showToast("Unable to like this post.");
+    } finally {
+        button.disabled = false;
+    }
+}
+
+
+// Tells the post's owner once per person, so tapping again does not spam them
+async function notifyOwner(video, type, text) {
+    const user = auth.currentUser;
+    if (!user) return;
+
+    const key = `vitalstar_notified_${type}_${video.originalId}_${user.uid}`;
+
+    try {
+        if (localStorage.getItem(key)) return;
+        localStorage.setItem(key, "1");
+
+        await createNotification({
+            receiverId: video.creatorId,
+            sender: await getCurrentUserData(),
+            type,
+            postId: video.originalId,
+            text
+        });
+    } catch (error) {
+        localStorage.removeItem(key);
+        console.warn("VitalStar notification error:", error);
+    }
 }
 
 
@@ -2080,19 +2114,11 @@ async function updateRealsLikeState(
                 "liked"
             );
 
-            if (icon) {
-                icon.textContent = "♥";
-            }
-
         } else {
 
             button?.classList.remove(
                 "liked"
             );
-
-            if (icon) {
-                icon.textContent = "♡";
-            }
         }
 
     } catch (error) {
@@ -2540,6 +2566,9 @@ async function handleShare(
             );
         }
 
+        notifyOwner(video, "post_share", "shared your post.");
+
+
         await updateDoc(
             doc(
                 db,
@@ -2867,8 +2896,21 @@ function setupVideoBehavior(card) {
     });
     on("click", event => {
         event.stopPropagation();
-        if (video.paused) playVideo(video);
+        if (video.muted) {
+            settings.muted = false;
+            localStorage.setItem("vitalstar_reals_muted", "false");
+            video.muted = false;
+            if (video.paused) playVideo(video);
+        } else if (video.paused) playVideo(video);
         else video.pause();
+    });
+
+    on("volumechange play", () => card.classList.toggle("is-muted", video.muted));
+
+    card.querySelector(".actions-toggle").addEventListener("click", event => {
+        event.stopPropagation();
+        const hidden = container.classList.toggle("hide-actions");
+        localStorage.setItem("vitalstar_reals_hideActions", String(hidden));
     });
 
     card.querySelector(".video-retry").addEventListener("click", event => {
@@ -2981,9 +3023,13 @@ function playVideo(video) {
             "function"
     ) {
 
-        promise.catch(
-            () => {}
-        );
+        promise.catch(error => {
+            // Phone blocked sound: play silently until the viewer taps
+            if (error?.name === "NotAllowedError") {
+                video.muted = true;
+                video.play().catch(() => {});
+            }
+        });
     }
 }
 
@@ -4418,6 +4464,31 @@ function addStyles() {
                     );
             }
         }
+
+        /* Clean line icons */
+        .action-icon svg, .actions-toggle svg {
+            width:30px; height:30px; fill:none; stroke:#fff; stroke-width:1.8;
+            stroke-linecap:round; stroke-linejoin:round;
+            filter:drop-shadow(0 1px 3px rgba(0,0,0,.6));
+        }
+        .action-icon .dots { stroke-width:3.5; }
+        .action-count { font-size:12px; }
+        .liked .action-icon svg { fill:#ff315f; stroke:#ff315f; }
+        .video-actions { gap:14px; bottom:calc(70px + env(safe-area-inset-bottom)); }
+        .hide-actions .video-actions { display:none; }
+        .actions-toggle {
+            position:absolute; right:7px; bottom:calc(20px + env(safe-area-inset-bottom));
+            z-index:20; width:44px; height:44px; border:0; background:transparent;
+            display:flex; align-items:center; justify-content:center; cursor:pointer;
+        }
+        .hide-actions .actions-toggle { opacity:.55; }
+        .sound-hint {
+            display:none; position:absolute; left:50%; transform:translateX(-50%);
+            top:calc(20px + env(safe-area-inset-top)); z-index:14; pointer-events:none;
+            white-space:nowrap; padding:7px 12px; border-radius:16px;
+            background:rgba(0,0,0,.6); color:#fff; font-size:12px;
+        }
+        .reals-video-card.is-muted.is-playing .sound-hint { display:block; }
 
     `;
 
