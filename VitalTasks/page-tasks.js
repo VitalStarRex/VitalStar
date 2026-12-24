@@ -51,6 +51,7 @@ const CSS = `
 .vtd .vtd-drop img[hidden]{display:none}
 .vtd .vtd-empty{display:flex;flex-direction:column;align-items:center;gap:6px;padding:18px 8px}
 .vtd .vtd-empty svg{width:44px;height:44px;padding:10px;border-radius:50%;background:var(--active);fill:none;stroke:var(--blue);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.vtd .vtd-empty b{max-width:100%;overflow-wrap:anywhere}
 .vtd .vtd-empty small{color:var(--muted);font-size:12px}
 .vtd .vtd-change{display:block;padding-top:8px;color:var(--blue);font-size:13px;font-weight:700}
 .vtd .vtd-drop img:not([hidden])~.vtd-empty,.vtd .vtd-drop img[hidden]~.vtd-change{display:none}
@@ -362,28 +363,37 @@ export async function renderTask(ctx) {
   const error = app.querySelector("#proof-error");
   const button = form.querySelector("button[type=submit]");
   const requestId = newRequestId(); // same id on a retry, so nobody is paid twice
-  const previewUrls = [];
 
-  fileInputs.forEach((fileInput, i) => {
+  fileInputs.forEach((fileInput) => {
     const preview = fileInput.nextElementSibling;
+    const title = fileInput.parentElement.querySelector(".vtd-empty b");
 
     fileInput.addEventListener("change", () => {
-      error.textContent = "";
-      if (previewUrls[i]) URL.revokeObjectURL(previewUrls[i]);
-      previewUrls[i] = "";
-
       const file = fileInput.files[0];
       const problem = file ? checkProofFile(file) : "";
 
-      if (!file || problem) {
-        error.textContent = problem || "";
-        preview.hidden = true;
-        return;
-      }
+      error.textContent = problem || "";
+      preview.hidden = true;
+      preview.removeAttribute("src");
+      title.textContent = file && !problem ? file.name : "Tap to add screenshot";
 
-      previewUrls[i] = URL.createObjectURL(file);
-      preview.src = previewUrls[i];
-      preview.hidden = false;
+      if (!file || problem) return;
+
+      // If the picture cannot be shown, the box keeps showing the file name.
+      const reader = new FileReader();
+
+      reader.onload = () => {
+        if (fileInput.files[0] !== file) return;
+        preview.onload = () => (preview.hidden = false);
+        preview.onerror = () => (preview.hidden = true);
+        preview.src = reader.result;
+      };
+
+      reader.onerror = () => {
+        error.textContent = "Could not read that picture. Please choose it again.";
+      };
+
+      reader.readAsDataURL(file);
     });
   });
 
@@ -454,8 +464,4 @@ export async function renderTask(ctx) {
       setBusy(button, false);
     }
   });
-
-  return () => {
-    previewUrls.filter(Boolean).forEach((u) => URL.revokeObjectURL(u));
-  };
 }
