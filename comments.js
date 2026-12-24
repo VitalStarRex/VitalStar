@@ -24,7 +24,8 @@ import {
     updateDoc,
     increment,
     deleteDoc,
-    setDoc
+    setDoc,
+    runTransaction
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 
@@ -560,11 +561,17 @@ async function createNotification({
         senderPhoto:
             sender.profilePicture,
 
+        senderPhotoURL:
+            sender.profilePicture,
+
         type,
 
         postId,
 
         text,
+
+        message:
+            `${sender.fullName} ${text}`,
 
         read: false,
 
@@ -772,7 +779,7 @@ async function loadPost() {
                         aria-label="Like post"
                         title="Like post"
                     >
-                        ❤️
+                        <span class="like-icon">🤍</span>
                         <span id="postLikeCount">
                             ${post.likes || 0}
                         </span>
@@ -780,7 +787,9 @@ async function loadPost() {
 
                     <span>
                         💬
-                        ${post.comments || 0}
+                        <span id="postCommentCount">
+                            ${post.comments || 0}
+                        </span>
                     </span>
 
                     <button
@@ -859,7 +868,91 @@ async function loadPost() {
 
 }
 
-loadPost();
+loadPost().then(watchPostCounts);
+
+
+// Keeps the like, comment and share totals current
+function watchPostCounts() {
+
+    onSnapshot(
+        doc(db, "posts", postId),
+        (snap) => {
+
+            if (!snap.exists()) return;
+
+            const post = snap.data();
+
+            const counts = {
+                postLikeCount: post.likes,
+                postCommentCount: post.comments,
+                shareCount: post.shares
+            };
+
+            Object.entries(counts).forEach(([id, value]) => {
+
+                const element = document.getElementById(id);
+
+                if (element) {
+                    element.textContent = Math.max(0, value || 0);
+                }
+
+            });
+
+        },
+        (error) => console.error("Post listener error:", error)
+    );
+
+}
+
+
+// Red heart when liked, white heart when not
+function setLikedLook(button, liked) {
+
+    if (!button) return;
+
+    button.setAttribute("aria-pressed", liked ? "true" : "false");
+
+    const icon = button.querySelector(".like-icon");
+
+    if (icon) icon.textContent = liked ? "❤️" : "🤍";
+
+}
+
+
+// One like or unlike at a time, saved in a single transaction
+const likesInFlight = new Set();
+
+function toggleLikeRecord(targetRef, likeRef, likeData, oldRef = null) {
+
+    return runTransaction(db, async (transaction) => {
+
+        const target = await transaction.get(targetRef);
+
+        if (!target.exists()) return null;
+
+        const like = await transaction.get(likeRef);
+
+        const old = oldRef ? await transaction.get(oldRef) : null;
+        const records = [like, old].filter((item) => item?.exists());
+
+        if (records.length) {
+
+            records.forEach((item) => transaction.delete(item.ref));
+            transaction.update(targetRef, { likes: increment(-records.length) });
+            return { liked: false, data: target.data() };
+
+        }
+
+        transaction.set(likeRef, {
+            ...likeData,
+            createdAt: serverTimestamp()
+        });
+        transaction.update(targetRef, { likes: increment(1) });
+        return { liked: true, data: target.data() };
+
+    });
+
+}
 
 
 // ============================================================
@@ -892,12 +985,10 @@ async function updatePostLikeState() {
 
     if (!button) return;
 
-    button.setAttribute(
-        "aria-pressed",
-        likeSnap.exists()
-            ? "true"
-            : "false"
-    );
+    // Older likes made on the home page
+    const oldSnap = await getDoc(doc(db, "likes", likeId));
+
+    setLikedLook(button, likeSnap.exists() || oldSnap.exists());
 
 }
 
@@ -909,136 +1000,52 @@ async function updatePostLikeState() {
 window.likePost =
 async function() {
 
+    const user = auth.currentUser;
+
+    if (!user) {
+        window.location.href = "login.html";
+        return;
+    }
+
+    if (likesInFlight.has("post")) return;
+
+    likesInFlight.add("post");
+
     try {
 
-        const user =
-            auth.currentUser;
+        const result = await toggleLikeRecord(
+            doc(db, "posts", postId),
+            doc(db, "postLikes", `${postId}_${user.uid}`),
+            { postId, uid: user.uid },
+            doc(db, "likes", `${postId}_${user.uid}`)
+        );
 
-        if (!user) {
+        if (!result) return;
 
-            window.location.href =
-                "login.html";
+        setLikedLook(
+            document.getElementById("postLikeBtn"),
+            result.liked
+        );
 
-            return;
+        if (result.liked) {
 
-        }
-
-        const postRef =
-            doc(
-                db,
-                "posts",
-                postId
-            );
-
-        const likeId =
-            `${postId}_${user.uid}`;
-
-        const likeRef =
-            doc(
-                db,
-                "postLikes",
-                likeId
-            );
-
-        const [
-            likeSnap,
-            postSnap
-        ] = await Promise.all([
-
-            getDoc(likeRef),
-
-            getDoc(postRef)
-
-        ]);
-
-        if (!postSnap.exists()) return;
-
-        const post =
-            postSnap.data();
-
-        const userData =
-            await getCurrentUserData();
-
-        const count =
-            document.getElementById(
-                "postLikeCount"
-            );
-
-        if (likeSnap.exists()) {
-
-            await deleteDoc(likeRef);
-
-            await updateDoc(
-                postRef,
-                {
-                    likes:
-                        increment(-1)
-                }
-            );
-
-            if (count) {
-
-                count.textContent =
-                    Math.max(
-                        0,
-                        Number(count.textContent) - 1
-                    );
-
-            }
-
-            return;
-
-        }
-
-        await setDoc(
-            likeRef,
-            {
+            await createNotification({
+                receiverId: result.data.uid,
+                sender: await getCurrentUserData(),
+                type: "post_like",
                 postId,
-                uid: user.uid,
-                createdAt:
-                    serverTimestamp()
-            }
-        );
-
-        await updateDoc(
-            postRef,
-            {
-                likes:
-                    increment(1)
-            }
-        );
-
-        if (count) {
-
-            count.textContent =
-                Number(count.textContent) + 1;
+                text: "liked your post."
+            });
 
         }
-
-        await createNotification({
-
-            receiverId:
-                post.uid,
-
-            sender:
-                userData,
-
-            type:
-                "post_like",
-
-            postId,
-
-            text:
-                "liked your post."
-
-        });
 
     } catch (error) {
 
-        console.error(
-            "Post like error:",
-            error
-        );
+        console.error("Post like error:", error);
+
+    } finally {
+
+        likesInFlight.delete("post");
 
     }
 
@@ -1070,6 +1077,10 @@ const commentsQuery =
 
     );
 
+// Comments already on screen, so reply boxes and typed text survive updates
+const commentElements = new Map();
+const replyListeners = new Map();
+
 onSnapshot(
 
     commentsQuery,
@@ -1078,7 +1089,18 @@ onSnapshot(
 
         if (!commentList) return;
 
-        commentList.innerHTML = "";
+        const ids = new Set(snapshot.docs.map((snap) => snap.id));
+
+        commentElements.forEach((element, id) => {
+
+            if (ids.has(id)) return;
+
+            replyListeners.get(id)?.();
+            replyListeners.delete(id);
+            element.remove();
+            commentElements.delete(id);
+
+        });
 
         if (snapshot.empty) {
 
@@ -1100,16 +1122,31 @@ onSnapshot(
 
         }
 
-        snapshot.forEach(
-            (commentSnap) => {
+        // Clears the "No comments yet" message and any old placeholder
+        if (!commentElements.size) commentList.innerHTML = "";
 
-                renderComment(
-                    commentSnap.id,
-                    commentSnap.data()
-                );
+        snapshot.docs.forEach((commentSnap, index) => {
 
+            const id = commentSnap.id;
+            const comment = commentSnap.data();
+
+            if (!commentElements.has(id)) {
+                renderComment(id, comment);
+            } else {
+                updateComment(commentElements.get(id), comment);
             }
-        );
+
+            const element = commentElements.get(id);
+
+            // Move only what is out of place
+            if (commentList.children[index] !== element) {
+                commentList.insertBefore(
+                    element,
+                    commentList.children[index] || null
+                );
+            }
+
+        });
 
     },
 
@@ -1123,6 +1160,47 @@ onSnapshot(
     }
 
 );
+
+
+function updateComment(element, comment) {
+
+    const count = element.querySelector("[data-comment-like] .like-count");
+
+    if (count) count.textContent = comment.likes || 0;
+
+    const time = element.querySelector(".comment-header small");
+
+    if (time && comment.createdAt?.toDate) {
+        time.textContent = comment.createdAt.toDate().toLocaleString();
+    }
+
+}
+
+
+async function updateCommentLikeState(commentId, button) {
+
+    // Auth may still be loading when the first comments arrive
+    await auth.authStateReady();
+
+    const user = auth.currentUser;
+
+    if (!user) return;
+
+    try {
+
+        const like = await getDoc(
+            doc(db, "commentLikes", `${commentId}_${user.uid}`)
+        );
+
+        setLikedLook(button, like.exists());
+
+    } catch (error) {
+
+        console.warn("Comment like state error:", error);
+
+    }
+
+}
 
 
 // ============================================================
@@ -1273,8 +1351,8 @@ function renderComment(
                 aria-label="Like comment"
                 title="Like comment"
             >
-                ❤️
-                <span>
+                <span class="like-icon">🤍</span>
+                <span class="like-count">
                     ${comment.likes || 0}
                 </span>
             </button>
@@ -1296,6 +1374,13 @@ function renderComment(
     `;
 
     commentList.appendChild(element);
+
+    commentElements.set(commentId, element);
+
+    updateCommentLikeState(
+        commentId,
+        element.querySelector("[data-comment-like]")
+    );
 
     const likeButton =
         element.querySelector(
@@ -1647,121 +1732,54 @@ async function() {
 window.likeComment =
 async function(commentId) {
 
+    const user = auth.currentUser;
+
+    if (!user) {
+        window.location.href = "login.html";
+        return;
+    }
+
+    if (likesInFlight.has(commentId)) return;
+
+    likesInFlight.add(commentId);
+
     try {
 
-        const user =
-            auth.currentUser;
+        const result = await toggleLikeRecord(
+            doc(db, "comments", commentId),
+            doc(db, "commentLikes", `${commentId}_${user.uid}`),
+            { commentId, uid: user.uid }
+        );
 
-        if (!user) {
+        if (!result) return;
 
-            window.location.href =
-                "login.html";
+        setLikedLook(
+            commentElements
+                .get(commentId)
+                ?.querySelector("[data-comment-like]"),
+            result.liked
+        );
 
-            return;
+        if (result.liked) {
 
-        }
-
-        const likeId =
-            `${commentId}_${user.uid}`;
-
-        const likeRef =
-            doc(
-                db,
-                "commentLikes",
-                likeId
-            );
-
-        const commentRef =
-            doc(
-                db,
-                "comments",
-                commentId
-            );
-
-        const [
-            likeSnap,
-            commentSnap
-        ] = await Promise.all([
-
-            getDoc(likeRef),
-
-            getDoc(commentRef)
-
-        ]);
-
-        if (!commentSnap.exists()) return;
-
-        const comment =
-            commentSnap.data();
-
-        const userData =
-            await getCurrentUserData();
-
-        if (likeSnap.exists()) {
-
-            await deleteDoc(likeRef);
-
-            await updateDoc(
-                commentRef,
-                {
-                    likes:
-                        increment(-1)
-                }
-            );
-
-            return;
-
-        }
-
-        await setDoc(
-            likeRef,
-            {
-
+            await createNotification({
+                receiverId: result.data.uid,
+                sender: await getCurrentUserData(),
+                type: "comment_like",
+                postId,
                 commentId,
+                text: "liked your comment."
+            });
 
-                uid:
-                    user.uid,
-
-                createdAt:
-                    serverTimestamp()
-
-            }
-        );
-
-        await updateDoc(
-            commentRef,
-            {
-                likes:
-                    increment(1)
-            }
-        );
-
-        await createNotification({
-
-            receiverId:
-                comment.uid,
-
-            sender:
-                userData,
-
-            type:
-                "comment_like",
-
-            postId,
-
-            commentId,
-
-            text:
-                "liked your comment."
-
-        });
+        }
 
     } catch (error) {
 
-        console.error(
-            "Comment like error:",
-            error
-        );
+        console.error("Comment like error:", error);
+
+    } finally {
+
+        likesInFlight.delete(commentId);
 
     }
 
@@ -2038,7 +2056,9 @@ function loadReplies(commentId) {
 
         );
 
-    onSnapshot(
+    replyListeners.get(commentId)?.();
+
+    replyListeners.set(commentId, onSnapshot(
         repliesQuery,
 
         (snapshot) => {
@@ -2141,7 +2161,7 @@ function loadReplies(commentId) {
 
         }
 
-    );
+    ));
 
 }
 
@@ -2271,20 +2291,6 @@ async function() {
                     increment(1)
             }
         );
-
-        const shareCount =
-            document.getElementById(
-                "shareCount"
-            );
-
-        if (shareCount) {
-
-            shareCount.textContent =
-                Number(
-                    shareCount.textContent
-                ) + 1;
-
-        }
 
         await createNotification({
 
