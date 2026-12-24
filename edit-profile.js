@@ -118,6 +118,15 @@ return "";
 
 }
 
+// Keeps Save disabled while a chosen photo is still being read
+let readingCount = 0;
+
+function setReading(change) {
+readingCount += change;
+const button = document.getElementById("saveProfileButton");
+if (button) button.disabled = readingCount > 0;
+}
+
 function setupImagePicker(input, preview, onPick) {
 
 if (!input) return;
@@ -125,11 +134,29 @@ if (!input) return;
 input.accept = ".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp";
 
 let previousSrc = null;
+let latestPick = 0;
 
-input.addEventListener("change", (e) => {
+input.addEventListener("change", async (e) => {
 
+    const pick = ++latestPick;
     let file = e.target.files[0] || null;
-    const error = file ? getImageError(file) : "";
+    let error = file ? getImageError(file) : "";
+
+    // Copy the photo into memory now: some phones lose access to it later
+    if (file && !error) {
+        onPick(null);
+        setReading(1);
+        try {
+            const bytes = await file.arrayBuffer();
+            file = new File([bytes], file.name, { type: file.type });
+        } catch (readError) {
+            console.error("File Read Error:", readError);
+            error = "Your phone couldn't open this photo. Try a screenshot of it, or pick it from your Files app.";
+        } finally {
+            setReading(-1);
+        }
+        if (pick !== latestPick) return;   // a newer photo was chosen
+    }
 
     if (error) {
         alert(error);
