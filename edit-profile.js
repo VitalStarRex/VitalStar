@@ -26,7 +26,7 @@ const NAME_MAX_LENGTH = 20;
 const NAME_LOCK_DAYS = 30;
 const NAME_LOCK_MS = NAME_LOCK_DAYS * 24 * 60 * 60 * 1000;
 
-const CLOUDINARY_CLOUD_NAME = "oyvocnb";
+const CLOUDINARY_CLOUD_NAME = "oyvocnbo";
 const CLOUDINARY_UPLOAD_PRESET = "vitalstar_profile_picture";
 
 const IMAGE_MAX_MB = 4;
