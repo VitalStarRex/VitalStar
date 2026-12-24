@@ -14,6 +14,7 @@ import {
     onSnapshot,
     getDoc,
     doc,
+    where,
     setDoc,
     deleteDoc,
     updateDoc,
@@ -50,6 +51,10 @@ let currentVideos = [];
 let observer = null;
 
 let destroyed = false;
+
+const groupPrivacy = new Map();
+
+let groupSnapshotNumber = 0;
 
 
 // ============================================================
@@ -821,6 +826,7 @@ function initializeFeed() {
 
     normalPosts = [];
     groupPosts = [];
+    groupPrivacy.clear();
 
     normalLoaded = false;
     groupsLoaded = false;
@@ -910,23 +916,63 @@ function initializeFeed() {
     // GROUP POSTS
     // ========================================================
 
+    listenToGroupVideos(true);
+}
+
+
+// Newest group videos first. Needs a Firestore index; until it
+// exists, falls back to the unsorted query.
+function listenToGroupVideos(newestFirst) {
+
+    const handleError = error => {
+
+        if (
+            newestFirst &&
+            error?.code === "failed-precondition"
+        ) {
+
+            console.warn(
+                "Create the index in this message to show the newest group videos:",
+                error.message
+            );
+
+            listenToGroupVideos(false);
+
+            return;
+        }
+
+        console.error(
+            "VitalStar group Reals error:",
+            error
+        );
+
+        groupsLoaded = true;
+
+        rebuildFeed();
+    };
+
     try {
 
         const groupsQuery =
-            query(
-                collectionGroup(
-                    db,
-                    "posts"
-                ),
-                limit(100)
-            );
+            newestFirst
+                ? query(
+                    collectionGroup(db, "posts"),
+                    where("mediaType", "==", "video"),
+                    orderBy("createdAt", "desc"),
+                    limit(100)
+                )
+                : query(
+                    collectionGroup(db, "posts"),
+                    limit(100)
+                );
 
         groupsUnsubscribe =
             onSnapshot(
                 groupsQuery,
                 async snapshot => {
 
-                    groupPosts = [];
+                    const number = ++groupSnapshotNumber;
+                    const found = [];
 
                     const seenGroupVideos =
                         new Set();
@@ -979,7 +1025,7 @@ function initializeFeed() {
                                 uniqueKey
                             );
 
-                            groupPosts.push(
+                            found.push(
                                 normalizeGroupPost(
                                     snap.id,
                                     data,
@@ -989,7 +1035,18 @@ function initializeFeed() {
                         }
                     );
 
-                    groupPosts.sort(
+                    const visible =
+                        await keepPublicGroups(found);
+
+                    // A newer update arrived while we were checking
+                    if (
+                        number !== groupSnapshotNumber ||
+                        destroyed
+                    ) {
+                        return;
+                    }
+
+                    groupPosts = visible.sort(
                         (a, b) =>
                             b.createdAt -
                             a.createdAt
@@ -1001,30 +1058,48 @@ function initializeFeed() {
 
                     await loadAllGroupInformation();
                 },
-                error => {
-
-                    console.error(
-                        "VitalStar group Reals error:",
-                        error
-                    );
-
-                    groupsLoaded = true;
-
-                    rebuildFeed();
-                }
+                handleError
             );
 
     } catch (error) {
 
-        console.error(
-            "VitalStar group query error:",
-            error
-        );
-
-        groupsLoaded = true;
-
-        rebuildFeed();
+        handleError(error);
     }
+}
+
+
+// Private and unreadable groups stay out of the public feed
+async function keepPublicGroups(videos) {
+
+    const ids =
+        [...new Set(videos.map(video => video.groupId))];
+
+    await Promise.all(
+        ids.map(async id => {
+
+            if (groupPrivacy.has(id)) return;
+
+            try {
+
+                const snap =
+                    await getDoc(doc(db, "groups", id));
+
+                groupPrivacy.set(
+                    id,
+                    snap.exists() &&
+                    snap.data().privacy !== "private"
+                );
+
+            } catch (error) {
+
+                console.warn("Group privacy check failed:", error);
+            }
+        })
+    );
+
+    return videos.filter(
+        video => groupPrivacy.get(video.groupId) === true
+    );
 }
 
 
@@ -1122,8 +1197,8 @@ function renderFeed() {
     added.forEach(video => {
         const element = feed.querySelector(`[data-id="${CSS.escape(video.id)}"] .reals-video`);
         if (observer) observer.observe(element);
+        updateRealsLikeState(video);
         if (video.type === "post") {
-            updateRealsLikeState(video);
         }
     });
 
@@ -1724,8 +1799,7 @@ function handleAction(
 
         switch (action) {
 
-            case "like":
-            case "comment":
+                        case "comment":
             case "repost":
             case "share":
             case "more":
@@ -1846,11 +1920,6 @@ function showGroupOnlyMessage() {
 // ============================================================
 
 async function handleLike(video, card) {
-    if (video.type === "group") {
-        showGroupOnlyMessage();
-        return;
-    }
-
     const user = auth.currentUser;
     if (!user) {
         window.location.href = "../login.html";
@@ -1865,14 +1934,22 @@ async function handleLike(video, card) {
     const likeRef = doc(db, "postLikes", `${video.originalId}_${user.uid}`);
 
     try {
+        if (video.type === "group") {
+            await likeGroupVideo(video, button, user);
+            return;
+        }
+
         const liked = await runTransaction(db, async transaction => {
             const post = await transaction.get(postRef);
             if (!post.exists()) throw new Error("Post not found");
             const like = await transaction.get(likeRef);
+            // Older likes made on the home page
+            const old = await transaction.get(doc(db, "likes", `${video.originalId}_${user.uid}`));
+            const records = [like, old].filter(item => item.exists());
 
-            if (like.exists()) {
-                transaction.delete(likeRef);
-                transaction.update(postRef, { likes: increment(-1) });
+            if (records.length) {
+                records.forEach(item => transaction.delete(item.ref));
+                transaction.update(postRef, { likes: increment(-records.length) });
                 return false;
             }
 
@@ -1885,11 +1962,7 @@ async function handleLike(video, card) {
             return true;
         });
 
-        button.classList.toggle("liked", liked);
-        const count = button.querySelector(".action-count");
-        const next = Math.max(0, Number(count.dataset.value) + (liked ? 1 : -1));
-        count.dataset.value = String(next);
-        count.textContent = formatCount(next);
+        showLike(button, liked);
 
         if (liked) notifyOwner(video, "post_like", "liked your post.");
     } catch (error) {
@@ -1901,17 +1974,9 @@ async function handleLike(video, card) {
 }
 
 
-// Tells the post's owner once per person, so tapping again does not spam them
+// Same notification the comments page sends
 async function notifyOwner(video, type, text) {
-    const user = auth.currentUser;
-    if (!user) return;
-
-    const key = `vitalstar_notified_${type}_${video.originalId}_${user.uid}`;
-
     try {
-        if (localStorage.getItem(key)) return;
-        localStorage.setItem(key, "1");
-
         await createNotification({
             receiverId: video.creatorId,
             sender: await getCurrentUserData(),
@@ -1920,9 +1985,69 @@ async function notifyOwner(video, type, text) {
             text
         });
     } catch (error) {
-        localStorage.removeItem(key);
         console.warn("VitalStar notification error:", error);
     }
+}
+
+
+// Group likes, saved the same way group.html saves them
+async function likeGroupVideo(video, button, user) {
+    const path = ["groups", video.groupId, "posts", video.originalId];
+    const postRef = doc(db, ...path);
+    const likeRef = doc(db, ...path, "likes", user.uid);
+
+    const member = await getDoc(doc(db, "groups", video.groupId, "members", user.uid));
+    if (member.data()?.status !== "active") {
+        showToast("Join this group to like posts.");
+        return;
+    }
+
+    const liked = await runTransaction(db, async transaction => {
+        const like = await transaction.get(likeRef);
+        if (like.exists()) {
+            transaction.delete(likeRef);
+            transaction.update(postRef, { likesCount: increment(-1) });
+            return false;
+        }
+        transaction.set(likeRef, { uid: user.uid, likedAt: serverTimestamp() });
+        transaction.update(postRef, { likesCount: increment(1) });
+        return true;
+    });
+
+    showLike(button, liked);
+
+    if (!liked || !video.creatorId || video.creatorId === user.uid) return;
+
+    try {
+        const profile = (await getDoc(doc(db, "users", user.uid))).data() || {};
+        const name = profile.fullName || profile.displayName || profile.name || "VitalStar User";
+        await addDoc(collection(db, "notifications"), {
+            receiverId: video.creatorId,
+            senderId: user.uid,
+            senderName: name,
+            senderPhotoURL: profile.photoURL || profile.profilePicture || "",
+            senderPhoto: profile.photoURL || profile.profilePicture || "",
+            text: "liked your post.",
+            type: "group_post_like",
+            message: `${name} liked your post.`,
+            groupId: video.groupId,
+            postId: video.originalId,
+            commentId: null,
+            read: false,
+            createdAt: serverTimestamp()
+        });
+    } catch (error) {
+        console.warn("VitalStar notification error:", error);
+    }
+}
+
+
+function showLike(button, liked) {
+    button.classList.toggle("liked", liked);
+    const count = button.querySelector(".action-count");
+    const next = Math.max(0, Number(count.dataset.value) + (liked ? 1 : -1));
+    count.dataset.value = String(next);
+    count.textContent = formatCount(next);
 }
 
 
@@ -2047,11 +2172,17 @@ async function createNotification({
             senderPhoto:
                 sender.profilePicture,
 
+            senderPhotoURL:
+                sender.profilePicture,
+
             type,
 
             postId,
 
             text,
+
+            message:
+                `${sender.fullName} ${text}`,
 
             read:
                 false,
@@ -2071,12 +2202,6 @@ async function updateRealsLikeState(
     video
 ) {
 
-    if (
-        video.type !== "post"
-    ) {
-        return;
-    }
-
     const user =
         auth.currentUser;
 
@@ -2086,11 +2211,9 @@ async function updateRealsLikeState(
 
         const snap =
             await getDoc(
-                doc(
-                    db,
-                    "postLikes",
-                    `${video.originalId}_${user.uid}`
-                )
+                video.type === "group"
+                    ? doc(db, "groups", video.groupId, "posts", video.originalId, "likes", user.uid)
+                    : doc(db, "postLikes", `${video.originalId}_${user.uid}`)
             );
 
         const card =
@@ -2108,7 +2231,12 @@ async function updateRealsLikeState(
                 ".action-icon"
             );
 
-        if (snap.exists()) {
+        const old =
+            video.type === "group"
+                ? null
+                : await getDoc(doc(db, "likes", `${video.originalId}_${user.uid}`));
+
+        if (snap.exists() || old?.exists()) {
 
             button?.classList.add(
                 "liked"
@@ -2566,7 +2694,7 @@ async function handleShare(
             );
         }
 
-        notifyOwner(video, "post_share", "shared your post.");
+        notifyOwner(video, "share", "shared your post.");
 
 
         await updateDoc(
@@ -2580,27 +2708,6 @@ async function handleShare(
                     increment(1)
             }
         );
-
-        video.shares =
-            Number(
-                video.shares || 0
-            ) + 1;
-
-        const cardCount =
-            card?.querySelector(
-                '[data-action="share"] .action-count'
-            );
-
-        if (cardCount) {
-
-            cardCount.dataset.value =
-                String(video.shares);
-
-            cardCount.textContent =
-                formatCount(
-                    video.shares
-                );
-        }
 
     } catch (error) {
 
