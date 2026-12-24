@@ -1,1 +1,259 @@
-incoming 
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#080d18">
+<title>VitalStar | Control Center</title>
+<style>
+:root{color-scheme:dark;--bg:#080d18;--panel:#101b2b;--panel2:#14243a;--line:#293e59;--text:#f4f7ff;--muted:#a8b7cc;--cyan:#59dce8;--pink:#ff8caa;--blue:#8caaff;--purple:#b49aff;--gold:#e4bb78;--green:#76dfb0;--danger:#ff8997}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;min-height:100vh;padding:25px 16px 50px;color:var(--text);background:radial-gradient(ellipse at 12% -10%,#18344b 0,transparent 38%),radial-gradient(ellipse at 100% 30%,#201b42 0,transparent 32%),var(--bg);font:15px/1.55 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}button,input,select,textarea{font:inherit}main{width:min(1120px,100%);margin:auto}.topline{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}.eyebrow{color:var(--cyan);font-size:11px;font-weight:900;letter-spacing:2px;text-transform:uppercase}h1{margin:0 0 9px;font-size:clamp(32px,6vw,54px);line-height:1.08;letter-spacing:-2px;font-weight:900;background:linear-gradient(95deg,#fff 5%,#8feaf0 48%,#9e9aff 100%);background-clip:text;-webkit-background-clip:text;color:transparent}.intro{color:var(--muted);margin:0 0 22px}.userline{font-size:12px;color:var(--muted);text-align:right}.quick-nav{display:flex;flex-wrap:nowrap;gap:8px;overflow-x:auto;padding:5px 2px 13px;scrollbar-width:thin}.nav-btn,.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap;padding:11px 14px;border:1px solid var(--line);border-radius:12px;background:linear-gradient(180deg,#192a41,#111e30);color:#eaf3ff;font-size:13px;font-weight:800;cursor:pointer;text-decoration:none;transition:transform .18s,border-color .18s}.nav-btn:hover,.nav-btn:focus-visible,.btn:hover{transform:translateY(-1px);border-color:var(--accent,var(--cyan));outline:none}.nav-btn[aria-current="page"]{border-color:var(--accent,var(--cyan));box-shadow:0 0 0 1px var(--accent,var(--cyan)) inset}.help{--accent:var(--cyan)}.report{--accent:var(--pink)}.contact{--accent:var(--blue)}.rules{--accent:var(--purple)}.admin{--accent:#77a9ff}.owner{--accent:var(--gold)}.hidden{display:none!important}.panel{margin-top:15px;padding:clamp(17px,3vw,26px);border:1px solid var(--line);border-radius:19px;background:linear-gradient(145deg,rgba(20,36,58,.96),rgba(12,21,35,.97));box-shadow:0 18px 50px #0003}.panel h2{margin:0 0 7px;font-size:23px}.panel p{color:var(--muted)}.section-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:18px}.tag{display:inline-flex;align-items:center;padding:5px 9px;border:1px solid var(--line);border-radius:99px;color:var(--muted);font-size:11px;font-weight:800}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}.tile{padding:15px;border:1px solid var(--line);border-radius:14px;background:#0b1626}.tile strong{display:block;margin-bottom:5px}.tile p{margin:0;font-size:13px}.field{display:grid;gap:6px;margin:13px 0}.field label{font-size:13px;font-weight:800;color:#dce8fa}.field input,.field select,.field textarea{width:100%;padding:12px 13px;border:1px solid #354c69;border-radius:11px;background:#091423;color:var(--text);outline:none}.field input:focus,.field select:focus,.field textarea:focus{border-color:var(--cyan);box-shadow:0 0 0 3px #59dce81c}.field textarea{min-height:125px;resize:vertical}.btn.primary{background:linear-gradient(100deg,#176d7c,#4a4a9b);border-color:#4e9eaf}.btn:disabled{opacity:.55;cursor:not-allowed;transform:none}.notice{padding:11px 13px;border:1px solid var(--line);border-radius:11px;color:var(--muted);font-size:13px;margin:12px 0}.notice.error{border-color:#8a4050;color:#ffb4be}.notice.success{border-color:#286b58;color:#a8f0d0}.status{font-size:12px;color:var(--muted);min-height:20px;margin-top:9px}.record{padding:14px 0;border-top:1px solid var(--line)}.record:first-child{border-top:0}.record-top{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}.record p{margin:7px 0;white-space:pre-wrap;overflow-wrap:anywhere}.record small{color:var(--muted)}.record select{padding:7px 9px;border-radius:8px;background:#091423;color:var(--text);border:1px solid var(--line)}.list-empty{padding:20px;text-align:center;color:var(--muted);border:1px dashed var(--line);border-radius:12px}.footer{margin-top:24px;text-align:center;color:#75869e;font-size:12px}.spinner{display:inline-block;width:13px;height:13px;border:2px solid #ffffff55;border-top-color:#fff;border-radius:50%;animation:spin .7s linear infinite;vertical-align:-2px}@keyframes spin{to{transform:rotate(360deg)}}
+@media(max-width:650px){body{padding:19px 12px 35px}.grid{grid-template-columns:1fr}.nav-btn{padding:10px 12px;font-size:12px}.topline{align-items:flex-start}.panel{border-radius:15px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+  <div class="topline"><div class="eyebrow">VitalStar • Community</div><div class="userline" id="userState">Checking sign-in…</div></div>
+  <h1>VitalStar Control Center</h1>
+  <p class="intro">Help, support and account administration in one place.</p>
+  <nav class="quick-nav" aria-label="Control center navigation">
+    <button class="nav-btn help" data-view="help" aria-current="page">❔ Help</button>
+    <button class="nav-btn report" data-view="report">⚑ Report</button>
+    <button class="nav-btn contact" data-view="contact">✉ Contact</button>
+    <button class="nav-btn rules" data-view="rules">▤ Rules</button>
+    <button class="nav-btn admin hidden" data-view="admin" id="adminNav">⚙ Admin Panel</button>
+    <button class="nav-btn owner hidden" data-view="owner" id="ownerNav">♛ Owner Panel</button>
+  </nav>
+  <div id="globalNotice" class="notice hidden" role="status"></div>
+
+  <section class="panel" data-panel="help" id="helpPanel">
+    <div class="section-head"><div><h2>Help Center</h2><p>Quick guidance for using VitalStar.</p></div><span class="tag">SUPPORT</span></div>
+    <div class="grid">
+      <div class="tile"><strong>Account and sign-in</strong><p>Use the account you registered with. If you cannot sign in, use the account recovery option on the VitalStar sign-in page.</p></div>
+      <div class="tile"><strong>Posting and sharing</strong><p>Share content you have the right to post. Respect other members and their privacy.</p></div>
+      <div class="tile"><strong>Games and features</strong><p>Use the relevant game or feature page. If something fails, submit a report with the page name and what happened.</p></div>
+      <div class="tile"><strong>Need more help?</strong><p>Send the support team a message using the Contact section. Do not include your password or verification codes.</p></div>
+    </div>
+  </section>
+
+  <section class="panel hidden" data-panel="report" id="reportPanel">
+    <div class="section-head"><div><h2>Report a problem</h2><p>Tell the team about an issue or inappropriate content.</p></div><span class="tag">FIRESTORE</span></div>
+    <form id="reportForm">
+      <div class="field"><label for="reportCategory">Report category</label><select id="reportCategory" required><option value="Technical issue">Technical issue</option><option value="Bug or broken feature">Bug or broken feature</option><option value="Abuse or inappropriate content">Abuse or inappropriate content</option><option value="Account problem">Account problem</option><option value="Other">Other</option></select></div>
+      <div class="field"><label for="reportDetails">Describe the problem</label><textarea id="reportDetails" maxlength="4000" required placeholder="Explain what happened. Please do not include passwords or private codes."></textarea></div>
+      <button class="btn primary" type="submit">Submit report</button><div class="status" id="reportStatus" aria-live="polite"></div>
+    </form>
+  </section>
+
+  <section class="panel hidden" data-panel="contact" id="contactPanel">
+    <div class="section-head"><div><h2>Contact VitalStar</h2><p>Send a message to the support team.</p></div><span class="tag">SUPPORT MESSAGE</span></div>
+    <form id="contactForm">
+      <div class="field"><label for="contactSubject">Subject</label><input id="contactSubject" maxlength="120" required placeholder="How can we help?"></div>
+      <div class="field"><label for="contactMessage">Message</label><textarea id="contactMessage" maxlength="4000" required placeholder="Write your message here…"></textarea></div>
+      <button class="btn primary" type="submit">Send message</button><div class="status" id="contactStatus" aria-live="polite"></div>
+    </form>
+  </section>
+
+  <section class="panel hidden" data-panel="rules" id="rulesPanel">
+    <div class="section-head"><div><h2>Community Rules</h2><p>Basic guidelines for a safe and respectful community.</p></div><span class="tag">COMMUNITY</span></div>
+    <ol>
+      <li>Respect other members. Harassment, threats and targeted abuse are not acceptable.</li>
+      <li>Do not share another person's private information without permission.</li>
+      <li>Do not post illegal, deceptive, malicious or harmful content.</li>
+      <li>Only share images, videos and other material you are allowed to use.</li>
+      <li>Do not spam, impersonate others or misuse platform features.</li>
+      <li>Report problems through the Report section instead of escalating disputes.</li>
+      <li>Never share your password, one-time codes or account recovery details.</li>
+    </ol>
+    <p class="notice">These are starter rules displayed by this panel. Replace or expand them to match VitalStar's officially adopted community policy.</p>
+  </section>
+
+  <section class="panel hidden" data-panel="admin" id="adminPanel">
+    <div class="section-head"><div><h2>Admin Panel</h2><p>Review and manage incoming user reports.</p></div><span class="tag" id="adminRole">ADMIN</span></div>
+    <div class="record-top" style="margin-bottom:12px"><strong>Recent reports</strong><button class="btn" type="button" id="refreshReports">↻ Refresh</button></div>
+    <div id="reportsList"><div class="list-empty">Sign in with an administrator account to load reports.</div></div>
+  </section>
+
+  <section class="panel hidden" data-panel="owner" id="ownerPanel">
+    <div class="section-head"><div><h2>Owner Panel</h2><p>Owner-level access and role directory.</p></div><span class="tag" style="color:var(--gold)">OWNER</span></div>
+    <div class="grid">
+      <div class="tile"><strong>Owner access</strong><p>Your account has owner access because its UID has a matching document in <code>Owner/{uid}</code>. Owners also receive admin access.</p></div>
+      <div class="tile"><strong>Administrator access</strong><p>Admin access is granted when a matching document exists in <code>admins/{uid}</code>, or when the account is an owner.</p></div>
+    </div>
+    <div class="record-top" style="margin:18px 0 10px"><strong>Role document IDs</strong><button class="btn" type="button" id="refreshRoles">↻ Refresh</button></div>
+    <p class="notice">This directory displays document IDs only. Role assignment is intentionally not editable from this page; add or remove role documents securely in Firebase Console.</p>
+    <div id="rolesList"><div class="list-empty">Owner access is required to view this directory.</div></div>
+  </section>
+  <div class="footer">CONNECT • SHARE • SHINE</div>
+</main>
+
+<script type="module">
+import { auth, db } from "./firebase.js";
+import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { collection, doc, getDoc, getDocs, addDoc, updateDoc, serverTimestamp, query, orderBy, limit } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+const $ = (id) => document.getElementById(id);
+let currentUser = null;
+let isAdmin = false;
+let isOwner = false;
+let currentView = "help";
+
+function showNotice(message, type = "") {
+  const el = $("globalNotice");
+  el.textContent = message;
+  el.className = `notice ${type}`;
+}
+function clearNotice() { $("globalNotice").classList.add("hidden"); }
+function setStatus(id, message, type = "") {
+  const el = $(id); el.textContent = message; el.className = `status ${type}`;
+}
+function showView(view) {
+  if ((view === "admin" && !isAdmin) || (view === "owner" && !isOwner)) view = "help";
+  currentView = view;
+  document.querySelectorAll("[data-panel]").forEach(panel => panel.classList.toggle("hidden", panel.dataset.panel !== view));
+  document.querySelectorAll("[data-view]").forEach(button => {
+    if (button.dataset.view === view) button.setAttribute("aria-current", "page");
+    else button.removeAttribute("aria-current");
+  });
+  clearNotice();
+}
+document.querySelectorAll("[data-view]").forEach(button => button.addEventListener("click", async () => {
+  const view = button.dataset.view;
+  showView(view);
+  if (view === "admin" && isAdmin) await loadReports();
+  if (view === "owner" && isOwner) await loadRoles();
+}));
+
+function setBusy(button, busy, label) {
+  if (busy) { button.dataset.originalText = button.textContent; button.disabled = true; button.innerHTML = `<span class="spinner"></span> ${label}`; }
+  else { button.disabled = false; button.textContent = button.dataset.originalText || label; }
+}
+
+async function requireSignedIn(statusId) {
+  if (!currentUser) { setStatus(statusId, "Please sign in to your VitalStar account before submitting.", "error"); return false; }
+  return true;
+}
+
+$("reportForm").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  if (!await requireSignedIn("reportStatus")) return;
+  const button = event.currentTarget.querySelector('button[type="submit"]');
+  const category = $("reportCategory").value;
+  const details = $("reportDetails").value.trim();
+  if (!details) return setStatus("reportStatus", "Please describe the problem.", "error");
+  setBusy(button, true, "Submitting…"); setStatus("reportStatus", "Sending report…");
+  try {
+    await addDoc(collection(db, "reports"), { uid: currentUser.uid, email: currentUser.email || "", category, details, status: "open", createdAt: serverTimestamp() });
+    event.currentTarget.reset(); setStatus("reportStatus", "Your report was submitted successfully.", "success");
+  } catch (error) {
+    console.error("Report submission failed:", error);
+    setStatus("reportStatus", `Could not submit report: ${error.message}`, "error");
+  } finally { setBusy(button, false, "Submit report"); }
+});
+
+$("contactForm").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  if (!await requireSignedIn("contactStatus")) return;
+  const button = event.currentTarget.querySelector('button[type="submit"]');
+  const subject = $("contactSubject").value.trim();
+  const message = $("contactMessage").value.trim();
+  if (!subject || !message) return setStatus("contactStatus", "Complete both fields before sending.", "error");
+  setBusy(button, true, "Sending…"); setStatus("contactStatus", "Sending message…");
+  try {
+    await addDoc(collection(db, "supportMessages"), { uid: currentUser.uid, email: currentUser.email || "", subject, message, status: "unread", createdAt: serverTimestamp() });
+    event.currentTarget.reset(); setStatus("contactStatus", "Your message was sent successfully.", "success");
+  } catch (error) {
+    console.error("Contact message failed:", error);
+    setStatus("contactStatus", `Could not send message: ${error.message}`, "error");
+  } finally { setBusy(button, false, "Send message"); }
+});
+
+function safeText(value) { return String(value ?? ""); }
+function dateLabel(value) {
+  if (!value?.toDate) return "Date pending";
+  return value.toDate().toLocaleString();
+}
+async function loadReports() {
+  if (!isAdmin) return;
+  const list = $("reportsList"); list.innerHTML = '<div class="list-empty"><span class="spinner"></span> Loading reports…</div>';
+  try {
+    const result = await getDocs(query(collection(db, "reports"), orderBy("createdAt", "desc"), limit(50)));
+    if (result.empty) { list.innerHTML = '<div class="list-empty">No reports have been submitted yet.</div>'; return; }
+    list.replaceChildren();
+    result.forEach(snapshot => {
+      const data = snapshot.data();
+      const article = document.createElement("article"); article.className = "record";
+      const top = document.createElement("div"); top.className = "record-top";
+      const heading = document.createElement("strong"); heading.textContent = safeText(data.category || "Report");
+      const status = document.createElement("select"); status.setAttribute("aria-label", "Report status");
+      ["open", "reviewing", "resolved", "rejected"].forEach(value => { const option = document.createElement("option"); option.value = value; option.textContent = value; status.append(option); });
+      status.value = ["open", "reviewing", "resolved", "rejected"].includes(data.status) ? data.status : "open";
+      status.addEventListener("change", async () => {
+        status.disabled = true;
+        try { await updateDoc(doc(db, "reports", snapshot.id), { status: status.value, updatedAt: serverTimestamp() }); }
+        catch (error) { console.error(error); showNotice(`Could not update report status: ${error.message}`, "error"); status.value = data.status || "open"; }
+        finally { status.disabled = false; }
+      });
+      top.append(heading, status);
+      const details = document.createElement("p"); details.textContent = safeText(data.details);
+      const meta = document.createElement("small"); meta.textContent = `From: ${safeText(data.email || data.uid || "Unknown user")} • ${dateLabel(data.createdAt)}`;
+      article.append(top, details, meta); list.append(article);
+    });
+  } catch (error) {
+    console.error("Loading reports failed:", error);
+    list.innerHTML = `<div class="notice error">Could not load reports. Check Firestore rules and the reports collection. ${safeText(error.message)}</div>`;
+  }
+}
+async function loadRoles() {
+  if (!isOwner) return;
+  const list = $("rolesList"); list.innerHTML = '<div class="list-empty"><span class="spinner"></span> Loading role documents…</div>';
+  try {
+    const [admins, owners] = await Promise.all([getDocs(collection(db, "admins")), getDocs(collection(db, "Owner"))]);
+    list.replaceChildren();
+    const groups = [{name:"Administrators",docs:admins},{name:"Owners",docs:owners}];
+    groups.forEach(group => {
+      const section = document.createElement("div"); section.className = "record";
+      const title = document.createElement("strong"); title.textContent = `${group.name} (${group.docs.size})`; section.append(title);
+      if (group.docs.empty) { const p = document.createElement("p"); p.textContent = "No role documents found."; section.append(p); }
+      else group.docs.forEach(item => { const p = document.createElement("p"); p.textContent = item.id; p.style.cssText = "font-family:ui-monospace,monospace;font-size:12px;overflow-wrap:anywhere"; section.append(p); });
+      list.append(section);
+    });
+  } catch (error) {
+    console.error("Loading role directory failed:", error);
+    list.innerHTML = `<div class="notice error">Could not load role documents. Check Firestore read permissions. ${safeText(error.message)}</div>`;
+  }
+}
+$("refreshReports").addEventListener("click", loadReports);
+$("refreshRoles").addEventListener("click", loadRoles);
+
+onAuthStateChanged(auth, async (user) => {
+  currentUser = user; isAdmin = false; isOwner = false;
+  $("adminNav").classList.add("hidden"); $("ownerNav").classList.add("hidden");
+  $("userState").textContent = user ? (user.email || "Signed in") : "Not signed in";
+  if (!user) {
+    showView("help");
+    showNotice("You can read Help and Rules while signed out. Sign in to submit reports or contact support.");
+    return;
+  }
+  try {
+    const [adminDoc, ownerDoc] = await Promise.all([getDoc(doc(db, "admins", user.uid)), getDoc(doc(db, "Owner", user.uid))]);
+    isOwner = ownerDoc.exists();
+    isAdmin = adminDoc.exists() || isOwner;
+    if (isAdmin) $("adminNav").classList.remove("hidden");
+    if (isOwner) $("ownerNav").classList.remove("hidden");
+    if (isOwner) $("adminRole").textContent = "OWNER • ADMIN";
+    if (currentView === "admin" && !isAdmin) showView("help");
+    if (currentView === "owner" && !isOwner) showView("help");
+    if (isAdmin && currentView === "admin") await loadReports();
+    if (isOwner && currentView === "owner") await loadRoles();
+    if (!isAdmin) showNotice("Signed in. Your account has standard member access.");
+  } catch (error) {
+    console.error("Role check failed:", error);
+    showView("help");
+    showNotice(`Signed in, but role verification failed. Check that Firestore allows users to read their own role documents. ${error.message}`, "error");
+  }
+});
+</script>
+</body>
+</html>
