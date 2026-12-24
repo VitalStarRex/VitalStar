@@ -7,6 +7,9 @@
   <meta name="description" content="VitalTasks: post small tasks, complete them, get paid.">
   <title>VitalTasks</title>
 
+  <!-- VitalStar theme switch: must load before the page paints. -->
+  <script src="theme.js"></script>
+
   <style>
     :root {
       --bg: #020306;
@@ -22,7 +25,41 @@
       --red: #ff7188;
       --radius: 16px;
       --nav-h: 78px;
+      --top-bg: rgba(2, 3, 6, .9);
+      --nav-bg: linear-gradient(180deg, rgba(11, 15, 24, .95), rgba(2, 3, 6, .98));
+      --nav-shadow: rgba(0, 0, 0, .45);
+      /* shared surfaces for the page scripts */
+      --track: #ffffff0d;
+      --active: #ffffff1f;
+      --shadow: 0 8px 24px #0005;
+      --note: #ffc14d1f;
+      color-scheme: dark;
     }
+
+    /* White theme */
+    html[data-theme="light"] {
+      --bg: #f2f5fc;
+      --bg-2: #ffffff;
+      --card: #ffffff;
+      --line: rgba(20, 40, 90, .14);
+      --text: #141a2e;
+      --muted: #56607c;
+      --blue: #1769d1;
+      --cyan: #08758d;
+      --purple: #6d45d9;
+      --green: #0f7a56;
+      --red: #c62846;
+      --top-bg: rgba(255, 255, 255, .9);
+      --nav-bg: linear-gradient(180deg, rgba(255, 255, 255, .96), rgba(242, 245, 252, .98));
+      --nav-shadow: rgba(31, 42, 82, .12);
+      --track: #141a2e0d;
+      --active: #ffffff;
+      --shadow: 0 6px 18px #1f2a5214;
+      --note: #ffb0202b;
+      color-scheme: light;
+    }
+
+    html.vs-theming, html.vs-theming * { transition: background-color .35s ease, color .35s ease, border-color .35s ease !important; }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
 
@@ -44,7 +81,7 @@
       position: sticky; top: 0; z-index: 50;
       display: flex; align-items: center; justify-content: space-between;
       padding: 14px 16px;
-      background: rgba(2, 3, 6, .9);
+      background: var(--top-bg);
       backdrop-filter: blur(10px);
       border-bottom: 1px solid var(--line);
     }
@@ -110,11 +147,11 @@
       display: flex; justify-content: space-around; align-items: stretch;
       height: calc(var(--nav-h) + env(safe-area-inset-bottom, 0px));
       padding: 8px 8px env(safe-area-inset-bottom, 0px);
-      background: linear-gradient(180deg, rgba(11, 15, 24, .95), rgba(2, 3, 6, .98));
+      background: var(--nav-bg);
       backdrop-filter: blur(14px);
       border-top: 1px solid var(--line);
       border-radius: 24px 24px 0 0;
-      box-shadow: 0 -10px 32px rgba(0, 0, 0, .45), 0 -1px 0 rgba(83, 228, 239, .12) inset;
+      box-shadow: 0 -10px 32px var(--nav-shadow), 0 -1px 0 rgba(83, 228, 239, .12) inset;
     }
     .vt-nav a {
       position: relative; flex: 1; max-width: 110px;
@@ -199,6 +236,6 @@
 
   <!-- The only script on the page: the whole app is in app.js.
        Raise the ?v= number if phones keep showing an old version. -->
-  <script type="module" src="./app.js?v=16"></script>
+  <script type="module" src="./app.js?v=17"></script>
 </body>
 </html>
