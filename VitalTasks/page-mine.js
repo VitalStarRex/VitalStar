@@ -13,6 +13,29 @@ import { me, callServer } from "./server.js";
 ========================================= */
 
 
+const CSS = `
+.vtm .vt-h1{margin-bottom:14px}
+.vtm .vt-tabs{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px;margin:0 0 14px;padding:5px;border-radius:16px;background:#ffffff0c;border:1px solid #ffffff18}
+.vtm .vt-tabs .vt-chip{justify-content:center;text-align:center;width:100%;min-height:42px;padding:6px 4px;border-radius:12px;font-size:13px}
+.vtm .vt-card{padding:16px;margin-bottom:14px;border-radius:18px;overflow-wrap:anywhere}
+.vtm .vt-card .vt-row{flex-wrap:nowrap;align-items:flex-start}
+.vtm .vt-actions{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-top:14px}
+.vtm .vt-actions>*{display:flex;align-items:center;justify-content:center;width:100%;min-height:44px;text-align:center}
+.vtm-item{margin-bottom:22px}
+.vtm-item .vt-actions{margin-top:8px}
+.vtm-reason{margin:10px 0 0;padding:11px 13px;border-radius:12px;background:#ff5d7a18;border-left:3px solid var(--red);font-size:13px;line-height:1.5;overflow-wrap:anywhere}
+`;
+
+if (!document.getElementById("vt-mine-styles")) {
+  const style = document.createElement("style");
+  style.id = "vt-mine-styles";
+  style.textContent = CSS;
+  document.head.appendChild(style);
+}
+
+const reasonBox = (label, text) =>
+  text ? `<p class="vtm-reason"><strong>${label}:</strong> ${escapeHtml(text)}</p>` : "";
+
 export async function renderMyTasks(ctx) {
   const { app, user } = ctx;
   const tab = ctx.query.get("tab") === "submitted" ? "submitted" : "posted";
@@ -23,7 +46,7 @@ export async function renderMyTasks(ctx) {
       <a class="vt-chip" href="#/my-tasks?tab=submitted" aria-pressed="${tab === "submitted"}" style="display:inline-flex;align-items:center">Done by me</a>
     </div>`;
 
-  app.innerHTML = `<h1 class="vt-h1">Mine</h1>${tabs}${spinner()}`;
+  app.innerHTML = `<div class="vtm"><h1 class="vt-h1">Mine</h1>${tabs}${spinner()}</div>`;
 
   const reload = () => renderMyTasks(ctx);
 
@@ -42,7 +65,7 @@ export async function renderMyTasks(ctx) {
       );
       tasks = docsToList(snap);
     } catch (error) {
-      if (ctx.isCurrent()) app.innerHTML = `<h1 class="vt-h1">Mine</h1>${tabs}${errorBox(error)}`;
+      if (ctx.isCurrent()) app.innerHTML = `<div class="vtm"><h1 class="vt-h1">Mine</h1>${tabs}${errorBox(error)}</div>`;
       return;
     }
 
@@ -54,9 +77,10 @@ export async function renderMyTasks(ctx) {
             const canCancel = task.status === "pending_review"; // no cancel once an admin approves it
 
             return `
-              <div>
+              <div class="vtm-item">
                 ${taskCard(task)}
-                <div class="vt-actions" style="margin:-4px 0 14px">
+                ${task.status === "rejected" ? reasonBox("Why it was rejected", task.rejectReason) : ""}
+                <div class="vt-actions">
                   <a class="vt-btn vt-ghost vt-sm" href="#/review/${escapeHtml(task.id)}">Review submissions</a>
                   ${
                     canCancel
@@ -69,7 +93,7 @@ export async function renderMyTasks(ctx) {
           .join("")
       : emptyState("You have not posted any tasks yet.");
 
-    app.innerHTML = `<h1 class="vt-h1">Mine</h1>${tabs}${list}`;
+    app.innerHTML = `<div class="vtm"><h1 class="vt-h1">Mine</h1>${tabs}${list}</div>`;
 
     app.querySelectorAll("[data-cancel]").forEach((button) => {
       button.addEventListener("click", async () => {
@@ -105,14 +129,14 @@ export async function renderMyTasks(ctx) {
     );
     subs = docsToList(snap);
   } catch (error) {
-    if (ctx.isCurrent()) app.innerHTML = `<h1 class="vt-h1">Mine</h1>${tabs}${errorBox(error)}`;
+    if (ctx.isCurrent()) app.innerHTML = `<div class="vtm"><h1 class="vt-h1">Mine</h1>${tabs}${errorBox(error)}</div>`;
     return;
   }
 
   if (!ctx.isCurrent()) return;
 
   const groupOf = (s) =>
-    s.status === "approved" || s.status === "paid" ? "paid" : s.status === "rejected" ? "rejected" : "pending";
+    s.status === "approved" || s.status === "paid" ? "paid" : s.status === "rejected" || s.status === "rejected_final" ? "rejected" : "pending";
 
   const card = (s) => {
           const left = s.status === "pending" && s.autoApproveAt ? timeLeft(s.autoApproveAt) : null;
@@ -128,7 +152,7 @@ export async function renderMyTasks(ctx) {
                 <span class="vt-muted">${escapeHtml(timeAgo(s.createdAt))}</span>
               </div>
               ${left && !left.ended ? `<p class="vt-note">Auto-approves in ${escapeHtml(left.text)} if the poster does nothing.</p>` : ""}
-              ${s.rejectReason ? `<p class="vt-note">Reason: ${escapeHtml(s.rejectReason)}</p>` : ""}
+              ${reasonBox("Why it was rejected", s.rejectReason)}
               ${proofHtml(s)}
               <div class="vt-actions">
                 <a class="vt-btn vt-ghost vt-sm" href="#/task/${escapeHtml(s.taskId)}">View task</a>
@@ -153,9 +177,9 @@ export async function renderMyTasks(ctx) {
 
     const shown = subs.filter((s) => groupOf(s) === status);
 
-    app.innerHTML = `<h1 class="vt-h1">Mine</h1>${tabs}
+    app.innerHTML = `<div class="vtm"><h1 class="vt-h1">Mine</h1>${tabs}
       <div class="vt-tabs" role="group" aria-label="Filter by status">${chips}</div>
-      ${shown.length ? shown.map(card).join("") : emptyState(`No ${status} tasks yet.`)}`;
+      ${shown.length ? shown.map(card).join("") : emptyState(`No ${status} tasks yet.`)}</div>`;
 
     app.querySelectorAll("[data-status]").forEach((button) => {
       button.addEventListener("click", () => {
@@ -264,7 +288,7 @@ export async function renderReview(ctx) {
               ${s.note ? `<p class="vt-pre" style="margin-top:8px">${escapeHtml(s.note)}</p>` : ""}
               ${proofHtml(s)}
               ${left && !left.ended ? `<p class="vt-note">Auto-approves in ${escapeHtml(left.text)}.</p>` : ""}
-              ${s.rejectReason ? `<p class="vt-note">Your reason: ${escapeHtml(s.rejectReason)}</p>` : ""}
+              ${reasonBox("Your reason", s.rejectReason)}
               ${
                 waiting
                   ? `<div class="vt-actions">
@@ -278,11 +302,12 @@ export async function renderReview(ctx) {
         .join("")
     : emptyState("No submissions yet.");
 
-  app.innerHTML = `
+  app.innerHTML = `<div class="vtm">
     <a class="vt-link" href="#/my-tasks">← Mine</a>
     <h1 class="vt-h1" style="margin-top:10px">${escapeHtml(task.title)}</h1>
     <p class="vt-muted" style="margin-bottom:14px">${subs.length} submission${subs.length === 1 ? "" : "s"}</p>
-    ${cards}`;
+    ${task.status === "rejected" ? reasonBox("Why your task was rejected", task.rejectReason) : ""}
+    ${cards}</div>`;
 
   async function decide(button, body, doneMessage) {
     setBusy(button, true, "Please wait...");
