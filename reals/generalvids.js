@@ -954,6 +954,8 @@ function listenToGroupVideos(newestFirst) {
             error
         );
 
+        showToast(`Group videos failed: ${error?.code || error?.message}`);
+
         groupsLoaded = true;
 
         rebuildFeed();
@@ -965,7 +967,7 @@ function listenToGroupVideos(newestFirst) {
             newestFirst
                 ? query(
                     collectionGroup(db, "posts"),
-                    where("mediaType", "==", "video"),
+                    where("mediaType", "in", ["video", "video/mp4", "video/webm", "video/quicktime"]),
                     orderBy("createdAt", "desc"),
                     limit(100)
                 )
