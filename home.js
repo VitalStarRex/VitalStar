@@ -6,11 +6,12 @@
 // ============================================================
 
 import { auth, db, rtdb } from "./firebase.js";
+import "./home-community.js";
 
 import {
     collection, query, orderBy, limit, onSnapshot,
     getDoc, getDocs, doc, deleteDoc, updateDoc, increment,
-    setDoc, addDoc, serverTimestamp, where, runTransaction, getCountFromServer
+    setDoc, addDoc, serverTimestamp, where, runTransaction
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
@@ -1391,177 +1392,6 @@ onAuthStateChanged(auth, user => {
         }
     );
 });
-
-}
-
-// ############################################################
-// DISCOVER GROUPS
-// ############################################################
-
-{
-
-const grid = document.getElementById("vsGroupsGrid");
-const stateBox = document.getElementById("vsGroupsState");
-const section = document.getElementById("vsGroupsSection");
-const DEFAULT_GROUPS_URL = "groups.html";
-
-function safeText(value, fallback = "") {
-  return typeof value === "string" && value.trim() ? value.trim() : fallback;
-}
-function escapeHTML(value) {
-  return String(value).replace(/[&<>"']/g, c => ({
-    "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;"
-  }[c]));
-}
-function showState(message, kind = "empty", retry = false) {
-  if (!stateBox) return;
-  stateBox.hidden = false;
-  stateBox.className = `vs-state ${kind === "error" ? "vs-state-error" : "vs-state-empty"}`;
-  stateBox.innerHTML = `<p>${escapeHTML(message)}</p>${retry ? '<button class="vs-state-btn" type="button" id="vsGroupsRetry">Try again</button>' : ""}`;
-  if (retry) document.getElementById("vsGroupsRetry")?.addEventListener("click", loadGroups);
-}
-function groupImage(data) {
-  return safeText(data.avatarURL) || safeText(data.avatarUrl) ||
-    safeText(data.coverURL) || safeText(data.coverUrl) || "";
-}
-function renderSkeletons() {
-  if (!grid) return;
-  grid.setAttribute("aria-busy", "true");
-  grid.innerHTML = Array.from({length: 4}, () =>
-    '<div class="vs-g-card vs-g-skeleton"><div class="vs-sk-avatar"></div><div class="vs-sk-line"></div><div class="vs-sk-line short"></div><div class="vs-sk-btn"></div></div>'
-  ).join("");
-}
-const LIST_SIZE = 10;
-const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
-let loadNumber = 0;
-
-const listStyle = document.createElement("style");
-listStyle.textContent = `
-  #vsGroupsGrid{display:block!important}
-  .vs-g-heading{margin:14px 0 8px;font-size:15px;font-weight:850;color:var(--vs-text,#fff)}
-  .vs-g-row{display:flex;gap:10px;overflow-x:auto;padding:2px 2px 8px;scroll-snap-type:x proximity}
-  .vs-g-row > .vs-g-card{flex:0 0 160px;position:relative;scroll-snap-align:start}
-  .vs-g-rank{position:absolute;top:8px;left:8px;min-width:24px;height:24px;border-radius:12px;
-    display:flex;align-items:center;justify-content:center;background:#2563eb;color:#fff;
-    font-size:12px;font-weight:900}
-  .vs-g-note{margin:0;font-size:12px;color:var(--vs-dim,#8396c4)}
-`;
-document.head.appendChild(listStyle);
-
-function createdTime(data) {
-  return data.createdAt?.toMillis?.() ?? (Number(data.createdAt) || 0);
-}
-
-function buildCard({id, data}, user, rank, weekText) {
-  const name = safeText(data.name, "VitalStar Group");
-  const image = groupImage(data);
-  const count = Number(data.memberCount ?? data.membersCount ?? 0);
-  const privacy = safeText(data.privacy, safeText(data.type, "public"));
-  const verified = data.verified === true;
-  const card = document.createElement("article");
-  card.className = "vs-g-card";
-  const href = `group.html?id=${encodeURIComponent(id)}`;
-  const initial = escapeHTML(name.slice(0, 1).toUpperCase());
-  card.innerHTML = `
-    <span class="vs-g-rank">${rank}</span>
-    <a class="vs-g-link" href="${href}">
-      <span class="vs-g-avatar">${image ? `<img src="${escapeHTML(image)}" alt="" loading="lazy">` : initial}</span>
-      <span class="vs-g-name">${escapeHTML(name)}${verified ? '<span class="vs-g-verified" aria-label="Verified">✓</span>' : ""}</span>
-    </a>
-    <div class="vs-g-meta">
-      <span>👥 ${Number.isFinite(count) ? count.toLocaleString() : "0"} members</span>
-      <span class="vs-g-tag">${escapeHTML(privacy.toLowerCase() === "private" ? "Private" : "Public")}</span>
-    </div>
-    ${weekText ? `<p class="vs-g-note">${escapeHTML(weekText)}</p>` : ""}
-    <a class="vs-g-btn ${user ? "is-primary" : ""}" style="display:flex;align-items:center;justify-content:center;text-decoration:none" href="${href}">${user ? "View group" : "Explore group"}</a>`;
-  const img = card.querySelector("img");
-  img?.addEventListener("error", () => {
-    img.remove();
-    const avatar = card.querySelector(".vs-g-avatar");
-    if (avatar) avatar.textContent = name.slice(0, 1).toUpperCase();
-  }, {once:true});
-  return card;
-}
-
-function addList(title, cards, emptyText) {
-  const heading = document.createElement("h3");
-  heading.className = "vs-g-heading";
-  heading.textContent = title;
-  const row = document.createElement(cards.length ? "div" : "p");
-  row.className = cards.length ? "vs-g-row" : "vs-g-note";
-  if (cards.length) row.append(...cards);
-  else row.textContent = emptyText;
-  grid.append(heading, row);
-}
-
-// How many posts and new members a group got in the last 7 days
-async function weeklyActivity(group) {
-  const since = new Date(Date.now() - WEEK_MS);
-  const countSince = async (name, field) => {
-    try {
-      const snap = await getCountFromServer(query(
-        collection(db, "groups", group.id, name), where(field, ">=", since)
-      ));
-      return snap.data().count;
-    } catch (error) {
-      return 0; // for example, a private group this user cannot read
-    }
-  };
-  const [posts, joins] = await Promise.all([
-    countSince("posts", "createdAt"),
-    countSince("members", "joinedAt")
-  ]);
-  return {...group, posts, joins, score: posts + joins};
-}
-
-async function loadGroups() {
-  if (!grid) return;
-  const number = ++loadNumber;
-  renderSkeletons();
-  stateBox && (stateBox.hidden = true);
-  try {
-    await auth.authStateReady();
-    const user = auth.currentUser;
-    const snap = await getDocs(collection(db, "groups"));
-    const groups = snap.docs.map(d => ({id:d.id, data:d.data()}))
-      .filter(g => g.data && g.data.isDeleted !== true && g.data.deleted !== true)
-      .sort((a, b) => createdTime(b.data) - createdTime(a.data));
-
-    const trending = (await Promise.all(groups.map(weeklyActivity)))
-      .filter(g => g.score > 0)
-      .sort((a, b) => b.score - a.score || createdTime(b.data) - createdTime(a.data))
-      .slice(0, LIST_SIZE);
-
-    if (number !== loadNumber) return; // a newer load has started
-
-    grid.setAttribute("aria-busy", "false");
-    grid.innerHTML = "";
-
-    if (!groups.length) {
-      showState("No groups are available yet. Create a group or browse all groups.", "empty");
-      return;
-    }
-
-    addList("🆕 New communities",
-      groups.slice(0, LIST_SIZE).map((g, i) => buildCard(g, user, i + 1)), "");
-
-    addList("🔥 Trending this week",
-      trending.map((g, i) => buildCard(g, user, i + 1,
-        `${g.posts} new posts · ${g.joins} joined`)),
-      "No community activity in the last 7 days.");
-  } catch (error) {
-    if (number !== loadNumber) return;
-    console.error("VitalStar Discover Groups error:", error);
-    grid.innerHTML = "";
-    grid.setAttribute("aria-busy", "false");
-    showState("Groups could not load. Check your connection or Firebase access, then try again.", "error", true);
-  }
-}
-if (section) {
-  loadGroups();
-  // Keep cards in sync with auth changes without interfering with the auth guard.
-  auth.onAuthStateChanged(() => loadGroups());
-}
 
 }
 
