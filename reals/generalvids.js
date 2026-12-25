@@ -54,7 +54,7 @@ let destroyed = false;
 
 const groupPrivacy = new Map();
 
-let groupSnapshotNumber = 0; // counts group updates
+let groupSnapshotNumber = 0;
 
 // Who the viewer follows (null until loaded)
 let following = null;
@@ -731,6 +731,29 @@ async function loadAllGroupInformation() {
 // MERGE FEED
 // ============================================================
 
+// Posts with many likes sometimes move to a random spot in the feed.
+// Cards already on screen don't move; reload for a new mix.
+const TRENDING_LIKES = 5;   // likes needed to count as trending
+const TRENDING_CHANCE = 0.5; // how often a trending post moves
+
+function moveTrending(list) {
+
+    const result = [...list];
+
+    list
+        .filter(video => video.likes >= TRENDING_LIKES && Math.random() < TRENDING_CHANCE)
+        .forEach(video => {
+            result.splice(result.indexOf(video), 1);
+            const spot = Math.floor(
+                Math.random() * (result.length + 1)
+            );
+            result.splice(spot, 0, video);
+        });
+
+    return result;
+}
+
+
 function getMergedFeed() {
 
     const map =
@@ -753,13 +776,15 @@ function getMergedFeed() {
         }
     });
 
-    return Array.from(
+    const sorted = Array.from(
         map.values()
     ).sort(
         (a, b) =>
             b.createdAt -
             a.createdAt
     );
+
+    return moveTrending(sorted);
 }
 
 
@@ -979,7 +1004,14 @@ function listenToGroupVideos(newestFirst) {
         groupsUnsubscribe =
             onSnapshot(
                 groupsQuery,
+                { includeMetadataChanges: true },
                 async snapshot => {
+
+                    // The first result can be cached normal posts only.
+                    // Wait for the server's answer unless offline.
+                    if (snapshot.metadata.fromCache && navigator.onLine) {
+                        return;
+                    }
 
                     const number = ++groupSnapshotNumber;
                     const found = [];
@@ -1054,16 +1086,6 @@ function listenToGroupVideos(newestFirst) {
                         destroyed
                     ) {
                         return;
-                    }
-
-                    // TEMPORARY CHECK: remove once group videos show
-                    if (number === 1) {
-                        alert(snapshot.docs.map((item, n) => {
-                            const data = item.data();
-                            const root = item.ref.path.split("/")[0];
-                            return `${n + 1}. ${root} | type: ${data.mediaType ?? data.type ?? "none"}\n` +
-                                Object.keys(data).join(", ");
-                        }).join("\n\n"));
                     }
 
                     groupPosts = visible.sort(
