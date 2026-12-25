@@ -137,7 +137,6 @@ function destinationOf(n) {
   if (n.postId) return `comments.html?postId=${encodeURIComponent(n.postId)}`;
   if (n.chatId || n.conversationId) return `chat.html?id=${encodeURIComponent(n.chatId || n.conversationId)}`;
   if (n.url) return safeUrl(n.url);
-  if (n.senderId) return `profile.html?uid=${encodeURIComponent(n.senderId)}`;
   return null;
 }
 
@@ -257,7 +256,7 @@ function joinActionsHTML(n) {
 
 
 /* ============================================================
-   FOLLOW / UNFOLLOW
+   FOLLOW BACK
    Same records as the profile page:
    users/{me}/following/{them} and users/{them}/followers/{me}
 ============================================================ */
@@ -294,13 +293,11 @@ function paintFollowButtons() {
     const id = button.dataset.follow;
     const isFollowing = following.has(id);
 
-    button.hidden = false;
+    button.hidden = isFollowing;                  // only for people I don't follow yet
+    button.parentElement.style.display = isFollowing ? "none" : "";   // CSS can't override this
     button.disabled = followBusy.has(id);
-    button.textContent = isFollowing ? "Unfollow"
-      : button.dataset.type === "follow" ? "Follow back" : "Follow";
-    button.classList.toggle("success", !isFollowing);
-    button.classList.toggle("danger", isFollowing);
-    button.setAttribute("aria-pressed", String(isFollowing));
+    button.textContent = "Follow back";
+    button.classList.add("success");
   });
 }
 
@@ -317,23 +314,19 @@ async function toggleFollow(targetId) {
   try {
     const nowFollowing = await runTransaction(db, async tx => {
       const existing = await tx.get(followingRef);
-      const step = existing.exists() ? -1 : 1;
+      if (existing.exists()) return false;        // already following, change nothing
 
-      if (existing.exists()) {
-        tx.delete(followingRef);
-        tx.delete(followerRef);
-      } else {
-        tx.set(followingRef, { followedAt: serverTimestamp() });
-        tx.set(followerRef, { followedAt: serverTimestamp() });
-      }
-
-      tx.update(doc(db, "users", me.uid), { followingCount: increment(step) });
-      tx.update(doc(db, "users", targetId), { followersCount: increment(step) });
-      return step === 1;
+      tx.set(followingRef, { followedAt: serverTimestamp() });
+      tx.set(followerRef, { followedAt: serverTimestamp() });
+      tx.update(doc(db, "users", me.uid), { followingCount: increment(1) });
+      tx.update(doc(db, "users", targetId), { followersCount: increment(1) });
+      return true;
     });
 
-    toast(nowFollowing ? "Following" : "Unfollowed");
-    if (nowFollowing) await notifyFollow(targetId);
+    if (nowFollowing) {
+      toast("Following");
+      await notifyFollow(targetId);
+    }
   } catch (e) {
     console.error("Follow:", e);
     toast("Could not update. Please try again.");
@@ -371,28 +364,51 @@ async function notifyFollow(targetId) {
    RENDER
 ============================================================ */
 
+/* Label for the separate link button */
+function linkLabel(n) {
+  if (isGroupPost(n)) return "📝 View post in group";
+  if (n.groupId && n.chatId) return "💬 Open group chat";
+  if (n.type === "group_join_request") return "👥 View members";
+  if (n.groupId) return "👥 View group";
+  if (n.postId) return "📝 View post";
+  if (n.chatId || n.conversationId) return "💬 Open chat";
+  return "🔗 Open";
+}
+
+function linkHTML(n) {
+  const dest = destinationOf(n);
+  if (!dest) return "";
+  return `<div style="margin-top:8px">
+    <a class="action-btn" data-open href="${esc(dest)}" style="display:inline-block;text-decoration:none">${linkLabel(n)}</a>
+  </div>`;
+}
+
+function nameHTML(n) {
+  const name = `<strong>${esc(n.senderName || n.fullName || "Someone")}</strong>`;
+  if (!n.senderId) return name;
+  return `<a data-open href="profile.html?uid=${encodeURIComponent(n.senderId)}" style="color:inherit;text-decoration:none">${name}</a>`;
+}
+
 function cardHTML(id, n) {
   const unread = n.read !== true;
   const ms = millis(n.createdAt);
 
   const groupLabel = n.groupId && n.groupName
     ? `<div class="notification-meta">👥 ${esc(n.groupName)}</div>` : "";
-  const postLabel = isGroupPost(n)
-    ? `<div class="notification-meta">📝 View post in group</div>`
-    : n.postId ? `<div class="notification-meta">📝 View post</div>` : "";
 
   return `
-  <div class="notification-card ${unread ? "unread" : "read"}" data-id="${esc(id)}" role="link" tabindex="0">
+  <div class="notification-card ${unread ? "unread" : "read"}" data-id="${esc(id)}" style="cursor:default">
     <img class="avatar" src="${esc(photoOf(n))}" alt="" loading="lazy">
     <div class="notification-text">
       <div class="notification-title">
-        <strong>${esc(n.senderName || n.fullName || "Someone")}</strong>
+        ${nameHTML(n)}
         ${unread ? `<span class="notification-new">NEW</span>` : ""}
       </div>
       <p>${iconOf(n.type)} ${esc(textOf(n))}</p>
-      ${groupLabel}${postLabel}
+      ${groupLabel}
       <time data-ms="${ms}">${esc(timeAgo(ms))}</time>
       ${joinActionsHTML(n)}
+      ${linkHTML(n)}
       ${followHTML(n)}
     </div>
     ${unread ? `<span class="unread-dot" title="Unread"></span>` : ""}
@@ -432,17 +448,14 @@ setInterval(() => {
    ACTIONS
 ============================================================ */
 
-async function openNotification(id) {
+/* Marks it read, then opens the link or profile that was tapped */
+async function openLink(id, href) {
   const entry = items.get(id);
-  if (!entry) return;
-
-  if (entry.data.read !== true) {
+  if (entry && entry.data.read !== true) {
     try { await updateDoc(entry.ref, { read: true }); }
     catch (e) { console.error("Mark read:", e); }      // still open it
   }
-
-  const dest = destinationOf(entry.data);
-  if (dest) location.href = dest;
+  location.href = href;
 }
 
 list.addEventListener("click", e => {
@@ -454,15 +467,8 @@ list.addEventListener("click", e => {
 
   const act = e.target.closest("[data-act]");
   if (act) { handleJoinAction(act.dataset.act, card); return; }
-  if (e.target.closest(".join-request-actions")) return;
-
-  openNotification(card.dataset.id);
-});
-
-list.addEventListener("keydown", e => {
-  if (e.key !== "Enter" || e.target.closest("button")) return;
-  const card = e.target.closest(".notification-card");
-  if (card) openNotification(card.dataset.id);
+  const link = e.target.closest("[data-open]");
+  if (link) { e.preventDefault(); openLink(card.dataset.id, link.getAttribute("href")); }
 });
 
 markAllBtn.addEventListener("click", async () => {
