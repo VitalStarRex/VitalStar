@@ -1058,12 +1058,12 @@ function listenToGroupVideos(newestFirst) {
 
                     // TEMPORARY CHECK: remove once group videos show
                     if (number === 1) {
-                        alert(
-                            `Group check (${newestFirst ? "sorted" : "no index"})\n` +
-                            `Posts returned: ${snapshot.size}\n` +
-                            `Group videos: ${found.length}\n` +
-                            `From public groups: ${visible.length}`
-                        );
+                        alert(snapshot.docs.map((item, n) => {
+                            const data = item.data();
+                            const root = item.ref.path.split("/")[0];
+                            return `${n + 1}. ${root} | type: ${data.mediaType ?? data.type ?? "none"}\n` +
+                                Object.keys(data).join(", ");
+                        }).join("\n\n"));
                     }
 
                     groupPosts = visible.sort(
