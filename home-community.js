@@ -16,10 +16,21 @@ import {
 
 {
 
-const grid = document.getElementById("vsGroupsGrid");
-const stateBox = document.getElementById("vsGroupsState");
-const section = document.getElementById("vsGroupsSection");
-const DEFAULT_GROUPS_URL = "groups.html";
+// The lists live in their own panel, shown when "Communities" is tapped
+const feed = document.getElementById("feed");
+const oldSection = document.getElementById("vsGroupsSection");
+if (oldSection) oldSection.style.display = "none"; // avoids showing communities twice
+
+const panel = document.createElement("section");
+panel.id = "vsCommunityPanel";
+panel.hidden = true;
+
+const stateBox = document.createElement("div");
+const grid = document.createElement("div");
+panel.append(stateBox, grid);
+
+if (feed) feed.before(panel);
+else document.body.appendChild(panel);
 
 function safeText(value, fallback = "") {
   return typeof value === "string" && value.trim() ? value.trim() : fallback;
@@ -34,7 +45,7 @@ function showState(message, kind = "empty", retry = false) {
   stateBox.hidden = false;
   stateBox.className = `vs-state ${kind === "error" ? "vs-state-error" : "vs-state-empty"}`;
   stateBox.innerHTML = `<p>${escapeHTML(message)}</p>${retry ? '<button class="vs-state-btn" type="button" id="vsGroupsRetry">Try again</button>' : ""}`;
-  if (retry) document.getElementById("vsGroupsRetry")?.addEventListener("click", loadGroups);
+  if (retry) stateBox.querySelector("#vsGroupsRetry")?.addEventListener("click", loadGroups);
 }
 function groupImage(data) {
   return safeText(data.avatarURL) || safeText(data.avatarUrl) ||
@@ -53,7 +64,20 @@ let loadNumber = 0;
 
 const listStyle = document.createElement("style");
 listStyle.textContent = `
-  #vsGroupsGrid{display:block!important}
+  #vsCommunityPanel{width:100%;max-width:900px;margin:0 auto;padding:0 12px 110px;box-sizing:border-box}
+  #vsCommunityPanel[hidden]{display:none}
+  #vsCommunityPanel .vs-g-card{box-sizing:border-box;display:flex;flex-direction:column;align-items:center;gap:8px;
+    padding:14px 10px;border-radius:18px;text-align:center;
+    background:var(--vs-card,#0a1634);border:1px solid var(--vs-card-border,rgba(70,120,255,.42))}
+  #vsCommunityPanel .vs-g-link{display:flex;flex-direction:column;align-items:center;gap:8px;
+    max-width:100%;color:var(--vs-text,#fff);text-decoration:none;font-weight:800;font-size:13px}
+  #vsCommunityPanel .vs-g-avatar{width:58px;height:58px;border-radius:18px;overflow:hidden;
+    display:flex;align-items:center;justify-content:center;font-size:22px;color:#fff;
+    background:linear-gradient(135deg,#6a3cff,#19c8ff)}
+  #vsCommunityPanel .vs-g-avatar img{width:100%;height:100%;object-fit:cover}
+  #vsCommunityPanel .vs-g-meta{display:flex;flex-direction:column;gap:3px;font-size:11px;color:var(--vs-dim,#8396c4)}
+  #vsCommunityPanel .vs-g-btn{width:100%;min-height:34px;border-radius:17px;background:#2563eb;color:#fff;
+    font-size:12px;font-weight:800;margin-top:auto}
   .vs-g-heading{margin:14px 0 8px;font-size:15px;font-weight:850;color:var(--vs-text,#fff)}
   .vs-g-row{display:flex;gap:10px;overflow-x:auto;padding:2px 2px 8px;scroll-snap-type:x proximity}
   .vs-g-row > .vs-g-card{flex:0 0 160px;position:relative;scroll-snap-align:start}
@@ -173,10 +197,38 @@ async function loadGroups() {
     showState("Groups could not load. Check your connection or Firebase access, then try again.", "error", true);
   }
 }
-if (section) {
-  loadGroups();
-  // Keep cards in sync with auth changes without interfering with the auth guard.
-  auth.onAuthStateChanged(() => loadGroups());
+// Which of the four home buttons was tapped?
+const TABS = ["Posts", "Videos", "Communities", "VitalAds"];
+
+function showCommunities(show) {
+  panel.hidden = !show;
+  if (feed) feed.style.display = show ? "none" : "";
+  if (show) loadGroups();
 }
+
+// Runs before the button's own action, so Communities stays on this page
+window.addEventListener("click", event => {
+  const tab = event.target.closest?.("button, a, [role='tab'], [onclick]");
+  const label = tab?.textContent.trim();
+  if (!TABS.includes(label)) return;
+
+  // The top menu also has a "Communities" tile. Only handle the row with Posts and VitalAds.
+  let row = tab.parentElement;
+  while (row && row !== document.body &&
+         !(row.textContent.includes("Posts") && row.textContent.includes("VitalAds"))) {
+    row = row.parentElement;
+  }
+  if (!row || row === document.body || row.textContent.includes("Friends")) return;
+
+  if (label !== "Communities") {
+    showCommunities(false);
+    return;
+  }
+
+  event.preventDefault();
+  event.stopImmediatePropagation();
+  row.querySelectorAll(".vs-tab").forEach(item => item.classList.toggle("is-active", item === tab));
+  showCommunities(true);
+}, true);
 
 }
