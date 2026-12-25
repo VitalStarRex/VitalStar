@@ -47,10 +47,6 @@ function showState(message, kind = "empty", retry = false) {
   stateBox.innerHTML = `<p>${escapeHTML(message)}</p>${retry ? '<button class="vs-state-btn" type="button" id="vsGroupsRetry">Try again</button>' : ""}`;
   if (retry) stateBox.querySelector("#vsGroupsRetry")?.addEventListener("click", loadGroups);
 }
-function groupImage(data) {
-  return safeText(data.avatarURL) || safeText(data.avatarUrl) ||
-    safeText(data.coverURL) || safeText(data.coverUrl) || "";
-}
 function renderSkeletons() {
   if (!grid) return;
   grid.setAttribute("aria-busy", "true");
@@ -69,18 +65,22 @@ listStyle.textContent = `
   #vsCommunityPanel .vs-g-card{box-sizing:border-box;display:flex;flex-direction:column;align-items:center;gap:8px;
     padding:14px 10px;border-radius:18px;text-align:center;
     background:var(--vs-card,#0a1634);border:1px solid var(--vs-card-border,rgba(70,120,255,.42))}
+  #vsCommunityPanel .vs-g-cover{display:block;align-self:stretch;height:78px;margin:-14px -10px 0;
+    background:linear-gradient(140deg,#1d3fa8,#5b34c4 55%,#9b3c9e)}
+  #vsCommunityPanel .vs-g-cover img{width:100%;height:100%;object-fit:cover;display:block}
   #vsCommunityPanel .vs-g-link{display:flex;flex-direction:column;align-items:center;gap:8px;
     max-width:100%;color:var(--vs-text,#fff);text-decoration:none;font-weight:800;font-size:13px}
   #vsCommunityPanel .vs-g-avatar{width:58px;height:58px;border-radius:18px;overflow:hidden;
     display:flex;align-items:center;justify-content:center;font-size:22px;color:#fff;
     background:linear-gradient(135deg,#6a3cff,#19c8ff)}
+  #vsCommunityPanel .vs-g-avatar{position:relative;margin-top:-38px;border:3px solid var(--vs-card,#0a1634)}
   #vsCommunityPanel .vs-g-avatar img{width:100%;height:100%;object-fit:cover}
   #vsCommunityPanel .vs-g-meta{display:flex;flex-direction:column;gap:3px;font-size:11px;color:var(--vs-dim,#8396c4)}
   #vsCommunityPanel .vs-g-btn{width:100%;min-height:34px;border-radius:17px;background:#2563eb;color:#fff;
     font-size:12px;font-weight:800;margin-top:auto}
   .vs-g-heading{margin:14px 0 8px;font-size:15px;font-weight:850;color:var(--vs-text,#fff)}
-  .vs-g-row{display:flex;gap:10px;overflow-x:auto;padding:2px 2px 8px;scroll-snap-type:x proximity}
-  .vs-g-row > .vs-g-card{flex:0 0 160px;position:relative;scroll-snap-align:start}
+  .vs-g-row{display:flex!important;flex-wrap:nowrap!important;gap:10px;overflow-x:auto;padding:2px 2px 8px;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch}
+  .vs-g-row > .vs-g-card{flex:0 0 172px!important;overflow:hidden;position:relative;scroll-snap-align:start}
   .vs-g-rank{position:absolute;top:8px;left:8px;min-width:24px;height:24px;border-radius:12px;
     display:flex;align-items:center;justify-content:center;background:#2563eb;color:#fff;
     font-size:12px;font-weight:900}
@@ -94,7 +94,7 @@ function createdTime(data) {
 
 function buildCard({id, data}, user, rank, weekText) {
   const name = safeText(data.name, "VitalStar Group");
-  const image = groupImage(data);
+  const image = safeText(data.avatarURL) || safeText(data.avatarUrl);
   const count = Number(data.memberCount ?? data.membersCount ?? 0);
   const privacy = safeText(data.privacy, safeText(data.type, "public"));
   const verified = data.verified === true;
@@ -102,7 +102,9 @@ function buildCard({id, data}, user, rank, weekText) {
   card.className = "vs-g-card";
   const href = `group.html?id=${encodeURIComponent(id)}`;
   const initial = escapeHTML(name.slice(0, 1).toUpperCase());
+  const cover = safeText(data.coverURL) || safeText(data.coverUrl);
   card.innerHTML = `
+    <span class="vs-g-cover">${cover ? `<img src="${escapeHTML(cover)}" alt="" loading="lazy">` : ""}</span>
     <span class="vs-g-rank">${rank}</span>
     <a class="vs-g-link" href="${href}">
       <span class="vs-g-avatar">${image ? `<img src="${escapeHTML(image)}" alt="" loading="lazy">` : initial}</span>
@@ -114,7 +116,10 @@ function buildCard({id, data}, user, rank, weekText) {
     </div>
     ${weekText ? `<p class="vs-g-note">${escapeHTML(weekText)}</p>` : ""}
     <a class="vs-g-btn ${user ? "is-primary" : ""}" style="display:flex;align-items:center;justify-content:center;text-decoration:none" href="${href}">${user ? "View group" : "Explore group"}</a>`;
-  const img = card.querySelector("img");
+  // A broken cover falls back to the plain gradient
+  const coverImg = card.querySelector(".vs-g-cover img");
+  coverImg?.addEventListener("error", () => coverImg.remove(), {once:true});
+  const img = card.querySelector(".vs-g-avatar img");
   img?.addEventListener("error", () => {
     img.remove();
     const avatar = card.querySelector(".vs-g-avatar");
