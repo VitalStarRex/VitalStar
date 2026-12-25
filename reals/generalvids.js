@@ -54,7 +54,7 @@ let destroyed = false;
 
 const groupPrivacy = new Map();
 
-let groupSnapshotNumber = 0;
+let groupSnapshotNumber = 0; // counts group updates
 
 // Who the viewer follows (null until loaded)
 let following = null;
@@ -1054,6 +1054,16 @@ function listenToGroupVideos(newestFirst) {
                         destroyed
                     ) {
                         return;
+                    }
+
+                    // TEMPORARY CHECK: remove once group videos show
+                    if (number === 1) {
+                        alert(
+                            `Group check (${newestFirst ? "sorted" : "no index"})\n` +
+                            `Posts returned: ${snapshot.size}\n` +
+                            `Group videos: ${found.length}\n` +
+                            `From public groups: ${visible.length}`
+                        );
                     }
 
                     groupPosts = visible.sort(
