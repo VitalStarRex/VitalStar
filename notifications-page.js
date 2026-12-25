@@ -282,7 +282,7 @@ function watchFollowing(uid) {
 
 function followHTML(n) {
   const id = n.senderId;
-  if (!id || id === auth.currentUser?.uid) return "";
+  if (n.type !== "follow" || !id || id === auth.currentUser?.uid) return "";
   return `<div class="follow-actions" style="margin-top:8px">
     <button type="button" class="action-btn" data-follow="${esc(id)}" data-type="${esc(n.type)}" hidden></button>
   </div>`;
