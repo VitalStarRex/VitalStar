@@ -75,6 +75,18 @@ details>summary{display:none}details:not([open]){display:none}
 .profile-link{color:inherit;text-decoration:none}a.profile-link:hover{text-decoration:underline}.bubble a.profile-link{color:var(--cyan)}
 .user-actions{display:flex;flex-wrap:nowrap;gap:6px;margin-top:12px}
 .user-actions .btn{flex:1 1 0;min-width:0;padding:9px 1px;white-space:nowrap;font-size:clamp(9.5px,3.3vw,12.5px)}
+.report-filters{display:flex;gap:6px;overflow-x:auto;margin-bottom:12px;padding-bottom:2px}
+.report-filters:empty{display:none}
+.report-filters button{flex:1 0 auto;padding:7px 12px;border:1px solid var(--line);border-radius:99px;background:var(--card);color:var(--muted);font-size:12px;font-weight:800;cursor:pointer}
+.report-filters button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#07101f}
+.filtered{display:none!important}
+.record.report{--tone:#ffb454;border-left:4px solid var(--tone)}
+.report[data-status="reviewing"]{--tone:#7aa7ff}.report[data-status="resolved"]{--tone:#76dfb0}.report[data-status="rejected"]{--tone:#7d8aa3}
+.report .record-top{flex-wrap:nowrap}.report .record-top>strong{min-width:0;font-size:15px;line-height:1.3}
+.report .record-top select{flex:none;color:var(--tone);border-color:var(--tone);text-transform:capitalize}
+.report>.report-text{margin-top:12px;padding:10px 12px;border-radius:12px;background:#080f1c;font-size:14px}
+.report .user-top{margin-top:12px;gap:10px}.report .avatar{width:34px;height:34px;font-size:14px}
+.report .user-info strong{font-size:13px}.report time{flex:none;color:var(--muted);font-size:12px}
 .footer{margin-top:28px;text-align:center;color:#5d6f8d;font-size:11px;letter-spacing:2px}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
@@ -148,7 +160,7 @@ details>summary{display:none}details:not([open]){display:none}
   <section class="panel hidden" data-panel="admin" id="adminPanel">
 <div class="section-head"><div><h2>Admin Panel</h2><p>Moderation and community operations.</p></div></div>
 <div id="searchEmpty" class="list-empty hidden" style="margin-top:10px">No matches in what is loaded here.</div>
-<details id="tabReports" open><summary>Reports</summary><button class="btn refresh" type="button" id="refreshReports">↻ Refresh</button><div id="reportsList" class="scroll"><div class="list-empty">No reports loaded.</div></div></details>
+<details id="tabReports" open><summary>Reports</summary><button class="btn refresh" type="button" id="refreshReports">↻ Refresh</button><div id="reportFilters" class="report-filters" aria-label="Filter reports by status"></div><div id="reportsList" class="scroll"><div class="list-empty">No reports loaded.</div></div></details>
 <details id="tabMessages"><summary>Support messages</summary><button class="btn refresh" type="button" id="refreshMessages">↻ Refresh</button><div id="messagesList" class="scroll"><div class="list-empty">No messages loaded.</div></div></details>
 <details id="tabUsers"><summary>Users</summary><button class="btn refresh" type="button" id="refreshUsers">↻ Refresh</button><div id="usersList" class="scroll"><div class="list-empty">No users loaded.</div></div></details>
 <details id="tabPosts"><summary>Posts</summary><button class="btn refresh" type="button" id="refreshPosts">↻ Refresh</button><div id="postsList" class="scroll"><div class="list-empty">No posts loaded.</div></div></details>
@@ -277,32 +289,75 @@ function dateLabel(value) {
   if (!value?.toDate) return "Date pending";
   return value.toDate().toLocaleString();
 }
+const REPORT_STATUSES = ["open", "reviewing", "resolved", "rejected"];
+const REPORT_ICONS = { "Technical issue": "🛠️", "Bug or broken feature": "🐞", "Abuse or inappropriate content": "🚫", "Account problem": "👤" };
+let reportFilter = "all";
+
+// Draws the status buttons with counts, and shows only the chosen status
+function applyReportFilter() {
+  const cards = [...$("reportsList").querySelectorAll(".report")];
+  $("reportFilters").replaceChildren(...["all", ...REPORT_STATUSES].map(value => {
+    const count = value === "all" ? cards.length : cards.filter(c => c.dataset.status === value).length;
+    const button = element("button", "", `${value[0].toUpperCase()}${value.slice(1)} ${count}`);
+    button.type = "button"; button.setAttribute("aria-pressed", String(value === reportFilter));
+    button.addEventListener("click", () => { reportFilter = value; applyReportFilter(); });
+    return button;
+  }));
+  cards.forEach(c => c.classList.toggle("filtered", reportFilter !== "all" && c.dataset.status !== reportFilter));
+  $("reportsList").querySelector(".filter-empty")?.remove();
+  if (cards.length && cards.every(c => c.classList.contains("filtered")))
+    $("reportsList").append(element("div", "list-empty filter-empty", `No ${reportFilter} reports.`));
+}
+
+function reportCard(snapshot) {
+  const data = snapshot.data();
+  let saved = REPORT_STATUSES.includes(data.status) ? data.status : "open";
+  const article = element("article", "record report"); article.dataset.status = saved;
+
+  const top = element("div", "record-top");
+  const heading = element("strong", "", `${REPORT_ICONS[data.category] || "📌"} ${safeText(data.category || "Report")}`);
+  const status = element("select"); status.setAttribute("aria-label", "Report status");
+  REPORT_STATUSES.forEach(value => status.append(new Option(value, value)));
+  status.value = saved;
+  status.addEventListener("change", async () => {
+    status.disabled = true;
+    try {
+      await updateDoc(doc(db, "reports", snapshot.id), { status: status.value, updatedAt: serverTimestamp() });
+      saved = article.dataset.status = status.value; applyReportFilter(); refreshBadges();
+    } catch (error) { console.error(error); showNotice(`Could not update report status: ${error.message}`, "error"); status.value = saved; }
+    finally { status.disabled = false; }
+  });
+  top.append(heading, status);
+
+  const details = element("p", "report-text", safeText(data.details || "No details given."));
+
+  // Who sent it: the name and picture appear once the user record loads
+  const from = element("div", "user-top"), info = element("div", "user-info");
+  const who = element("strong", "", data.uid ? "Loading…" : "Unknown user");
+  const email = element("p", "", safeText(data.email || "No email"));
+  const picture = avatarOf({}, data.email || "?");
+  const time = element("time", "", ago(data.createdAt)); time.title = dateLabel(data.createdAt);
+  info.append(who, email); from.append(picture, info, time);
+  if (data.uid) author(data.uid).then(u => {
+    const name = nameOf(u, data);
+    who.replaceChildren(profileName(data.uid, name));
+    if (!data.email && u.email) email.textContent = u.email;
+    picture.replaceWith(avatarOf(u, name));
+  });
+
+  article.append(top, details, from);
+  return article;
+}
+
 async function loadReports() {
   if (!isAdmin) return;
-  const list = $("reportsList"); list.innerHTML = '<div class="list-empty"><span class="spinner"></span> Loading reports…</div>';
+  const list = $("reportsList"); $("reportFilters").replaceChildren(); list.innerHTML = '<div class="list-empty"><span class="spinner"></span> Loading reports…</div>';
   try {
     const result = await getDocs(query(collection(db, "reports"), orderBy("createdAt", "desc"), limit(50)));
     if (result.empty) { list.innerHTML = '<div class="list-empty">No reports have been submitted yet.</div>'; return; }
     list.replaceChildren();
-    result.forEach(snapshot => {
-      const data = snapshot.data();
-      const article = document.createElement("article"); article.className = "record";
-      const top = document.createElement("div"); top.className = "record-top";
-      const heading = document.createElement("strong"); heading.textContent = safeText(data.category || "Report");
-      const status = document.createElement("select"); status.setAttribute("aria-label", "Report status");
-      ["open", "reviewing", "resolved", "rejected"].forEach(value => { const option = document.createElement("option"); option.value = value; option.textContent = value; status.append(option); });
-      status.value = ["open", "reviewing", "resolved", "rejected"].includes(data.status) ? data.status : "open";
-      status.addEventListener("change", async () => {
-        status.disabled = true;
-        try { await updateDoc(doc(db, "reports", snapshot.id), { status: status.value, updatedAt: serverTimestamp() }); refreshBadges(); }
-        catch (error) { console.error(error); showNotice(`Could not update report status: ${error.message}`, "error"); status.value = data.status || "open"; }
-        finally { status.disabled = false; }
-      });
-      top.append(heading, status);
-      const details = document.createElement("p"); details.textContent = safeText(data.details);
-      const meta = document.createElement("small"); meta.textContent = `From: ${tag(data.uid)} • ${dateLabel(data.createdAt)}`; if(!data.uid) meta.textContent=`From: ${safeText(data.email||"Unknown user")} • ${dateLabel(data.createdAt)}`; fill(meta);
-      article.append(top, details, meta); list.append(article);
-    });
+    result.forEach(snapshot => list.append(reportCard(snapshot)));
+    applyReportFilter();
   } catch (error) {
     console.error("Loading reports failed:", error);
     list.innerHTML = `<div class="notice error">Could not load reports. Check Firestore rules and the reports collection. ${safeText(error.message)}</div>`;
