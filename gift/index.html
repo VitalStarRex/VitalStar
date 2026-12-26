@@ -165,10 +165,13 @@ html[data-theme="light"] #serror:not(:empty){color:#b4234a}
     <div class="obj" id="sicon"></div>
     <h3 id="sname"></h3>
     <p id="smsg"></p>
-    <select id="to" aria-label="Friend" required></select>
+    <p class="lbl">Send to</p>
+    <select id="to" aria-label="Friend" hidden></select>
+    <div id="people"></div>
+    <p class="lbl">Your message</p>
     <textarea id="note" rows="2" maxlength="200" placeholder="Add a note (optional)" aria-label="Note"></textarea>
     <p id="serror" role="alert"></p>
-    <div class="actions"><button type="button" id="scancel">Cancel</button><button value="buy">Send</button></div>
+    <div class="actions"><button type="button" id="scancel" autofocus>Cancel</button><button value="buy">Send</button></div>
   </form>
 </dialog>
 <dialog id="confirm" aria-labelledby="cname">
@@ -521,7 +524,7 @@ async function loadFriends(){
   }
   return Promise.all([...ids].map(async uid => {
     const p = (await getDoc(doc(db,'users',uid))).data() || {};
-    return {uid, name: p.fullName || p.username || 'Friend'};
+    return {uid, name: p.fullName || p.username || 'Friend', photo: p.profilePicture || p.photoURL || ''};
   }));
 }
 
@@ -531,9 +534,9 @@ $('mine').onclick = async e => {
   const order = sending = {item};
   $('sicon').innerHTML = tint(item[1], item[2]);
   $('sname').textContent = `Send ${item[2]}`;
-  $('smsg').textContent = `“${MEANING[item[2]]}” Your friend gets ₦${(item[3] * 88 / 100).toLocaleString('en-US', {minimumFractionDigits: 2})} when they open it.`;
+  $('smsg').textContent = `Your friend gets ₦${(item[3] * 88 / 100).toLocaleString('en-US', {minimumFractionDigits: 2})} when they open it.`;
   $('serror').textContent = '';
-  $('note').value = '';
+  $('note').value = MEANING[item[2]];
   $('to').replaceChildren(new Option('Loading friends…', ''));
   $('to').disabled = true;
   setBusy(sendButton, true, 'Loading…');
@@ -541,7 +544,7 @@ $('mine').onclick = async e => {
   try {
     friends ??= await loadFriends();
     if (order !== sending) return;
-    $('to').replaceChildren(new Option(friends.length ? 'Choose a friend' : 'No friends yet', ''), ...friends.map(f => new Option(f.name, f.uid)));
+    $('to').replaceChildren(new Option(friends.length ? 'Choose a friend' : 'No friends yet', ''), ...friends.map(f => { const o = new Option(f.name, f.uid); o.dataset.photo = f.photo || ''; return o; }));
     $('to').disabled = !friends.length;
     setBusy(sendButton, false, 'Send');
     sendButton.disabled = !friends.length;
@@ -678,5 +681,63 @@ body,html[data-theme="light"] body{background:var(--bg)}
 #shop .item button span:first-child:not(.spin){display:none}
 #shop .item button:disabled{background:none;border:1px solid var(--line)}
 </style>
+<style>
+#send{width:min(360px,94vw);max-height:90vh;padding:22px 18px 18px;border:1px solid var(--line);border-radius:26px}
+#send .obj{display:inline-flex;align-items:center;justify-content:center;width:84px;height:84px;border-radius:50%;background:#6a3cff33;font-size:46px}
+#send .lbl{margin:14px 0 6px;text-align:left;font-size:12px;font-weight:700;color:var(--soft)}
+#send textarea{margin-top:0}
+</style>
+<style>
+#send .field,#pick button.row{display:flex;align-items:center;gap:12px;width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:16px;background:none;color:var(--ink);font-weight:600;font-size:14px;text-align:left;cursor:pointer}
+#send .field::after{content:"›";margin-left:auto;font-size:22px;color:var(--soft)}
+#pick{width:100%;max-width:480px;max-height:75vh;margin:auto auto 0;padding:10px 16px 20px;border-radius:26px 26px 0 0;border:1px solid var(--line)}
+#pick::before{content:"";display:block;width:42px;height:5px;margin:0 auto 12px;border-radius:9px;background:var(--line)}
+#pick h3{margin:0 0 4px}
+#pick button.row{margin-top:8px}
+#pick button.row[aria-pressed=true]{border-color:#ffc83a;background:#ffc83a1f}
+#pick button.row[aria-pressed=true]::after{content:"✓";margin-left:auto;color:#ffc83a}
+.pic{flex:none;display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:#3d55d9 center/cover;color:#fff;font-style:normal}
+</style>
+<dialog id="pick" aria-label="Choose a friend">
+  <h3 tabindex="-1" autofocus>Choose a friend</h3>
+  <input id="find" type="search" placeholder="Search friends" aria-label="Search friends">
+  <div id="plist"></div>
+</dialog>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const to = $('to'), pick = $('pick'), find = $('find');
+  const row = (o, cls) => {
+    const b = document.createElement('button'), pic = document.createElement('i');
+    b.type = 'button';
+    b.className = cls;
+    pic.className = 'pic';
+    if (o?.dataset.photo) pic.style.backgroundImage = `url(${JSON.stringify(o.dataset.photo)})`;
+    else pic.textContent = o ? o.textContent.charAt(0).toUpperCase() : '👤';
+    b.append(pic, o ? o.textContent : to.options[0]?.textContent || 'Choose a friend');
+    return b;
+  };
+  const list = () => {
+    const q = find.value.trim().toLowerCase();
+    const found = [...to.options].filter(o => o.value && o.textContent.toLowerCase().includes(q));
+    $('plist').replaceChildren(...found.map(o => {
+      const b = row(o, 'row');
+      b.setAttribute('aria-pressed', o.value === to.value);
+      b.onclick = () => { to.value = o.value; pick.close(); field(); };
+      return b;
+    }));
+    if (!found.length) $('plist').textContent = 'No friend found.';
+  };
+  const field = () => {
+    const b = row([...to.options].find(o => o.value && o.value === to.value), 'field');
+    b.disabled = to.disabled;
+    b.onclick = () => { find.value = ''; list(); pick.showModal(); };
+    $('people').replaceChildren(b);
+  };
+  find.oninput = list;
+  pick.onclick = e => { if (e.target === pick) pick.close(); };   // tap outside to close
+  new MutationObserver(field).observe(to, {childList:true, attributes:true, attributeFilter:['disabled']});
+})();
+</script>
 </body>
 </html>
