@@ -702,6 +702,75 @@ const postsQuery = query(
 // LOAD FEED
 // ============================================================
 
+// Changes only what is different, so videos and scrolling are not reset
+function updateFeed(cards){
+
+    const current = new Map(
+        [...feed.querySelectorAll(".post-card")].map(card => [card.dataset.postId, card])
+    );
+
+    const wanted = cards.map(({ postId, signature, markup, date, counts }) => {
+
+        let card = current.get(postId);
+
+        if(!card || card.signature !== signature){
+
+            const holder = document.createElement("template");
+            holder.innerHTML = markup.trim();
+            card = holder.content.firstElementChild;
+            card.signature = signature;
+
+            return card;
+        }
+
+        // Same post: just refresh the time and the numbers
+        card.querySelector(".post-meta > span").textContent = date;
+
+        card.querySelectorAll(".post-buttons button span").forEach((span, index) => {
+
+            // Leave a like that is still being saved
+            if(index === 0 && likesInFlight.has(postId)){
+                return;
+            }
+
+            span.textContent = counts[index];
+        });
+
+        return card;
+    });
+
+    // Remove old posts and messages, then add only what is missing
+    [...feed.children].forEach(child => {
+        if(!wanted.includes(child)){
+            child.remove();
+        }
+    });
+
+    wanted.forEach((card, index) => {
+        if(feed.children[index] !== card){
+            feed.insertBefore(card, feed.children[index] || null);
+        }
+    });
+}
+
+// Remember each author, so a like does not download every profile again
+const authorCache = new Map();
+
+function getAuthor(uid){
+
+    if(!authorCache.has(uid)){
+
+        const request = getDoc(doc(db, "users", uid));
+
+        request.catch(() => authorCache.delete(uid));
+        authorCache.set(uid, request);
+    }
+
+    return authorCache.get(uid);
+}
+
+let renderNumber = 0;
+
 // Posts only load while the Posts button is highlighted
 let stopPosts = null;
 
@@ -716,6 +785,8 @@ function startPosts(){
     postsQuery,
 
     async snapshot => {
+
+        const thisRender = ++renderNumber;
 
         if(!feed){
             hideVitalStarLoader();
@@ -762,7 +833,7 @@ function startPosts(){
 
                         if(post.uid){
 
-                            const userSnap = await getDoc(doc(db, "users", post.uid));
+                            const userSnap = await getAuthor(post.uid);
 
                             if(userSnap.exists()){
 
@@ -791,11 +862,11 @@ function startPosts(){
             );
 
             // Another button was tapped while profiles were loading
-            if(!stopPosts){
+            if(!stopPosts || thisRender !== renderNumber){
                 return;
             }
 
-            let html = "";
+            const cards = [];
 
             for(const item of profileResults){
 
@@ -814,7 +885,7 @@ function startPosts(){
                 const likes = Number(post.likes) || 0;
                 const comments = Number(post.comments) || 0;
 
-                html += `
+                const markup = `
 
 <article class="post-card" data-post-id="${safeId}" data-uid="${safeUid}">
 
@@ -870,9 +941,20 @@ function startPosts(){
 </article>
 
 `;
+
+                cards.push({
+                    postId,
+                    markup,
+                    date,
+                    counts: [likes, comments, Number(post.shares) || 0],
+                    signature: JSON.stringify([
+                        fullName, profilePicture, verified, post.uid,
+                        post.text, post.image, post.video, privacy.label
+                    ])
+                });
             }
 
-            feed.innerHTML = html;
+            updateFeed(cards);
 
             showMyLikes();
 
@@ -1148,6 +1230,11 @@ async function showMyLikes(){
                 getDoc(doc(db, "likes", id))
             ]);
 
+            // Don't overwrite a tap that is still being saved
+            if(likesInFlight.has(postId)){
+                return;
+            }
+
             likedPosts.set(postId, current.exists() || old.exists());
             paintLike(postId);
 
@@ -1190,6 +1277,27 @@ window.likePost = async function(postId){
         }, 400);
     }
 
+    // Show the change at once, then save it in the background
+    const wasLiked = likedPosts.get(postId) === true;
+    const before = Number(button?.querySelector("span")?.textContent) || 0;
+
+    const showLike = (liked, count) => {
+
+        likedPosts.set(postId, liked);
+        paintLike(postId);
+
+        // Find the button again, in case the feed was redrawn
+        const counter = likeButtonFor(postId)?.querySelector("span");
+
+        if(counter){
+            counter.textContent = String(Math.max(0, count));
+        }
+    };
+
+    showLike(!wasLiked, before + (wasLiked ? -1 : 1));
+
+    let saved = false;
+
     try{
 
         const id = `${postId}_${user.uid}`;
@@ -1231,11 +1339,19 @@ window.likePost = async function(postId){
         });
 
         if(!result){
+            showLike(wasLiked, before);
             return;
         }
 
-        likedPosts.set(postId, result.liked);
-        paintLike(postId);
+        saved = true;
+
+        // Correct the screen if the first guess was wrong
+        if(result.liked === wasLiked){
+            showLike(result.liked, before + (result.liked ? 1 : -1));
+        }else{
+            likedPosts.set(postId, result.liked);
+            paintLike(postId);
+        }
 
         const postData = result.data;
 
@@ -1267,6 +1383,11 @@ window.likePost = async function(postId){
 
     }catch(error){
         console.error("Like error:", error);
+
+        // Undo the change if it could not be saved
+        if(!saved){
+            showLike(wasLiked, before);
+        }
     }finally{
         likesInFlight.delete(postId);
     }
