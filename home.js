@@ -129,7 +129,6 @@ const svg = body =>
 const ICON = {
     heart:   svg('<path d="M12 20.5s-8-4.6-8-10.6A4.6 4.6 0 0 1 12 7a4.6 4.6 0 0 1 8 2.9c0 6-8 10.6-8 10.6z"/>'),
     comment: svg('<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/>'),
-    repost:  svg('<path d="M17 3l3 3-3 3"/><path d="M4 11V9a3 3 0 0 1 3-3h13"/><path d="M7 21l-3-3 3-3"/><path d="M20 13v2a3 3 0 0 1-3 3H4"/>'),
     share:   svg('<circle cx="18" cy="5" r="2.6"/><circle cx="6" cy="12" r="2.6"/><circle cx="18" cy="19" r="2.6"/><path d="M8.3 10.8l7.4-4.4M8.3 13.2l7.4 4.4"/>'),
     dots:    svg('<circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/>'),
     globe:   svg('<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>'),
@@ -165,13 +164,11 @@ style.textContent = `
 .post-card{
     position:relative;
     width:100%;
-    margin:0 0 14px;
+    margin:0 0 8px;
     padding:0;
-    border-radius:20px;
-    background:var(--vs-card,#0a1634);
-    border:1px solid var(--vs-card-border,rgba(70,120,255,.42));
-    color:var(--vs-text,#fff);
-    box-shadow:var(--vs-card-glow,0 10px 30px rgba(0,0,0,.3));
+    background:var(--vs-card,#fff);
+    border-bottom:1px solid var(--vs-line,rgba(90,130,255,.2));
+    color:var(--vs-text,#141a33);
     overflow:hidden;
     animation:vsPostIn .35s ease both;
 }
@@ -241,6 +238,24 @@ style.textContent = `
 }
 .post-menu:hover{background:var(--vs-hover,rgba(60,110,255,.12));color:var(--vs-text,#fff)}
 
+.post-options{
+    position:absolute;top:52px;right:10px;z-index:5;
+    min-width:170px;padding:6px;border-radius:14px;
+    background:var(--vs-card,#fff);
+    border:1px solid var(--vs-line,rgba(90,130,255,.2));
+    box-shadow:0 10px 28px rgba(0,0,0,.2);
+}
+
+.post-options button{
+    display:block;width:100%;padding:11px 12px;
+    border:0;border-radius:10px;background:transparent;
+    color:var(--vs-text,#141a33);
+    font-size:14px;font-weight:700;text-align:left;cursor:pointer;
+}
+
+.post-options button:active{background:var(--vs-hover,rgba(60,110,255,.12))}
+.post-options button.danger{color:#e0294a}
+
 /* ---------- TEXT ---------- */
 
 .post-text{
@@ -255,65 +270,42 @@ style.textContent = `
 /* ---------- MEDIA ---------- */
 
 .post-media{
-    margin:0 10px 10px;
-    overflow:hidden;border-radius:15px;
-    background:var(--vs-input,#080b16);
+    margin:0;
+    overflow:hidden;
+    background:var(--vs-input,#eef1fa);
 }
 
 .post-photo,
 .post-video{
     width:100%!important;max-width:100%!important;
     max-height:620px;display:block;
-    object-fit:cover;border-radius:15px!important;
+    object-fit:cover;border-radius:0!important;
 }
 
 .post-video{background:#000}
 
-/* ---------- COUNTS ---------- */
-
-.post-stats{
-    display:flex;align-items:center;justify-content:space-between;
-    padding:2px 14px 8px;
-    font-size:12px;color:var(--vs-dim,#8396c4);
-}
-
-.stat-left{display:flex;align-items:center;gap:5px}
-.stat-left .vs-ic{font-size:14px;color:var(--vs-pink,#ff3b6b);fill:currentColor}
-.stat-right{display:flex;gap:10px}
-
-/* ---------- ACTION PILLS ---------- */
+/* ---------- ACTION ROW ---------- */
 
 .post-buttons{
-    display:grid!important;
-    grid-template-columns:repeat(4,minmax(0,1fr));
-    gap:6px!important;
+    display:flex!important;
+    gap:28px!important;
     width:100%;margin:0!important;
-    padding:4px 10px 12px;
+    padding:6px 14px;
     border-top:0!important;
 }
 
 .post-buttons button{
-    min-width:0;height:38px;
-    display:flex;align-items:center;justify-content:center;gap:6px;
-    padding:0 4px;
-    border:1px solid var(--vs-line,rgba(90,130,255,.2));
-    border-radius:19px;
-    background:var(--vs-chip,#0e1e4e);
-    color:var(--vs-text-soft,#dbe6ff);
-    font-size:12.5px;font-weight:800;
+    height:36px;
+    display:flex;align-items:center;gap:7px;
+    padding:0;border:0;background:transparent;
+    color:var(--vs-dim,#65708f);
+    font-size:13px;font-weight:700;
     cursor:pointer;
-    transition:background .18s,color .18s,transform .18s;
 }
 
-.post-buttons button .vs-ic{font-size:18px}
-
-.post-buttons button:hover{background:var(--vs-chip-hover,rgba(40,80,200,.45));transform:translateY(-1px)}
+.post-buttons button .vs-ic{font-size:21px}
 .post-buttons button:active{transform:scale(.94)}
-
-.post-buttons button:nth-child(1){color:var(--vs-pink,#ff3b6b)}
-.post-buttons button:nth-child(2){color:var(--vs-cyan,#19c8ff)}
-.post-buttons button:nth-child(3){color:var(--vs-green,#32df72)}
-.post-buttons button:nth-child(4){color:var(--vs-purple,#4d8dff)}
+.post-buttons button[aria-pressed="true"]{color:var(--vs-pink,#ff3b6b)}
 
 @keyframes vsHeart{
     0%{transform:scale(1)}
@@ -343,9 +335,7 @@ style.textContent = `
 
 @media(max-width:600px){
     #feed{padding:0 0 95px}
-    .post-card{border-radius:18px}
     .post-text{font-size:14px}
-    .post-buttons button{font-size:12px;gap:4px}
 }
 
 @media(prefers-reduced-motion:reduce){
@@ -807,11 +797,10 @@ function startPosts(){
 
                 const likes = Number(post.likes) || 0;
                 const comments = Number(post.comments) || 0;
-                const reposts = Number(post.reposts) || 0;
 
                 html += `
 
-<article class="post-card" data-post-id="${safeId}">
+<article class="post-card" data-post-id="${safeId}" data-uid="${safeUid}">
 
     <div class="user-info">
 
@@ -837,7 +826,7 @@ function startPosts(){
             class="post-menu"
             type="button"
             aria-label="Post options"
-            onclick="postOptions('${safeId}')"
+            onclick="postOptions('${safeId}', this)"
         >${ICON.dots}</button>
 
     </div>
@@ -845,19 +834,6 @@ function startPosts(){
     ${text ? `<div class="post-text">${text}</div>` : ""}
 
     ${media}
-
-    <div class="post-stats">
-
-        <div class="stat-left">
-            ${likes > 0 ? `${ICON.heart}<span>${likes}</span>` : ""}
-        </div>
-
-        <div class="stat-right">
-            ${comments > 0 ? `<span>${comments} comments</span>` : ""}
-            ${reposts > 0 ? `<span>${reposts} reposts</span>` : ""}
-        </div>
-
-    </div>
 
     <div class="post-buttons">
 
@@ -869,12 +845,8 @@ function startPosts(){
             ${ICON.comment}<span>${comments}</span>
         </button>
 
-        <button type="button" aria-label="Repost" onclick="repostPost('${safeId}')">
-            ${ICON.repost}<span>${reposts}</span>
-        </button>
-
         <button type="button" aria-label="Share" onclick="sharePost('${safeId}')">
-            ${ICON.share}<span>Share</span>
+            ${ICON.share}<span>${Number(post.shares) || 0}</span>
         </button>
 
     </div>
@@ -938,21 +910,128 @@ startPosts();
 
 
 // ============================================================
-// POST OPTIONS
+// POST OPTIONS (three dots menu)
 // ============================================================
 
-window.postOptions = function(postId){
+// Admins have a document in "admins", the owner has one in "Owner"
+// (the same check the Admin Panel uses)
+async function isStaff(uid){
 
-    const choice = confirm(
-        "Post options\n\nOK = Delete (only if it is your post)\nCancel = Close"
-    );
+    const exists = async name => {
+        try{
+            return (await getDoc(doc(db, name, uid))).exists();
+        }catch(error){
+            return false;
+        }
+    };
 
-    if(!choice){
+    const results = await Promise.all([exists("admins"), exists("Owner")]);
+
+    return results.includes(true);
+}
+
+function closePostMenu(){
+    document.querySelector(".post-options")?.remove();
+}
+
+function menuItem(label, action, danger = false){
+
+    const button = document.createElement("button");
+
+    button.type = "button";
+    button.textContent = label;
+    button.className = danger ? "danger" : "";
+
+    button.addEventListener("click", () => {
+        closePostMenu();
+        action();
+    });
+
+    return button;
+}
+
+window.postOptions = async function(postId, dotsButton){
+
+    const card = dotsButton.closest(".post-card");
+
+    // Tapping the dots again closes the menu
+    const wasOpen = card.querySelector(".post-options");
+
+    closePostMenu();
+
+    if(wasOpen){
         return;
     }
 
-    deletePost(postId);
+    const menu = document.createElement("div");
+    menu.className = "post-options";
+    menu.appendChild(menuItem("Report post", () => reportPost(postId)));
+    card.appendChild(menu);
+
+    const user = auth.currentUser;
+
+    if(!user){
+        return;
+    }
+
+    // Delete shows only for the creator, an admin or the owner
+    if(card.dataset.uid === user.uid || await isStaff(user.uid)){
+        menu.appendChild(menuItem("Delete post", () => deletePost(postId), true));
+    }
 };
+
+// Tapping anywhere else closes the menu
+document.addEventListener("click", event => {
+
+    if(!event.target.closest(".post-menu, .post-options")){
+        closePostMenu();
+    }
+});
+
+
+// ============================================================
+// REPORT POST (shows in the Admin Panel under Reports)
+// ============================================================
+
+async function reportPost(postId){
+
+    const user = auth.currentUser;
+
+    if(!user){
+        alert("Please login first.");
+        return;
+    }
+
+    const reason = prompt("Why are you reporting this post?")?.trim();
+
+    if(!reason){
+        return;
+    }
+
+    try{
+
+        const details = `${reason}\n\nPost ID: ${postId}\n` +
+            `${window.location.origin}/comments.html?postId=${encodeURIComponent(postId)}`;
+
+        // Same fields the Admin Panel reads and writes
+        await addDoc(collection(db, "reports"), {
+            uid: user.uid,
+            email: user.email || "",
+            category: "Abuse or inappropriate content",
+            details: details.slice(0, 4000),
+            status: "open",
+            createdAt: serverTimestamp()
+        });
+
+        alert("Report sent. Thank you.");
+
+    }catch(error){
+
+        console.error("Report post error:", error);
+
+        alert("Unable to send report.");
+    }
+}
 
 
 // ============================================================
@@ -978,8 +1057,8 @@ async function deletePost(postId){
             return;
         }
 
-        if(postSnap.data().uid !== user.uid){
-            alert("You can only delete your own posts.");
+        if(postSnap.data().uid !== user.uid && !(await isStaff(user.uid))){
+            alert("You are not allowed to delete this post.");
             return;
         }
 
@@ -1185,62 +1264,6 @@ window.likePost = async function(postId){
 window.openComments = function(postId){
 
     window.location.href = `comments.html?postId=${encodeURIComponent(postId)}`;
-};
-
-
-// ============================================================
-// REPOST
-// ============================================================
-
-window.repostPost = async function(postId){
-
-    const user = auth.currentUser;
-
-    if(!user){
-        alert("Please login first.");
-        return;
-    }
-
-    try{
-
-        const postRef = doc(db, "posts", postId);
-        const repostRef = doc(db, "postReposts", `${postId}_${user.uid}`);
-
-        const reposted = await runTransaction(db, async transaction => {
-
-            const post = await transaction.get(postRef);
-
-            if(!post.exists()){
-                return null;
-            }
-
-            const mine = await transaction.get(repostRef);
-
-            if(mine.exists()){
-                transaction.delete(repostRef);
-                transaction.update(postRef, { reposts: increment(-1) });
-                return false;
-            }
-
-            transaction.set(repostRef, {
-                postId,
-                uid: user.uid,
-                createdAt: serverTimestamp()
-            });
-            transaction.update(postRef, { reposts: increment(1) });
-            return true;
-        });
-
-        if(reposted === null){
-            alert("Post not found.");
-            return;
-        }
-
-        alert(reposted ? "Post reposted" : "Repost removed");
-
-    }catch(error){
-        console.error("Repost error:", error);
-    }
 };
 
 
@@ -2040,7 +2063,10 @@ if(row && row !== document.body){
             "afterbegin",
             `<svg viewBox="0 0 24 24" aria-hidden="true">${icons[label]}</svg>`
         );
-        element.addEventListener("click", () => select(element));
+        // Videos has no content yet, so it goes back to Posts
+        element.addEventListener("click", () =>
+            select(label === "Videos" ? tabs[0].element : element)
+        );
     });
 
     select(tabs[0]?.element);
