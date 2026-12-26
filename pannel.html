@@ -13,7 +13,6 @@
 details{margin-top:10px;border:1px solid var(--line);border-radius:14px;background:#0b1626;padding:0 12px}details[open]{padding-bottom:12px}summary{padding:14px 2px;font-weight:800;cursor:pointer}.refresh{display:flex;margin:0 0 10px auto;padding:6px 10px;font-size:12px}.check{display:flex;gap:8px;align-items:center;margin:10px 0}
 @media(max-width:650px){body{padding:19px 12px 35px}.grid{grid-template-columns:1fr}.nav-btn{padding:10px 12px;font-size:12px}.topline{align-items:flex-start}.panel{border-radius:15px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation:none!important;transition:none!important}}
-#adminNav,#ownerNav{display:none!important}
 </style>
 </head>
 <body>
@@ -26,8 +25,8 @@ details{margin-top:10px;border:1px solid var(--line);border-radius:14px;backgrou
     <button class="nav-btn report" data-view="report"><b>⚑</b>Report</button>
     <button class="nav-btn contact" data-view="contact"><b>✉</b>Contact</button>
     <button class="nav-btn rules" data-view="rules"><b>▤</b>Rules</button>
-    <button class="nav-btn admin hidden" data-view="admin" id="adminNav"><b>⚙</b>Admin</button>
-    <button class="nav-btn owner hidden" data-view="owner" id="ownerNav"><b>♛</b>Owner</button>
+    <a class="nav-btn admin hidden" href="staff/admin.html" id="adminNav"><b>⚙</b>Admin</a>
+    <a class="nav-btn owner hidden" href="staff/owner.html" id="ownerNav"><b>♛</b>Owner</a>
   </nav>
   <div id="globalNotice" class="notice hidden" role="status"></div>
 
@@ -360,10 +359,10 @@ $("settingsForm").addEventListener("submit",async e=>{e.preventDefault();if(!isO
   catch(err){setStatus("settingsStatus","Could not save: "+err.message,"error");}});
 [["refreshComments",loadComments],["refreshVideos",loadVideos],["refreshChats",loadChats],["refreshWallet",loadWallet],["refreshSettings",loadSettings]].forEach(([id,fn])=>{$(id).addEventListener("click",fn);$(id).parentElement.addEventListener("toggle",ev=>{if(ev.target.open)fn();});});
 
-// Admin and Owner are not in the button row: open them with #admin or #owner
+// Old #admin and #owner links go to the staff pages
 function openFromAddress(){
   const view=location.hash.slice(1);
-  if((view==="admin"&&isAdmin)||(view==="owner"&&isOwner)) document.querySelector(`[data-view="${view}"]`).click();
+  if((view==="admin"&&isAdmin)||(view==="owner"&&isOwner)) location.replace(`staff/${view}.html`);
 }
 window.addEventListener("hashchange",openFromAddress);
 
