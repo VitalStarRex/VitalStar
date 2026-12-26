@@ -696,7 +696,16 @@ const postsQuery = query(
 // LOAD FEED
 // ============================================================
 
-onSnapshot(
+// Posts only load while the Posts button is highlighted
+let stopPosts = null;
+
+function startPosts(){
+
+    if(stopPosts){
+        return;
+    }
+
+    stopPosts = onSnapshot(
 
     postsQuery,
 
@@ -774,6 +783,11 @@ onSnapshot(
                     };
                 })
             );
+
+            // Another button was tapped while profiles were loading
+            if(!stopPosts){
+                return;
+            }
 
             let html = "";
 
@@ -896,7 +910,31 @@ onSnapshot(
 
         hideVitalStarLoader();
     }
-);
+    );
+}
+
+function hidePosts(){
+
+    stopPosts?.();
+    stopPosts = null;
+
+    hideVitalStarLoader();
+
+    // Remove only post items, so other tabs' content is left alone
+    feed?.querySelectorAll(".post-card, .vs-empty, .vs-error")
+        .forEach(element => element.remove());
+}
+
+window.addEventListener("vs:tab", event => {
+
+    if(event.detail === "Posts"){
+        startPosts();
+    }else{
+        hidePosts();
+    }
+});
+
+startPosts();
 
 
 // ============================================================
@@ -1896,7 +1934,7 @@ if("serviceWorker" in navigator){
 }
 
 // ############################################################
-// FEED BUTTONS (Posts, Videos, Communities, VitalAds)
+// FEED BUTTONS (Posts, Videos, Communities)
 // ############################################################
 
 {
@@ -1904,15 +1942,13 @@ if("serviceWorker" in navigator){
 const icons = {
     Posts: '<rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8 8h8M8 12h8M8 16h5"/>',
     Videos: '<rect x="3" y="5" width="18" height="14" rx="4"/><path d="M10 9l5 3-5 3z"/>',
-    Communities: '<circle cx="12" cy="8" r="3"/><path d="M6.5 19a5.5 5.5 0 0 1 11 0"/><circle cx="4.8" cy="10.5" r="2"/><circle cx="19.2" cy="10.5" r="2"/>',
-    VitalAds: '<path d="M4 10v4h3l9 5V5l-9 5z"/><path d="M19 9a4 4 0 0 1 0 6M7 14l1.5 6H11l-1-5"/>'
+    Communities: '<circle cx="12" cy="8" r="3"/><path d="M6.5 19a5.5 5.5 0 0 1 11 0"/><circle cx="4.8" cy="10.5" r="2"/><circle cx="19.2" cy="10.5" r="2"/>'
 };
 
 const colors = {
     Posts: "#4d8dff",
     Videos: "#ff4d7d",
-    Communities: "#32df72",
-    VitalAds: "#ffc24b"
+    Communities: "#32df72"
 };
 
 // Find the row by its labels, so the buttons keep their current actions
@@ -1934,7 +1970,7 @@ if(row && row !== document.body){
 
     css.textContent = `
         .vs-tabs{
-            display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;
+            display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;
             gap:8px!important;overflow:visible!important;
         }
         .vs-tab{
@@ -1970,6 +2006,15 @@ if(row && row !== document.body){
 
     document.head.appendChild(css);
 
+    // Remove the VitalAds button from the row
+    let adsButton = last;
+
+    while(adsButton.parentElement !== row){
+        adsButton = adsButton.parentElement;
+    }
+
+    adsButton.remove();
+
     row.classList.add("vs-tabs");
 
     const tabs = Object.keys(icons)
@@ -1977,7 +2022,15 @@ if(row && row !== document.body){
         .filter(tab => tab.element);
 
     const select = chosen => tabs.forEach(tab => {
-        tab.element.classList.toggle("is-active", tab.element === chosen);
+
+        const active = tab.element === chosen;
+
+        tab.element.classList.toggle("is-active", active);
+
+        // Tell the feed which button is highlighted
+        if(active){
+            window.dispatchEvent(new CustomEvent("vs:tab", { detail: tab.label }));
+        }
     });
 
     tabs.forEach(({ label, element }) => {
