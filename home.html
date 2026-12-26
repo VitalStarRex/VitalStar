@@ -750,20 +750,6 @@ body:has(#videoView:not([hidden])) .bottom-nav{z-index:2001}
 
 /* Calm + button: no pulse, only a faint steady glow */
 .bottom-nav a.create-btn{animation:none!important;filter:none!important;box-shadow:0 0 6px rgba(61,123,255,.35)!important}
-
-/* Homepage layout */
-.compatibility-text{text-align:left!important;margin:4px 4px 12px!important;padding:0!important}
-.compatibility-text h2{font-size:22px!important}
-.compatibility-text p{font-size:14px!important}
-#createPost{margin-bottom:12px}
-.quick-row{gap:10px;margin-bottom:16px}
-.quick-row a{flex:1 1 0;display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;font-size:15px}
-.quick-row .ic{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.friends-section{margin-bottom:16px}
-
-.quick-row{gap:6px}
-.quick-row a{flex:1 0 auto;gap:5px;font-size:13px;padding:11px 8px}
-.quick-row .ic{width:19px;height:19px}
 </style>
 </head>
 <body>
@@ -881,19 +867,6 @@ document.addEventListener("click", function(event){
 <!-- ======================= MAIN ======================= -->
 <main class="container">
 
-    <div class="compatibility-text">
-        <h2 id="welcomeText">Good Day...</h2>
-        <p id="welcomeSub">Welcome back to VitalStar</p>
-    </div>
-
-    <!-- 2. CREATE POST (filled by post.js) -->
-    <div id="createPost"></div>
-
-    <nav class="quick-row" aria-label="Quick links">
-        <a href="reals/reals.html" id="videosBtn"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="4"/><path d="m10 9 5 3-5 3z"/></svg>Videos</a>
-        <a href="groups.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3"/><path d="M6.5 20a5.5 5.5 0 0 1 11 0M4 9.5h.01M20 9.5h.01"/></svg>Communities</a>
-    </nav>
-
     <!-- 1. RECENTLY ACTIVE FRIEND CARDS (filled by the script below) -->
     <section class="friends-section" aria-labelledby="friendsTitle">
 
@@ -906,10 +879,19 @@ document.addEventListener("click", function(event){
 
     </section>
 
+    <nav class="quick-row" aria-label="Quick links">
+        <a href="#feed">Posts</a>
+        <a href="reals/reals.html" id="videosBtn">Videos</a>
+        <a href="groups.html">Communities</a>
+    </nav>
 
+    <!-- 2. CREATE POST (filled by post.js) -->
+    <div id="createPost"></div>
 
-
-
+    <div class="compatibility-text">
+        <h2 id="welcomeText">Good Day...</h2>
+        <p id="welcomeSub">Welcome back to VitalStar</p>
+    </div>
 
     <!-- 3. FEED -->
     <div id="feed"></div>
