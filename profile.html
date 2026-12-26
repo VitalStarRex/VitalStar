@@ -66,9 +66,14 @@ body{background:var(--vs-bg);color:var(--vs-text);min-height:100dvh;overflow-x:h
 #friendBtn.friend-pending{background:var(--vs-card);border-color:var(--vs-gold);color:var(--vs-gold)}
 #friendBtn.friend-accept{background:var(--vs-card);border-color:var(--vs-green);color:var(--vs-green)}
 
-/* VIP BADGE (beside the profile picture) */
+/* VIP BADGE (beside the profile picture) - dark navy for each theme */
+:root[data-theme="light"]{--vip-bg:linear-gradient(120deg,#132a5e,#0a1640);--vip-border:#0a1640;--vip-glow:0 4px 12px rgba(10,22,64,.3)}
+:root[data-theme="dark"]{--vip-bg:linear-gradient(120deg,#1b3a7a,#0a1640);--vip-border:#5b7fd6;--vip-glow:0 0 14px rgba(70,110,220,.55)}
 .profile-info{position:relative}
-.vip-badge{position:absolute;left:112px;top:10px;padding:5px 14px;border-radius:999px;background:linear-gradient(120deg,#ffe58a,#ffb300);color:#3a2600;font-size:13px;font-weight:900;letter-spacing:.06em;box-shadow:0 0 14px rgba(255,190,40,.5)}
+.profile-image-box{z-index:2}
+.vip-badge{position:absolute;left:112px;top:10px;padding:5px 14px;border-radius:999px;background:var(--vip-bg);border:1px solid var(--vip-border);color:#fff;font-size:13px;font-weight:900;letter-spacing:.06em;box-shadow:var(--vip-glow)}
+.vip-badge{display:inline-flex;align-items:center;gap:5px}
+.vip-badge svg{width:18px;height:18px}
 .vip-badge[hidden]{display:none}
 
 /* TABS */
@@ -170,7 +175,7 @@ body{background:var(--vs-bg);color:var(--vs-text);min-height:100dvh;overflow-x:h
     </div>
 
     <div class="profile-info">
-        <span id="vipBadge" class="vip-badge" hidden>💎 VIP</span>
+        <span id="vipBadge" class="vip-badge" hidden>VIP<svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="23.8,12.0 23.4,13.1 22.4,14.1 21.3,14.8 20.7,15.6 20.6,16.6 20.8,17.9 20.8,19.3 20.3,20.3 19.3,20.8 17.9,20.8 16.6,20.6 15.6,20.7 14.8,21.3 14.1,22.4 13.1,23.4 12.0,23.8 10.9,23.4 9.9,22.4 9.2,21.3 8.4,20.7 7.4,20.6 6.1,20.8 4.7,20.8 3.7,20.3 3.2,19.3 3.2,17.9 3.4,16.6 3.3,15.6 2.7,14.8 1.6,14.1 0.6,13.1 0.2,12.0 0.6,10.9 1.6,9.9 2.7,9.2 3.3,8.4 3.4,7.4 3.2,6.1 3.2,4.7 3.7,3.7 4.7,3.2 6.1,3.2 7.4,3.4 8.4,3.3 9.2,2.7 9.9,1.6 10.9,0.6 12.0,0.2 13.1,0.6 14.1,1.6 14.8,2.7 15.6,3.3 16.6,3.4 17.9,3.2 19.3,3.2 20.3,3.7 20.8,4.7 20.8,6.1 20.6,7.4 20.7,8.4 21.3,9.2 22.4,9.9 23.4,10.9" fill="#1d9bf0"/><path d="M7.5 12.3l3 3 6-6.3" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
         <div id="profileLoading" class="vs-loader-slot"></div>
 
         <h1 id="fullName">Loading...</h1>
