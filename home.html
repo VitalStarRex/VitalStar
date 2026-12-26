@@ -66,10 +66,12 @@ body{background:var(--vs-bg);color:var(--vs-text);min-height:100dvh;overflow-x:h
 #friendBtn.friend-pending{background:var(--vs-card);border-color:var(--vs-gold);color:var(--vs-gold)}
 #friendBtn.friend-accept{background:var(--vs-card);border-color:var(--vs-green);color:var(--vs-green)}
 
-/* VIP BADGE (beside the profile picture) */
+/* VIP BADGE (beside the profile picture) - dark navy for each theme */
+:root[data-theme="light"]{--vip-bg:linear-gradient(120deg,#132a5e,#0a1640);--vip-border:#0a1640;--vip-glow:0 4px 12px rgba(10,22,64,.3)}
+:root[data-theme="dark"]{--vip-bg:linear-gradient(120deg,#1b3a7a,#0a1640);--vip-border:#5b7fd6;--vip-glow:0 0 14px rgba(70,110,220,.55)}
 .profile-info{position:relative}
 .profile-image-box{z-index:2}
-.vip-badge{position:absolute;left:112px;top:10px;padding:5px 14px;border-radius:999px;background:linear-gradient(120deg,#ffe58a,#ffb300);color:#3a2600;font-size:13px;font-weight:900;letter-spacing:.06em;box-shadow:0 0 14px rgba(255,190,40,.5)}
+.vip-badge{position:absolute;left:112px;top:10px;padding:5px 14px;border-radius:999px;background:var(--vip-bg);border:1px solid var(--vip-border);color:#fff;font-size:13px;font-weight:900;letter-spacing:.06em;box-shadow:var(--vip-glow)}
 .vip-badge{display:inline-flex;align-items:center;gap:5px}
 .vip-badge svg{width:18px;height:18px}
 .vip-badge[hidden]{display:none}
