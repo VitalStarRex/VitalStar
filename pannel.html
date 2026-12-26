@@ -13,13 +13,13 @@
 details{margin-top:10px;border:1px solid var(--line);border-radius:14px;background:#0b1626;padding:0 12px}details[open]{padding-bottom:12px}summary{padding:14px 2px;font-weight:800;cursor:pointer}.refresh{display:flex;margin:0 0 10px auto;padding:6px 10px;font-size:12px}.check{display:flex;gap:8px;align-items:center;margin:10px 0}
 @media(max-width:650px){body{padding:19px 12px 35px}.grid{grid-template-columns:1fr}.nav-btn{padding:10px 12px;font-size:12px}.topline{align-items:flex-start}.panel{border-radius:15px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation:none!important;transition:none!important}}
+.home-btn{flex:none;padding:8px 14px}.topline .userline{min-width:0;overflow-wrap:anywhere}@media(max-width:650px){.topline{align-items:center}}h1{margin-bottom:18px}
 </style>
 </head>
 <body>
 <main>
-  <div class="topline"><div class="eyebrow">VitalStar • Community</div><div class="userline" id="userState">Checking sign-in…</div></div>
+  <div class="topline"><a class="btn home-btn" href="home.html">🏠 Home</a><div class="userline" id="userState">Checking sign-in…</div></div>
   <h1>VitalStar Control Center</h1>
-  <p class="intro">Help, support and account administration in one place.</p>
   <nav class="quick-nav" aria-label="Control center navigation">
     <button class="nav-btn help" data-view="help" aria-current="page"><b>❔</b>Help</button>
     <button class="nav-btn report" data-view="report"><b>⚑</b>Report</button>
