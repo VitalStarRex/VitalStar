@@ -14,7 +14,7 @@ import {
 
 import {
     doc, getDoc, setDoc, deleteDoc, collection, query, where, getDocs,
-    addDoc, runTransaction, increment, serverTimestamp
+    addDoc, updateDoc, runTransaction, increment, serverTimestamp
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 import {
@@ -2004,11 +2004,11 @@ function fillAbout(data, viewingOwn) {
         verified:
             data.adminVerified === true
                 ? "Verified"
-                : "Not verified",
+                : "Not verified yet",
         plus:
             data.vitalstarPlus === true || data.isPlus === true || data.plus === true
                 ? "Active"
-                : "Not active",
+                : "Not a Plus member yet",
         communities: countOf(data, "communities", "communitiesCount"),
         badges: pick(data, ["badges"]) || countOf(data, "", "badgesCount")
     });
