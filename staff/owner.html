@@ -21,6 +21,9 @@ details{margin-top:10px;border:1px solid var(--line);border-radius:14px;backgrou
 .tabs button[aria-pressed="true"]{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold) inset;color:var(--gold)}
 #ownerPanel details>summary{display:none}#ownerPanel details{padding:12px}#ownerPanel details:not([open]){display:none}
 #adminRoleForm{margin-bottom:10px}
+.subtabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-bottom:10px}
+.subtabs .btn{white-space:normal;padding:9px 4px;font-size:11.5px;line-height:1.3}
+.subtabs .btn[aria-pressed="true"]{border-color:var(--gold);color:var(--gold)}
 </style>
 </head>
 <body>
@@ -102,7 +105,7 @@ details{margin-top:10px;border:1px solid var(--line);border-radius:14px;backgrou
 <details id="tabAdmins" open><summary>Administrators</summary><form id="adminRoleForm" class="tile"><div class="field"><label for="adminEmail">User email</label><input id="adminEmail" type="email" required placeholder="name@example.com"></div><button class="btn primary" type="submit">Add administrator</button><div class="status" id="adminRoleStatus" aria-live="polite"></div></form>
 <button class="btn refresh" type="button" id="refreshAdmins">↻ Refresh</button><div id="adminList" class="scroll"><div class="list-empty">No administrators loaded.</div></div></details>
 <details id="tabRoles"><summary>Admins and owners</summary><button class="btn refresh" type="button" id="refreshRoles">↻ Refresh</button><div id="rolesList" class="scroll"><div class="list-empty">No roles loaded.</div></div></details>
-<details id="tabWallet"><summary>Wallet and payments</summary><button class="btn refresh" type="button" id="refreshWallet">↻ Refresh</button><div id="walletList" class="scroll"><div class="list-empty">Tap Refresh to load.</div></div></details>
+<details id="tabWallet"><summary>Wallet and payments</summary><button class="btn refresh" type="button" id="refreshWallet">↻ Refresh</button><div class="subtabs"><button type="button" class="btn" data-wallet="history" aria-pressed="true">Transaction History</button><button type="button" class="btn" data-wallet="balances" aria-pressed="false">User Balance</button><button type="button" class="btn" data-wallet="fees" aria-pressed="false">Purchase Fees</button></div><div id="walletList" class="scroll"><div class="list-empty">Tap Refresh to load.</div></div></details>
 <details id="tabSettings"><summary>Website settings</summary><button class="btn refresh" type="button" id="refreshSettings">↻ Refresh</button><form id="settingsForm"><div class="field"><label for="setAnnouncement">Announcement</label><textarea id="setAnnouncement" maxlength="500"></textarea></div><label class="check"><input type="checkbox" id="setMaintenance"> Maintenance mode</label><button class="btn primary" type="submit" disabled>Save settings</button><div class="status" id="settingsStatus" aria-live="polite"></div></form></details>
 </section>
   <div class="footer">CONNECT • SHARE • SHINE</div>
@@ -118,7 +121,7 @@ setTimeout(() => {
 </script>
 <script type="module">
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { collection, doc, getDoc, getDocs, addDoc, getCountFromServer, updateDoc, deleteDoc, setDoc, serverTimestamp, query, orderBy, limit, where } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { collectionGroup, collection, doc, getDoc, getDocs, addDoc, getCountFromServer, updateDoc, deleteDoc, setDoc, serverTimestamp, query, orderBy, limit, where } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const $ = (id) => document.getElementById(id);
 
@@ -380,13 +383,57 @@ async function loadChats(){if(!isAdmin)return;const el=$("chatsList");el.textCon
       const record=makeRecord(safeText(x.name||"Unnamed group"),"Public group",[view]),box=document.createElement("div");record.append(box);el.append(record);});
     if(!el.children.length)el.textContent="No public groups found.";
   }catch(e){fail(el,"chats",e);}}
-async function loadWallet(){if(!isOwner)return;const el=$("walletList");el.textContent="Loading wallet records…";
-  try{const [users,deposits]=await Promise.all([getDocs(query(collection(db,"users"),limit(200))),getDocs(query(collection(db,"walletDeposits"),limit(100)))]);el.replaceChildren();
-    const naira=n=>"₦"+Number(n||0).toLocaleString("en-NG",{minimumFractionDigits:2});
-    users.forEach(d=>{const u=d.data(),bal=u.walletBalanceKobo!=null?u.walletBalanceKobo/100:Number(u.walletBalance||0);if(bal)el.append(makeRecord(safeText(u.fullName||u.username||"Unnamed user"),`${safeText(u.email||"No email")} • Balance: ${naira(bal)}`));});
-    deposits.forEach(d=>{const x=d.data();el.append(makeRecord("Deposit",`${x.amountKobo!=null?naira(x.amountKobo/100):naira(x.amount)} • ${safeText(x.status||"no status")} • ${tag(x.uid||x.userId)}`));});
-    if(!el.children.length)el.textContent="No balances or deposits.";
-  }catch(e){fail(el,"wallet records",e);}}
+// Friends receive 88% of a gift's price when they open it, so VitalStar's fee is 12%.
+const GIFT_FEE_PERCENT=12;
+const TASK_FEE_PERCENT=5; // ₦50 on a ₦1,000 task
+let walletView="history", walletRun=0;
+const naira=n=>"₦"+Number(n||0).toLocaleString("en-NG",{minimumFractionDigits:2,maximumFractionDigits:2});
+const money=(x,key)=>x[key+"Kobo"]!=null?Number(x[key+"Kobo"])/100:x[key]!=null?Number(x[key]):null;
+const millis=x=>x.createdAt?.toMillis?.()||0;
+const readAll=async name=>(await getDocs(collection(db,name))).docs.map(d=>d.data());
+// Every user's wallet records: users/{uid}/transactions, the same ones the wallet page shows
+const readTransactions=async()=>(await getDocs(collectionGroup(db,"transactions"))).docs.map(d=>({...d.data(),uid:d.ref.parent.parent?.id})).sort((a,b)=>millis(b)-millis(a));
+const amountOf=x=>Math.abs(x.amountKobo!=null?Number(x.amountKobo)/100:Number(x.amountNaira??x.amount??0));
+const labelOf=x=>safeText(x.description||x.title||String(x.type||"").replaceAll("_"," ")||"Wallet transaction");
+const isIncoming=x=>String(x.type).toLowerCase()==="gift_received"||/^gift received\b/i.test(x.description||x.title||"")||String(x.direction).toLowerCase()==="credit"||["deposit","task_earning","earning","credit"].includes(String(x.type).toLowerCase());
+const isPurchase=x=>!isIncoming(x)&&!/withdraw/i.test(x.type||"");
+function feeOf(x){const saved=money(x,"fee");if(saved!=null&&Number.isFinite(saved))return saved;
+  const percent=isGift(x)?GIFT_FEE_PERCENT:isTask(x)?TASK_FEE_PERCENT:null;
+  return percent==null?null:Math.round(amountOf(x)*percent)/100;}
+const kindText=x=>`${x.type||""} ${x.description||x.title||""}`;
+const isGift=x=>/gift/i.test(kindText(x)),isTask=x=>/task/i.test(kindText(x));
+function totalTile(label,value){const t=document.createElement("div");t.className="tile";t.style.marginBottom="8px";const p=document.createElement("p");p.textContent=label;const b=document.createElement("strong");b.textContent=value;b.style.cssText="font-size:22px;color:var(--gold)";t.append(p,b);return t;}
+async function loadWallet(){if(!isOwner)return;const el=$("walletList"),view=walletView,run=++walletRun;el.textContent="Loading wallet records…";
+  const out=[],note=text=>{const n=document.createElement("div");n.className="notice";n.textContent=text;out.push(n);};
+  try{
+    if(view==="balances"){
+      const rows=(await readAll("users")).map(u=>({u,bal:money(u,"walletBalance")||0})).filter(r=>r.bal).sort((a,b)=>b.bal-a.bal);
+      out.push(totalTile(`Total held by ${rows.length} user(s)`,naira(rows.reduce((t,r)=>t+r.bal,0))));
+      rows.forEach(({u,bal})=>out.push(makeRecord(safeText(u.fullName||u.username||"Unnamed user"),`${safeText(u.email||"No email")} • Balance: ${naira(bal)}`)));
+    }else if(view==="fees"){
+      const done=(await readTransactions()).filter(x=>isPurchase(x)&&!/fail|cancel|refund|revers|reject|pending/i.test(x.status||""));
+      const known=done.filter(x=>feeOf(x)!=null),missing=done.length-known.length;
+      const sum=list=>naira(list.reduce((t,x)=>t+feeOf(x),0)),start=new Date();start.setDate(1);start.setHours(0,0,0,0);
+      if(!done.length)note("No purchases found in users' transaction records.");
+      else{
+        out.push(totalTile("VitalStar fees, all time",known.length?sum(known):"Not known"),totalTile("This month",known.length?sum(known.filter(x=>millis(x)>=start.getTime())):"Not known"),totalTile("Purchases",`${done.length} (${known.length} with a fee)`));
+        if(missing)note(`${missing} purchase(s) have no known fee, so the totals leave them out.`);
+        const names=new Map((await getDocs(collection(db,"users"))).docs.map(d=>[d.id,d.data().username||d.data().fullName]));
+        done.forEach(x=>{const fee=feeOf(x),what=isGift(x)?`bought a gift of ${naira(amountOf(x))}`:isTask(x)?`posted a task of ${naira(amountOf(x))}`:`paid ${naira(amountOf(x))} (${labelOf(x)})`;
+          out.push(makeRecord(`${safeText(names.get(x.uid)||"Unknown user")} ${what}`,`${fee==null?"Fee not known":`Fee = ${naira(fee)}`}\n${dateLabel(x.createdAt)}`));});
+      }
+    }else{
+      const rows=await readTransactions();
+      rows.slice(0,100).forEach(x=>out.push(makeRecord(`${isIncoming(x)?"+":"-"}${naira(amountOf(x))} · ${labelOf(x)}`,`${tag(x.uid)} • ${safeText(x.status||"recorded")} • ${dateLabel(x.createdAt)}`)));
+      if(!rows.length)note("No transactions yet.");
+    }
+    if(run===walletRun)el.replaceChildren(...out);
+  }catch(e){if(run===walletRun)fail(el,"wallet records",e);}}
+document.querySelectorAll("[data-wallet]").forEach(button=>button.addEventListener("click",()=>{
+  walletView=button.dataset.wallet;
+  document.querySelectorAll("[data-wallet]").forEach(b=>b.setAttribute("aria-pressed",String(b===button)));
+  loadWallet();
+}));
 const settingsButton=$("settingsForm").querySelector("button");
 async function loadSettings(){if(!isOwner)return;settingsButton.disabled=true;
   try{const x=(await getDoc(doc(db,"settings","site"))).data()||{};$("setAnnouncement").value=x.announcement||"";$("setMaintenance").checked=x.maintenance===true;settingsButton.disabled=false;setStatus("settingsStatus","");}
