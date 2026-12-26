@@ -750,6 +750,32 @@ body:has(#videoView:not([hidden])) .bottom-nav{z-index:2001}
 
 /* Calm + button: no pulse, only a faint steady glow */
 .bottom-nav a.create-btn{animation:none!important;filter:none!important;box-shadow:0 0 6px rgba(61,123,255,.35)!important}
+
+/* ===== Posts / Videos / Groups buttons ===== */
+.quick-row{gap:8px;margin-bottom:14px}
+.quick-row a{
+    --tone:var(--vs-cyan);
+    display:flex;align-items:center;justify-content:center;gap:6px;
+    min-height:48px;padding:10px 8px;border-radius:16px;
+    font-size:12.5px;letter-spacing:.2px;
+    border:1px solid var(--vs-card-border);
+    border:1px solid color-mix(in srgb,var(--tone) 55%,transparent);
+    background:var(--vs-chip);
+    background:linear-gradient(180deg,color-mix(in srgb,var(--tone) 24%,transparent),color-mix(in srgb,var(--tone) 6%,transparent)),var(--vs-chip);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 6px 16px color-mix(in srgb,var(--tone) 22%,transparent);
+    transition:transform .15s,filter .2s;
+}
+.quick-row a::before{
+    content:"";flex:0 0 auto;width:18px;height:18px;background:var(--tone);
+    -webkit-mask:var(--icon) center/contain no-repeat;mask:var(--icon) center/contain no-repeat;
+}
+.quick-row a:nth-child(1){--icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 4h14v16H5zM9 9h6M9 13h6M9 17h3'/%3E%3C/svg%3E");color:#fff;border-color:rgba(255,255,255,.3);background:var(--vs-brand-grad)}
+.quick-row a:nth-child(1)::before{background:#fff}
+.quick-row a:nth-child(2){--tone:var(--vs-pink);--icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 6h12v12H3zM15 10l6-3v10l-6-3'/%3E%3C/svg%3E")}
+.quick-row a:nth-child(3){--tone:var(--vs-green);--icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.3' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='9' cy='8' r='3'/%3E%3Cpath d='M3 20a6 6 0 0 1 12 0M16 5a3 3 0 0 1 0 6M18 14a6 6 0 0 1 3 6'/%3E%3C/svg%3E")}
+.quick-row a:hover{filter:brightness(1.15)}
+.quick-row a:active{transform:scale(.95)}
+.quick-row a:focus-visible{outline:2px solid var(--vs-cyan);outline-offset:2px}
 </style>
 </head>
 <body>
@@ -795,7 +821,7 @@ body:has(#videoView:not([hidden])) .bottom-nav{z-index:2001}
 
         <a class="hd-tab t-videos" href="VitalTasks/index.html" aria-label="VitalTasks" title="VitalTasks"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="m8.5 12 2.5 2.5 4.5-5"/></svg><small>VitalTasks</small></a>
 
-        <a class="hd-tab t-groups" href="groups.html" aria-label="Communities" title="Communities"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3"/><circle cx="5" cy="10" r="2.2"/><circle cx="19" cy="10" r="2.2"/><path d="M6.5 20a5.5 5.5 0 0 1 11 0"/><path d="M1.5 18a3.6 3.6 0 0 1 4-3.4M22.5 18a3.6 3.6 0 0 0-4-3.4"/></svg><small>Communities</small></a>
+        <a class="hd-tab t-groups" href="groups.html" aria-label="Groups" title="Groups"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3"/><circle cx="5" cy="10" r="2.2"/><circle cx="19" cy="10" r="2.2"/><path d="M6.5 20a5.5 5.5 0 0 1 11 0"/><path d="M1.5 18a3.6 3.6 0 0 1 4-3.4M22.5 18a3.6 3.6 0 0 0-4-3.4"/></svg><small>Groups</small></a>
 
         <a class="hd-tab t-games" href="games/index.html" aria-label="Games" title="Games"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 8h10a4.5 4.5 0 0 1 4.4 5.4l-.8 3.6a2.6 2.6 0 0 1-4.3 1.3L14 16h-4l-2.3 2.3a2.6 2.6 0 0 1-4.3-1.3l-.8-3.6A4.5 4.5 0 0 1 7 8z"/><path d="M8 11v3M6.5 12.5h3"/><circle cx="15.5" cy="11.5" r=".6"/><circle cx="17.5" cy="13.5" r=".6"/></svg><small>Games</small></a>
 
@@ -882,7 +908,7 @@ document.addEventListener("click", function(event){
     <nav class="quick-row" aria-label="Quick links">
         <a href="#feed">Posts</a>
         <a href="reals/reals.html" id="videosBtn">Videos</a>
-        <a href="groups.html">Communities</a>
+        <a href="groups.html">Groups</a>
     </nav>
 
     <!-- 2. CREATE POST (filled by post.js) -->
