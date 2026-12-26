@@ -15,11 +15,21 @@ const followers = document.getElementById("followers");
 
 const profileUid = new URLSearchParams(window.location.search).get("uid");
 
-let busy = false;
+let saved = null;    // what Firebase has (null = still loading)
+let wanted = null;   // what the screen shows after your taps
+let saving = false;
 
 function showState(isFollowing) {
     followBtn.textContent = isFollowing ? "✓ Following" : "➕ Follow";
     followBtn.setAttribute("aria-pressed", String(isFollowing));
+}
+
+// Add 1 or take away 1 from the number on the screen
+function changeCount(step) {
+    const now = Number(followers?.textContent);
+    if (followers && Number.isInteger(now)) {
+        followers.textContent = Math.max(0, now + step);
+    }
 }
 
 // Show the correct button as soon as the page opens, and keep it current
@@ -38,7 +48,12 @@ async function watchFollowState() {
 
     onSnapshot(
         doc(db, "users", user.uid, "following", profileUid),
-        (snap) => showState(snap.exists()),
+        (snap) => {
+            // While saving, don't let older data undo a newer tap
+            if (saving) return;
+            saved = wanted = snap.exists();
+            showState(saved);
+        },
         (error) => console.error("Follow state:", error)
     );
 }
@@ -72,63 +87,89 @@ async function notifyFollow(user) {
     }
 }
 
-followBtn.addEventListener("click", async () => {
+// Save "follow" (true) or "unfollow" (false) to Firebase
+function writeFollow(user, follow) {
 
-    const user = auth.currentUser;
+    const followingRef = doc(db, "users", user.uid, "following", profileUid);
+    const followerRef = doc(db, "users", profileUid, "followers", user.uid);
+    const myRef = doc(db, "users", user.uid);
+    const profileRef = doc(db, "users", profileUid);
 
-    if (!user || !profileUid || profileUid === user.uid || busy) return;
+    // Both records and both counts change together, or not at all
+    return runTransaction(db, async (transaction) => {
 
-    busy = true;
-    followBtn.disabled = true;
+        const existing = await transaction.get(followingRef);
+
+        // Already saved that way, so don't count it twice
+        if (existing.exists() === follow) return;
+
+        const step = follow ? 1 : -1;
+
+        if (follow) {
+            transaction.set(followingRef, { followedAt: serverTimestamp() });
+            transaction.set(followerRef, { followedAt: serverTimestamp() });
+        } else {
+            transaction.delete(followingRef);
+            transaction.delete(followerRef);
+        }
+
+        transaction.update(myRef, { followingCount: increment(step) });
+        transaction.update(profileRef, { followersCount: increment(step) });
+    });
+}
+
+async function save(user) {
+
+    if (saving) return; // the loop below will pick up the new tap
+
+    saving = true;
 
     try {
 
-        const followingRef = doc(db, "users", user.uid, "following", profileUid);
-        const followerRef = doc(db, "users", profileUid, "followers", user.uid);
-        const myRef = doc(db, "users", user.uid);
-        const profileRef = doc(db, "users", profileUid);
-
-        // Both records and both counts change together, or not at all
-        const nowFollowing = await runTransaction(db, async (transaction) => {
-
-            const existing = await transaction.get(followingRef);
-            const step = existing.exists() ? -1 : 1;
-
-            if (existing.exists()) {
-                transaction.delete(followingRef);
-                transaction.delete(followerRef);
-            } else {
-                transaction.set(followingRef, { followedAt: serverTimestamp() });
-                transaction.set(followerRef, { followedAt: serverTimestamp() });
-            }
-
-            transaction.update(myRef, { followingCount: increment(step) });
-            transaction.update(profileRef, { followersCount: increment(step) });
-
-            return step === 1;
-        });
-
-        showState(nowFollowing);
-
-        if (nowFollowing) await notifyFollow(user);
-
-        // Show the saved total rather than guessing from the screen
-        const profile = await getDoc(profileRef);
-
-        if (followers && profile.exists()) {
-            followers.textContent = Math.max(0, profile.data().followersCount || 0);
+        // Keep saving until Firebase matches the screen
+        while (saved !== wanted) {
+            const target = wanted;
+            await writeFollow(user, target);
+            saved = target;
+            if (target) notifyFollow(user); // no await: don't make taps wait
         }
 
     } catch (error) {
 
+        // Saving failed: put the old button and number back
+        if (wanted !== saved) changeCount(saved ? 1 : -1);
+        wanted = saved;
+        showState(saved);
         console.error(error);
         alert(error.message);
 
     } finally {
-
-        busy = false;
-        followBtn.disabled = false;
+        saving = false;
     }
+
+    // Then show the saved total, in case other people followed too
+    try {
+        const profile = await getDoc(doc(db, "users", profileUid));
+        if (followers && profile.exists() && !saving && saved === wanted) {
+            followers.textContent = Math.max(0, profile.data().followersCount || 0);
+        }
+    } catch (error) {
+        console.warn("Follower count:", error);
+    }
+}
+
+followBtn.addEventListener("click", () => {
+
+    const user = auth.currentUser;
+
+    if (!user || !profileUid || profileUid === user.uid || wanted === null) return;
+
+    // Change the screen first, save second
+    wanted = !wanted;
+    showState(wanted);
+    changeCount(wanted ? 1 : -1);
+
+    save(user);
 });
 
 watchFollowState();
