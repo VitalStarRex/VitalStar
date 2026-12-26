@@ -407,14 +407,34 @@ async function starRank(uid) {
     return found ? found[1] : "⭐ Newbie Star";
 }
 
+// Blue VIP badge, the same as on Home and Comments
+const VIP_BADGE = `<span class="vip" role="img" aria-label="VIP" title="VIP">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path class="seal" d="M12.00 0.35L12.38 0.38L12.76 0.47L13.12 0.62L13.47 0.83L13.80 1.10L14.09 1.51L14.35 1.92L14.62 2.21L14.89 2.46L15.17 2.68L15.44 2.85L15.73 2.99L16.03 3.10L16.36 3.17L16.70 3.21L17.07 3.22L17.47 3.21L17.94 3.10L18.43 3.02L18.86 3.06L19.25 3.16L19.62 3.31L19.95 3.51L20.24 3.76L20.49 4.05L20.69 4.38L20.84 4.75L20.94 5.14L20.98 5.57L20.90 6.06L20.79 6.53L20.78 6.93L20.79 7.30L20.83 7.64L20.90 7.97L21.01 8.27L21.15 8.56L21.32 8.83L21.54 9.11L21.79 9.38L22.08 9.65L22.49 9.91L22.90 10.20L23.17 10.53L23.38 10.88L23.53 11.24L23.62 11.62L23.65 12.00L23.62 12.38L23.53 12.76L23.38 13.12L23.17 13.47L22.90 13.80L22.49 14.09L22.08 14.35L21.79 14.62L21.54 14.89L21.32 15.17L21.15 15.44L21.01 15.73L20.90 16.03L20.83 16.36L20.79 16.70L20.78 17.07L20.79 17.47L20.90 17.94L20.98 18.43L20.94 18.86L20.84 19.25L20.69 19.62L20.49 19.95L20.24 20.24L19.95 20.49L19.62 20.69L19.25 20.84L18.86 20.94L18.43 20.98L17.94 20.90L17.47 20.79L17.07 20.78L16.70 20.79L16.36 20.83L16.03 20.90L15.73 21.01L15.44 21.15L15.17 21.32L14.89 21.54L14.62 21.79L14.35 22.08L14.09 22.49L13.80 22.90L13.47 23.17L13.12 23.38L12.76 23.53L12.38 23.62L12.00 23.65L11.62 23.62L11.24 23.53L10.88 23.38L10.53 23.17L10.20 22.90L9.91 22.49L9.65 22.08L9.38 21.79L9.11 21.54L8.83 21.32L8.56 21.15L8.27 21.01L7.97 20.90L7.64 20.83L7.30 20.79L6.93 20.78L6.53 20.79L6.06 20.90L5.57 20.98L5.14 20.94L4.75 20.84L4.38 20.69L4.05 20.49L3.76 20.24L3.51 19.95L3.31 19.62L3.16 19.25L3.06 18.86L3.02 18.43L3.10 17.94L3.21 17.47L3.22 17.07L3.21 16.70L3.17 16.36L3.10 16.03L2.99 15.73L2.85 15.44L2.68 15.17L2.46 14.89L2.21 14.62L1.92 14.35L1.51 14.09L1.10 13.80L0.83 13.47L0.62 13.12L0.47 12.76L0.38 12.38L0.35 12.00L0.38 11.62L0.47 11.24L0.62 10.88L0.83 10.53L1.10 10.20L1.51 9.91L1.92 9.65L2.21 9.38L2.46 9.11L2.68 8.83L2.85 8.56L2.99 8.27L3.10 7.97L3.17 7.64L3.21 7.30L3.22 6.93L3.21 6.53L3.10 6.06L3.02 5.57L3.06 5.14L3.16 4.75L3.31 4.38L3.51 4.05L3.76 3.76L4.05 3.51L4.38 3.31L4.75 3.16L5.14 3.06L5.57 3.02L6.06 3.10L6.53 3.21L6.93 3.22L7.30 3.21L7.64 3.17L7.97 3.10L8.27 2.99L8.56 2.85L8.83 2.68L9.11 2.46L9.38 2.21L9.65 1.92L9.91 1.51L10.20 1.10L10.53 0.83L10.88 0.62L11.24 0.47L11.62 0.38Z"/><path class="tick" d="M7.4 12.3l3.1 3.1 6.1-6.3"/></svg></span>`;
+
+document.body.insertAdjacentHTML("afterbegin", `
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+        <linearGradient id="vipBlue" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#3fb0ff"/>
+            <stop offset="1" stop-color="#0866ff"/>
+        </linearGradient>
+    </svg>`);
+
+document.head.insertAdjacentHTML("beforeend", `<style>
+    .vip{display:inline-block;vertical-align:-3px;margin-left:6px;line-height:0}
+    .vip svg{width:22px;height:22px;filter:drop-shadow(0 0 4px rgba(8,102,255,.65))}
+    .vip .seal{fill:url(#vipBlue)}
+    .vip .tick{fill:none;stroke:#fff;stroke-width:2.7;stroke-linecap:round;stroke-linejoin:round}
+</style>`);
+
 // The owner is VIP by default. Others need a document in "vips",
 // which only the owner is allowed to create (see Firestore rules).
 async function showVipBadge(uid) {
 
-    const badge = $("vipBadge");
+    // The old badge in profile.html stays hidden
+    const oldBadge = $("vipBadge");
 
-    if (!badge)
-        return;
+    if (oldBadge)
+        oldBadge.hidden = true;
 
     let vip = uid === VITALSTAR_OWNER_UID;
 
@@ -427,7 +447,11 @@ async function showVipBadge(uid) {
         }
     }
 
-    badge.hidden = !vip;
+    // Sits right after the name
+    profileName?.querySelector(".vip")?.remove();
+
+    if (vip)
+        profileName?.insertAdjacentHTML("beforeend", VIP_BADGE);
 }
 
 
@@ -871,7 +895,7 @@ async function loadCount(element, uid, subCollection, data, names) {
 
     const stored = getStoredCount(data, names);
 
-    if (stored !== null) {
+    if (stored !== null && stored >= 0) {
 
         element.textContent = stored;
 
@@ -1107,6 +1131,9 @@ async function loadProfile() {
 
         showProfileElements();
 
+        // Start the posts now instead of after everything else
+        const postsReady = loadProfilePosts(profileUid);
+
         if (profileName)
             profileName.textContent =
                 data.fullName || data.name || "VitalStar User";
@@ -1168,18 +1195,21 @@ async function loadProfile() {
                 coverURL || DEFAULT_COVER;
         }
 
+        // Rank and badge fill in when ready; nothing waits for them
+        showVipBadge(profileUid);
+
         if (rank) {
 
             // Owner > Admin > normal rank (Newbie, Legend, ...)
-            if (profileUid === VITALSTAR_OWNER_UID)
-                rank.textContent = "👑 Owner";
-            else if (await isUserAdmin(profileUid))
-                rank.textContent = "🛡️ Admin";
-            else
-                rank.textContent = await starRank(profileUid);
+            (async () => {
+                if (profileUid === VITALSTAR_OWNER_UID)
+                    rank.textContent = "👑 Owner";
+                else if (await isUserAdmin(profileUid))
+                    rank.textContent = "🛡️ Admin";
+                else
+                    rank.textContent = await starRank(profileUid);
+            })().catch(error => console.warn("Rank error:", error));
         }
-
-        await showVipBadge(profileUid);
 
         if (viewingOwnProfile) {
 
@@ -1199,34 +1229,29 @@ async function loadProfile() {
             if (messageButton)
                 messageButton.style.display = "";
 
-            await updateFriendButton();
+            updateFriendButton()
+                .catch(error => console.warn("Friend button error:", error));
 
             if (followButton) {
 
-                try {
-
-                    const followingSnap = await getDoc(
-                        doc(db, "users", currentUser.uid, "following", profileUid)
-                    );
-
-                    followButton.textContent =
-                        followingSnap.exists() ? "Following" : "Follow";
-
-                } catch (error) {
-
-                    console.error("Follow status error:", error);
-                }
+                getDoc(doc(db, "users", currentUser.uid, "following", profileUid))
+                    .then(snap => {
+                        followButton.textContent = snap.exists() ? "Following" : "Follow";
+                    })
+                    .catch(error => console.error("Follow status error:", error));
             }
         }
 
-        await Promise.allSettled([
+        fillAbout(data, viewingOwnProfile);
+
+        removeLoadingIndicator();
+
+        const countsReady = Promise.allSettled([
             loadCount(followersCount, profileUid, "followers", data,
                 ["followersCount", "followerCount", "followers"]),
             loadCount(followingCount, profileUid, "following", data,
                 ["followingCount", "followingsCount", "following"])
         ]);
-
-        fillAbout(data, viewingOwnProfile);
 
         if (lastSeen) {
 
@@ -1252,7 +1277,7 @@ async function loadProfile() {
             });
         }
 
-        await loadProfilePosts(profileUid);
+        await Promise.all([postsReady, countsReady]);
 
         unlockFooterPlus();
 
@@ -1396,7 +1421,7 @@ function renderPostCard(postDoc) {
     let mediaHTML = "";
 
     if (post.image)
-        mediaHTML += `<img src="${escapeAttribute(post.image)}" alt="Post image">`;
+        mediaHTML += `<img src="${escapeAttribute(post.image)}" alt="Post image" loading="lazy" decoding="async">`;
 
     if (post.video)
         mediaHTML += `<video src="${escapeAttribute(post.video)}" controls></video>`;
