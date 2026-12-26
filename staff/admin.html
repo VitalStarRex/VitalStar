@@ -710,5 +710,32 @@ onAuthStateChanged(auth, async (user) => {
   }
 });
 </script>
+<script>
+new MutationObserver(() => {
+  document.querySelectorAll(".report-text, .record > p, .post-text, .bubble").forEach(el => {
+    const text = el.textContent;
+    if (el.linkText === text) return;
+    el.linkText = text;
+    el.linkBox?.remove();
+    const urls = new Set((text.match(/(https?:\/\/|www\.)[^\s<>"']+/gi) || []).map(u => u.replace(/[.,!?;:)\]]+$/, "")));
+    if (!urls.size) return;
+    el.linkBox = document.createElement("div");
+    el.linkBox.style.cssText = "display:flex;flex-wrap:wrap;gap:6px;margin-top:8px";
+    urls.forEach(u => {
+      let url;
+      try { url = new URL(u.startsWith("www.") ? "https://" + u : u); } catch { return; }
+      const a = document.createElement("a");
+      a.className = "btn";
+      a.style.textDecoration = "none";
+      a.href = url.href;
+      a.target = "_blank";
+      a.rel = "noopener noreferrer";
+      a.textContent = "Open link: " + url.hostname;
+      el.linkBox.append(a);
+    });
+    el.after(el.linkBox);
+  });
+}).observe(document.getElementById("adminPanel"), { childList: true, subtree: true });
+</script>
 </body>
 </html>
