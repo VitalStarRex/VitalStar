@@ -167,6 +167,10 @@ body{background:var(--vs-bg);color:var(--vs-text);min-height:100dvh;overflow-x:h
 .tabs button[data-tab="community"]{--icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='9' cy='8' r='3.5'/%3E%3Cpath d='M2.5 20a6.5 6.5 0 0 1 13 0M16 5a3.5 3.5 0 0 1 0 6.5M18 14.5a6 6 0 0 1 3.5 5.5'/%3E%3C/svg%3E")}
 .tabs button[data-tab="about"]{--icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 11v6M12 7.5v.01'/%3E%3C/svg%3E")}
 .tabs button[data-tab="status"]{--icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6zM9 12l2 2 4-4'/%3E%3C/svg%3E")}
+
+/* Faint VIP label above the name */
+#vipLabel{position:absolute;left:108px;top:8px;font-family:Georgia,"Times New Roman",serif;font-size:22px;font-weight:700;font-style:italic;letter-spacing:.14em;line-height:1.2;padding-right:2px;background:linear-gradient(180deg,#e8b83a,#a87408 55%,#d9a520);-webkit-background-clip:text;background-clip:text;color:transparent;opacity:.7}
+#vipLabel[hidden]{display:none}
 </style>
 </head>
 
@@ -192,8 +196,22 @@ body{background:var(--vs-bg);color:var(--vs-text);min-height:100dvh;overflow-x:h
                 <button id="reportProfileBtn" type="button" hidden>⚑ Report</button>
             </div>
         </div>
-        <div id="profileLoading" class="vs-loader-slot"></div>
+        <div id="profileLoading" class="vs-loader-slot"><div id="bootLoader" class="vs-mini-loader" role="status"><div class="vs-mini-pill"><div class="vs-mini-ring"><span>VS</span></div><div class="vs-mini-text">Loading profile<i>.</i><i>.</i><i>.</i></div></div></div></div>
+        <script>
+        /* The loader above shows at once. Remove it when the name arrives. */
+        document.addEventListener("DOMContentLoaded",function(){
+            var name=document.getElementById("fullName"),boot=document.getElementById("bootLoader");
+            if(!name||!boot)return;
+            function done(){if(name.textContent.trim()!=="Loading...")boot.remove()}
+            new MutationObserver(done).observe(name,{childList:true,characterData:true,subtree:true});
+            /* if profile.js adds its own loader, drop ours */
+            new MutationObserver(function(){if(boot.parentNode&&boot.parentNode.children.length>1)boot.remove()}).observe(document.getElementById("profileLoading"),{childList:true});
+            setTimeout(function(){boot.remove()},15000);
+            done();
+        });
+        </script>
 
+        <p id="vipLabel" hidden>VIP</p>
         <h1 id="fullName">Loading...</h1>
         <p class="username" id="username">@username</p>
 
@@ -219,7 +237,7 @@ body{background:var(--vs-bg);color:var(--vs-text);min-height:100dvh;overflow-x:h
 
     <div class="tabs" role="tablist">
         <button type="button" role="tab" aria-selected="true" data-tab="posts">Posts</button>
-        <button type="button" role="tab" aria-selected="false" data-tab="community">Community</button>
+        <button type="button" role="tab" aria-selected="false" data-tab="community">Groups</button>
         <button type="button" role="tab" aria-selected="false" data-tab="about">About</button>
         <button type="button" role="tab" aria-selected="false" data-tab="status" hidden>Status</button>
     </div>
@@ -275,7 +293,7 @@ body{background:var(--vs-bg);color:var(--vs-text);min-height:100dvh;overflow-x:h
             <div>
             <div class="a-row"><span class="a-ic" aria-hidden="true">✅</span><div><small>Verification</small><strong data-about="verified" class="na">Not verified yet</strong></div></div>
             <div class="a-row"><span class="a-ic" aria-hidden="true">💎</span><div><small>VitalStar Plus</small><strong data-about="plus" class="na">Not a Plus member yet</strong></div></div>
-            <div class="a-row"><span class="a-ic" aria-hidden="true">👥</span><div><small>Communities joined</small><strong data-about="communities" class="na">No communities joined yet</strong></div></div>
+            <div class="a-row"><span class="a-ic" aria-hidden="true">👥</span><div><small>Groups joined</small><strong data-about="communities" class="na">No groups joined yet</strong></div></div>
             <div class="a-row"><span class="a-ic" aria-hidden="true">🎁</span><div><small>Badges</small><strong data-about="badges" class="na">No badges earned yet</strong></div></div>
             </div>
         </section>
@@ -288,7 +306,7 @@ body{background:var(--vs-bg);color:var(--vs-text);min-height:100dvh;overflow-x:h
 
 <script>
 (function(){
-    var msgs={community:"Loading communities...",status:""};
+    var msgs={community:"Loading groups...",status:""};
     var posts=document.getElementById('tab-posts'),about=document.getElementById('tab-about'),other=document.getElementById('tab-other');
     document.querySelectorAll('.tabs button').forEach(function(b){
         b.addEventListener('click',function(){
@@ -355,6 +373,20 @@ document.addEventListener('click',function(e){
     menu.hidden=btn.contains(e.target)?!menu.hidden:true;
     btn.setAttribute('aria-expanded',String(!menu.hidden));
 });
+</script>
+<script>
+/* VIP label: shows when the "VitalStar Plus" row says the user is a member.
+   You can also call window.vsSetVip(true) from profile.js. */
+(function(){
+    var label=document.getElementById("vipLabel"),plus=document.querySelector('[data-about="plus"]');
+    window.vsSetVip=function(on){label.hidden=!on};
+    function check(){
+        var t=plus.textContent.trim();
+        window.vsSetVip(t!=="" && !/^(not?|none|false)\b/i.test(t));
+    }
+    new MutationObserver(check).observe(plus,{childList:true,characterData:true,subtree:true});
+    check();
+})();
 </script>
 </body>
 </html>
