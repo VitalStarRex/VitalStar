@@ -87,6 +87,7 @@ details>summary{display:none}details:not([open]){display:none}
 .report>.report-text{margin-top:12px;padding:10px 12px;border-radius:12px;background:#080f1c;font-size:14px}
 .report .user-top{margin-top:12px;gap:10px}.report .avatar{width:34px;height:34px;font-size:14px}
 .report .user-info strong{font-size:13px}.report time{flex:none;color:var(--muted);font-size:12px}
+.view-post{display:flex;margin-top:12px;text-decoration:none;border-color:var(--accent)}
 .footer{margin-top:28px;text-align:center;color:#5d6f8d;font-size:11px;letter-spacing:2px}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
@@ -346,6 +347,14 @@ function reportCard(snapshot) {
   });
 
   article.append(top, details, from);
+
+  // A "View post" button for reports that include a post
+  const postId = data.postId || safeText(data.details).match(/Post ID: ([A-Za-z0-9_-]+)/)?.[1];
+  if (postId) {
+    const view = element("a", "btn view-post", "View reported post");
+    view.href = "../comments.html?postId=" + encodeURIComponent(postId);
+    article.append(view);
+  }
   return article;
 }
 
