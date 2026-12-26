@@ -15,6 +15,11 @@ details{margin-top:10px;border:1px solid var(--line);border-radius:14px;backgrou
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation:none!important;transition:none!important}}
 #adminNav,#ownerNav{display:none!important}
 .quick-nav,[data-panel]:not([data-panel="admin"]),#adminPanel .section-head h2,#adminPanel .section-head p{display:none!important}.intro a{color:var(--cyan)}
+.tabs{display:flex;gap:6px;overflow-x:auto;position:sticky;top:0;z-index:5;background:var(--bg);padding:8px 0;scrollbar-width:none}
+.tabs button{flex:1 0 74px;display:flex;flex-direction:column;align-items:center;gap:2px;padding:9px 4px;border:1px solid var(--line);border-radius:12px;background:linear-gradient(180deg,#192a41,#111e30);color:#eaf3ff;font-size:11px;font-weight:800;cursor:pointer}
+.tabs button b{font-size:17px;line-height:1.2}
+.tabs button[aria-pressed="true"]{border-color:#77a9ff;box-shadow:0 0 0 1px #77a9ff inset;color:#77a9ff}
+#adminPanel details>summary{display:none}#adminPanel details{padding:12px}#adminPanel details:not([open]){display:none}
 </style>
 </head>
 <body>
@@ -29,6 +34,15 @@ details{margin-top:10px;border:1px solid var(--line);border-radius:14px;backgrou
     <button class="nav-btn rules" data-view="rules"><b>▤</b>Rules</button>
     <button class="nav-btn admin hidden" data-view="admin" id="adminNav"><b>⚙</b>Admin</button>
     <button class="nav-btn owner hidden" data-view="owner" id="ownerNav"><b>♛</b>Owner</button>
+  </nav>
+  <nav class="tabs" aria-label="Admin sections">
+    <button type="button" data-tab="tabReports" aria-pressed="true"><b>⚑</b>Reports</button>
+    <button type="button" data-tab="tabMessages" aria-pressed="false"><b>✉</b>Messages</button>
+    <button type="button" data-tab="tabUsers" aria-pressed="false"><b>☺</b>Users</button>
+    <button type="button" data-tab="tabPosts" aria-pressed="false"><b>▤</b>Posts</button>
+    <button type="button" data-tab="tabComments" aria-pressed="false"><b>❝</b>Comments</button>
+    <button type="button" data-tab="tabVideos" aria-pressed="false"><b>▶</b>Videos</button>
+    <button type="button" data-tab="tabChats" aria-pressed="false"><b>☰</b>Chats</button>
   </nav>
   <div id="globalNotice" class="notice hidden" role="status"></div>
 
@@ -75,14 +89,13 @@ details{margin-top:10px;border:1px solid var(--line);border-radius:14px;backgrou
 
   <section class="panel hidden" data-panel="admin" id="adminPanel">
 <div class="section-head"><div><h2>Admin Panel</h2><p>Moderation and community operations.</p></div><span class="tag" id="adminRole">ADMIN</span></div>
-<details open><summary>Overview</summary><button class="btn refresh" type="button" id="refreshStats">↻ Refresh</button><div class="grid stats" id="statsGrid"></div></details>
-<details><summary>Reports</summary><button class="btn refresh" type="button" id="refreshReports">↻ Refresh</button><div id="reportsList" class="scroll"><div class="list-empty">No reports loaded.</div></div></details>
-<details><summary>Support messages</summary><button class="btn refresh" type="button" id="refreshMessages">↻ Refresh</button><div id="messagesList" class="scroll"><div class="list-empty">No messages loaded.</div></div></details>
-<details><summary>Users</summary><button class="btn refresh" type="button" id="refreshUsers">↻ Refresh</button><input id="userSearch" type="search" placeholder="Search name or email" aria-label="Search users"><div id="usersList" class="scroll"><div class="list-empty">No users loaded.</div></div></details>
-<details><summary>Posts</summary><button class="btn refresh" type="button" id="refreshPosts">↻ Refresh</button><div id="postsList" class="scroll"><div class="list-empty">No posts loaded.</div></div></details>
-<details><summary>Comments</summary><button class="btn refresh" type="button" id="refreshComments">↻ Refresh</button><div id="commentsList" class="scroll"><div class="list-empty">Tap Refresh to load.</div></div></details>
-<details><summary>Videos</summary><button class="btn refresh" type="button" id="refreshVideos">↻ Refresh</button><div id="videosList" class="scroll"><div class="list-empty">Tap Refresh to load.</div></div></details>
-<details><summary>Public chats</summary><button class="btn refresh" type="button" id="refreshChats">↻ Refresh</button><div id="chatsList" class="scroll"><div class="list-empty">Tap Refresh to load.</div></div></details>
+<details id="tabReports" open><summary>Reports</summary><button class="btn refresh" type="button" id="refreshReports">↻ Refresh</button><div id="reportsList" class="scroll"><div class="list-empty">No reports loaded.</div></div></details>
+<details id="tabMessages"><summary>Support messages</summary><button class="btn refresh" type="button" id="refreshMessages">↻ Refresh</button><div id="messagesList" class="scroll"><div class="list-empty">No messages loaded.</div></div></details>
+<details id="tabUsers"><summary>Users</summary><button class="btn refresh" type="button" id="refreshUsers">↻ Refresh</button><input id="userSearch" type="search" placeholder="Search name or email" aria-label="Search users"><div id="usersList" class="scroll"><div class="list-empty">No users loaded.</div></div></details>
+<details id="tabPosts"><summary>Posts</summary><button class="btn refresh" type="button" id="refreshPosts">↻ Refresh</button><div id="postsList" class="scroll"><div class="list-empty">No posts loaded.</div></div></details>
+<details id="tabComments"><summary>Comments</summary><button class="btn refresh" type="button" id="refreshComments">↻ Refresh</button><div id="commentsList" class="scroll"><div class="list-empty">Tap Refresh to load.</div></div></details>
+<details id="tabVideos"><summary>Videos</summary><button class="btn refresh" type="button" id="refreshVideos">↻ Refresh</button><div id="videosList" class="scroll"><div class="list-empty">Tap Refresh to load.</div></div></details>
+<details id="tabChats"><summary>Public chats</summary><button class="btn refresh" type="button" id="refreshChats">↻ Refresh</button><div id="chatsList" class="scroll"><div class="list-empty">Tap Refresh to load.</div></div></details>
 </section>
 
 <section class="panel hidden" data-panel="owner" id="ownerPanel">
@@ -152,7 +165,7 @@ function showView(view) {
 document.querySelectorAll("[data-view]").forEach(button => button.addEventListener("click", async () => {
   const view = button.dataset.view;
   showView(view);
-  if (view === "admin" && isAdmin) { await Promise.all([loadReports(),loadMessages(),loadUsers(),loadPosts(),loadStats()]); }
+  if (view === "admin" && isAdmin) { await Promise.all([loadReports(),loadMessages(),loadUsers(),loadPosts()]); }
   if (view === "owner" && isOwner) { await Promise.all([loadRoles(),loadAdmins()]); }
 }));
 
@@ -302,18 +315,6 @@ async function loadPosts(){
  snap.forEach(d=>{const x=d.data();const title=x.text||x.caption||x.description||x.content||"Post without text";const del=actionButton("Delete post",async()=>{if(!confirm("Permanently delete this post document?"))return;try{await deleteDoc(doc(db,"posts",d.id));await loadPosts();}catch(e){showNotice("Delete failed: "+e.message,"error");}},true);el.append(makeRecord(String(title).slice(0,180),`By ${tag(x.uid||x.userId)}`,[del]));});
  }catch(e){el.textContent="Could not load posts: "+e.message;}
 }
-async function loadStats(){
-  if(!isAdmin)return; const el=$("statsGrid"); el.textContent="Loading…";
-  const names={users:"Users",posts:"Posts",reports:"Reports",supportMessages:"Messages",walletDeposits:"Deposits"};
-  const results=await Promise.allSettled(Object.keys(names).map(n=>getCountFromServer(collection(db,n))));
-  el.replaceChildren(...Object.values(names).map((label,i)=>{
-    const t=document.createElement("div"); t.className="tile";
-    const b=document.createElement("strong"); b.textContent=label;
-    const p=document.createElement("p"), r=results[i];
-    p.textContent=r.status==="fulfilled"?r.value.data().count.toLocaleString():"No access";
-    t.append(b,p); return t;
-  }));
-}
 async function loadMessages(){
   if(!isAdmin)return; const el=$("messagesList"); el.textContent="Loading messages…";
   try{
@@ -337,7 +338,7 @@ $("adminRoleForm").addEventListener("submit",async e=>{e.preventDefault();if(!is
     await setDoc(doc(db,"admins",user.id),{grantedAt:serverTimestamp(),grantedBy:currentUser.uid});
     $("adminEmail").value="";setStatus("adminRoleStatus",`${name} is now an administrator.`,"success");await loadAdmins();
   }catch(err){setStatus("adminRoleStatus","Could not add admin: "+err.message,"error");}});
-$("userSearch").addEventListener("input",filterUsers);$("refreshMessages").addEventListener("click",loadMessages);$("refreshUsers").addEventListener("click",loadUsers);$("refreshPosts").addEventListener("click",loadPosts);$("refreshStats").addEventListener("click",loadStats);$("refreshAdmins").addEventListener("click",loadAdmins);
+$("userSearch").addEventListener("input",filterUsers);$("refreshMessages").addEventListener("click",loadMessages);$("refreshUsers").addEventListener("click",loadUsers);$("refreshPosts").addEventListener("click",loadPosts);$("refreshAdmins").addEventListener("click",loadAdmins);
 
 $("refreshReports").addEventListener("click", loadReports);
 $("refreshRoles").addEventListener("click", loadRoles);
@@ -384,6 +385,10 @@ $("settingsForm").addEventListener("submit",async e=>{e.preventDefault();if(!isO
   catch(err){setStatus("settingsStatus","Could not save: "+err.message,"error");}});
 [["refreshComments",loadComments],["refreshVideos",loadVideos],["refreshChats",loadChats],["refreshWallet",loadWallet],["refreshSettings",loadSettings]].forEach(([id,fn])=>{$(id).addEventListener("click",fn);$(id).parentElement.addEventListener("toggle",ev=>{if(ev.target.open)fn();});});
 
+document.querySelectorAll("[data-tab]").forEach(button=>button.addEventListener("click",()=>{
+  document.querySelectorAll("[data-tab]").forEach(b=>{const on=b===button;b.setAttribute("aria-pressed",String(on));$(b.dataset.tab).open=on;});
+}));
+
 // Admin and Owner are not in the button row: open them with #admin or #owner
 function openFromAddress(){
   const view="admin";
@@ -409,7 +414,7 @@ onAuthStateChanged(auth, async (user) => {
     if (isOwner) $("adminRole").textContent = "OWNER • ADMIN";
     if (currentView === "admin" && !isAdmin) showView("help");
     if (currentView === "owner" && !isOwner) showView("help");
-    if (isAdmin && currentView === "admin") await Promise.all([loadReports(),loadMessages(),loadUsers(),loadPosts(),loadStats()]);
+    if (isAdmin && currentView === "admin") await Promise.all([loadReports(),loadMessages(),loadUsers(),loadPosts()]);
     if (isOwner && currentView === "owner") await Promise.all([loadRoles(),loadAdmins()]);
     openFromAddress();
     if (!isAdmin) showNotice("This account does not have admin access.","error");
