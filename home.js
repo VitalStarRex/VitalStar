@@ -338,6 +338,22 @@ style.textContent = `
     .post-text{font-size:14px}
 }
 
+/* Flat, full-width posts, even if the page styles say otherwise */
+#feed .post-card{
+    border-radius:0!important;
+    border-width:0 0 1px!important;
+    box-shadow:none!important;
+}
+
+@media(max-width:600px){
+    #feed .post-card{
+        width:100vw!important;
+        max-width:100vw!important;
+        margin-left:calc(50% - 50vw)!important;
+        margin-right:0!important;
+    }
+}
+
 @media(prefers-reduced-motion:reduce){
     .post-card{animation:none}
 }
