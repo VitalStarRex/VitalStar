@@ -427,8 +427,8 @@ indicatorStyle.textContent = `
 
     .vs-feed-skeleton{
         width:100%;padding:14px;border-radius:20px;
-        background:linear-gradient(145deg,#11172a,#0d1221);
-        border:1px solid rgba(255,255,255,.07);
+        background:var(--vs-card,#fff);
+        border:1px solid var(--vs-line,rgba(90,130,255,.2));
     }
 
     .vs-sk-row{display:flex;align-items:center;gap:10px;margin-bottom:14px}
@@ -437,9 +437,9 @@ indicatorStyle.textContent = `
     .vs-sk-bar,
     .vs-sk-block{
         background:linear-gradient(90deg,
-            rgba(255,255,255,.04),
-            rgba(110,150,255,.14),
-            rgba(255,255,255,.04));
+            rgba(110,150,255,.10),
+            rgba(110,150,255,.24),
+            rgba(110,150,255,.10));
         background-size:200% 100%;
         animation:vsLoaderShimmer 1.5s linear infinite;
     }
@@ -1944,8 +1944,8 @@ if(row && row !== document.body){
             width:100%!important;min-width:0!important;height:72px!important;
             margin:0!important;padding:8px 2px!important;
             border:1px solid rgba(90,130,255,.3)!important;border-radius:18px!important;
-            background:linear-gradient(160deg,#112259,#091334)!important;
-            color:#dbe6ff!important;font-size:11.5px!important;font-weight:800!important;
+            background:var(--vs-card,#fff)!important;
+            color:var(--vs-text,#141a33)!important;font-size:11.5px!important;font-weight:800!important;
             text-decoration:none!important;cursor:pointer;
             transition:transform .15s,box-shadow .2s,border-color .2s;
         }
@@ -1957,9 +1957,9 @@ if(row && row !== document.body){
         }
         .vs-tab:active{transform:scale(.94)}
         .vs-tab.is-active{
-            border-color:var(--tab)!important;color:#fff!important;
+            border-color:var(--tab)!important;color:var(--vs-text,#141a33)!important;
             box-shadow:0 0 16px color-mix(in srgb,var(--tab) 45%,transparent)!important;
-            background:linear-gradient(160deg,color-mix(in srgb,var(--tab) 32%,#0b1640),#0a1438)!important;
+            background:color-mix(in srgb,var(--tab) 10%,var(--vs-card,#fff))!important;
         }
         .vs-tab.is-active svg{background:var(--tab);stroke:#fff}
         .vs-tab.is-active::after{
