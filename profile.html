@@ -66,6 +66,11 @@ body{background:var(--vs-bg);color:var(--vs-text);min-height:100dvh;overflow-x:h
 #friendBtn.friend-pending{background:var(--vs-card);border-color:var(--vs-gold);color:var(--vs-gold)}
 #friendBtn.friend-accept{background:var(--vs-card);border-color:var(--vs-green);color:var(--vs-green)}
 
+/* VIP BADGE (beside the profile picture) */
+.profile-info{position:relative}
+.vip-badge{position:absolute;left:112px;top:10px;padding:5px 14px;border-radius:999px;background:linear-gradient(120deg,#ffe58a,#ffb300);color:#3a2600;font-size:13px;font-weight:900;letter-spacing:.06em;box-shadow:0 0 14px rgba(255,190,40,.5)}
+.vip-badge[hidden]{display:none}
+
 /* TABS */
 .tabs{display:flex;gap:4px;margin:14px 0;padding:6px;background:var(--vs-card);border:1px solid var(--vs-card-border);border-radius:999px;overflow-x:auto;scrollbar-width:none}
 .tabs button{flex:0 0 auto;border:0;background:none;color:var(--vs-muted);font-size:15px;font-weight:600;padding:10px 18px;border-radius:999px;cursor:pointer;white-space:nowrap}
@@ -165,6 +170,7 @@ body{background:var(--vs-bg);color:var(--vs-text);min-height:100dvh;overflow-x:h
     </div>
 
     <div class="profile-info">
+        <span id="vipBadge" class="vip-badge" hidden>💎 VIP</span>
         <div id="profileLoading" class="vs-loader-slot"></div>
 
         <h1 id="fullName">Loading...</h1>
@@ -348,6 +354,7 @@ body{background:var(--vs-bg);color:var(--vs-text);min-height:100dvh;overflow-x:h
 </script>
 
 <script type="module" src="profile.js"></script>
+<script type="module" src="activity.js"></script>
 <script type="module" src="presence.js"></script>
 <script type="module" src="follow.js"></script>
 
