@@ -31,6 +31,13 @@ details{margin-top:10px;border:1px solid var(--line);border-radius:14px;backgrou
 .post-counts{color:var(--muted);font-size:13px}.post-counts div+div{display:flex;gap:24px;margin-top:6px}
 .post-actions{display:flex;justify-content:space-between}.post-actions button:disabled{opacity:.5;cursor:default}
 #postsList{max-height:none}
+.post{border-width:2px;margin-bottom:22px}
+.post>.comments{background:#070e1a;padding:12px 10px}.comments-title{font-size:12px;font-weight:900;letter-spacing:1px;text-transform:uppercase;color:var(--muted);margin-bottom:10px}
+.comment{display:flex;gap:8px;margin-top:10px}.comment.reply{margin-left:36px}.comment .avatar{width:30px;height:30px;font-size:13px}
+.comment-main{flex:1;min-width:0}.bubble{background:#17263d;border-radius:4px 14px 14px 14px;padding:8px 11px;font-size:13px;white-space:pre-wrap;overflow-wrap:anywhere}.bubble strong{display:block;font-size:12px;color:var(--cyan)}
+.comment .media{max-height:180px;margin-top:6px}.comment-foot{display:flex;gap:14px;align-items:center;font-size:11px;color:var(--muted);margin-top:3px}
+.comment-foot button{border:0;background:none;color:var(--danger);font-weight:800;font-size:11px;cursor:pointer;padding:4px 0}
+.post-actions button[aria-expanded="true"]{color:#77a9ff}
 </style>
 </head>
 <body>
@@ -51,8 +58,6 @@ details{margin-top:10px;border:1px solid var(--line);border-radius:14px;backgrou
     <button type="button" data-tab="tabMessages" aria-pressed="false"><b>✉</b>Messages</button>
     <button type="button" data-tab="tabUsers" aria-pressed="false"><b>☺</b>Users</button>
     <button type="button" data-tab="tabPosts" aria-pressed="false"><b>▤</b>Posts</button>
-    <button type="button" data-tab="tabComments" aria-pressed="false"><b>❝</b>Comments</button>
-    <button type="button" data-tab="tabVideos" aria-pressed="false"><b>▶</b>Videos</button>
     <button type="button" data-tab="tabChats" aria-pressed="false"><b>☰</b>Chats</button>
   </nav>
   <div id="globalNotice" class="notice hidden" role="status"></div>
@@ -104,8 +109,6 @@ details{margin-top:10px;border:1px solid var(--line);border-radius:14px;backgrou
 <details id="tabMessages"><summary>Support messages</summary><button class="btn refresh" type="button" id="refreshMessages">↻ Refresh</button><div id="messagesList" class="scroll"><div class="list-empty">No messages loaded.</div></div></details>
 <details id="tabUsers"><summary>Users</summary><button class="btn refresh" type="button" id="refreshUsers">↻ Refresh</button><input id="userSearch" type="search" placeholder="Search name or email" aria-label="Search users"><div id="usersList" class="scroll"><div class="list-empty">No users loaded.</div></div></details>
 <details id="tabPosts"><summary>Posts</summary><button class="btn refresh" type="button" id="refreshPosts">↻ Refresh</button><div id="postsList" class="scroll"><div class="list-empty">No posts loaded.</div></div></details>
-<details id="tabComments"><summary>Comments</summary><button class="btn refresh" type="button" id="refreshComments">↻ Refresh</button><div id="commentsList" class="scroll"><div class="list-empty">Tap Refresh to load.</div></div></details>
-<details id="tabVideos"><summary>Videos</summary><button class="btn refresh" type="button" id="refreshVideos">↻ Refresh</button><div id="videosList" class="scroll"><div class="list-empty">Tap Refresh to load.</div></div></details>
 <details id="tabChats"><summary>Public chats</summary><button class="btn refresh" type="button" id="refreshChats">↻ Refresh</button><div id="chatsList" class="scroll"><div class="list-empty">Tap Refresh to load.</div></div></details>
 </section>
 
@@ -350,14 +353,36 @@ function author(uid){
   if(!authors.has(uid))authors.set(uid,getDoc(doc(db,"users",uid)).then(d=>d.data()||{}).catch(()=>{authors.delete(uid);return {};}));
   return authors.get(uid);
 }
-function commentRecord(postId,c,reload){
-  const x=c.data(),media=mediaOf(x),text=x.text||x.comment||x.content||"";
-  const record=makeRecord(x.uid||x.userId?tag(x.uid||x.userId):safeText(x.userName||x.username||"Unknown user"),safeText(text||(media.length?"":"Comment")),[removeButton("Delete comment",doc(db,"posts",postId,"comments",c.id),reload)]);
-  record.append(...media);return record;
+// The person's full name first; username only if no full name is saved
+const nameOf=(u,x)=>safeText(u.fullName||[u.firstName,u.lastName].filter(Boolean).join(" ")||x.fullName||x.userName||u.username||x.username||"Unknown user");
+const millisOf=x=>x.createdAt?.toMillis?.()??0;
+async function commentCard(x,ref,reload,isReply){
+  const u=await author(x.uid||x.userId),row=element("div",isReply?"comment reply":"comment"),photo=u.profilePicture||u.photoURL||x.userPhoto||"";
+  const avatar=String(photo).startsWith("https://")?Object.assign(element("img","avatar"),{src:photo,alt:""}):element("span","avatar","👤");
+  const main=element("div","comment-main"),bubble=element("div","bubble"),media=mediaOf(x),text=safeText(x.text||x.comment||x.content||"");
+  bubble.append(element("strong","",nameOf(u,x)));
+  if(text)bubble.append(text);
+  const foot=element("div","comment-foot");foot.append(element("span","",ago(x.createdAt)));
+  if(ref){const del=element("button","","Delete");del.type="button";
+    del.addEventListener("click",async()=>{if(!confirm(isReply?"Delete this reply permanently?":"Delete this comment permanently?"))return;try{await deleteDoc(ref);await reload();}catch(e){showNotice("Delete failed: "+e.message,"error");}});foot.append(del);}
+  main.append(bubble,...media,foot);row.append(avatar,main);return row;
+}
+// Every comment on a post, oldest first, each followed by its replies. No limit.
+async function allComments(postId,reload){
+  const snap=await getDocs(collection(db,"posts",postId,"comments"));
+  const sorted=s=>[...s.docs].sort((a,b)=>millisOf(a.data())-millisOf(b.data()));
+  let failed=0;
+  const groups=await Promise.all(sorted(snap).map(async c=>{
+    const path=["posts",postId,"comments",c.id];
+    let replies=[];
+    try{replies=sorted(await getDocs(collection(db,...path,"replies")));}catch(e){console.warn(e);failed++;}
+    return Promise.all([commentCard(c.data(),doc(db,...path),reload,false),...replies.map(r=>commentCard(r.data(),doc(db,...path,"replies",r.id),reload,true))]);
+  }));
+  return {cards:groups.flat(),failed};
 }
 async function postCard(d){
   const x=d.data(),u=await author(x.uid||x.userId),card=element("article","post");
-  const name=safeText(u.fullName||x.userName||u.username||x.username||"Unknown user"),handle=u.username||x.username;
+  const name=nameOf(u,x),handle=u.username||x.username;
   const head=element("div","post-head"),photo=u.profilePicture||u.photoURL||"";
   const avatar=String(photo).startsWith("https://")?Object.assign(element("img","avatar"),{src:photo,alt:""}):element("span","avatar","👤");
   const who=element("div","post-who");who.append(element("strong","",name),element("small","",`${handle?"@"+String(handle).replace(/^@/,"")+" · ":""}${ago(x.createdAt)}`));
@@ -377,13 +402,18 @@ async function postCard(d){
   row.append(element("span","",`💬 ${show(comments)} Comments`),element("span","",`🔁 ${show(countOf(x.sharesCount,x.shareCount,x.shares))} Shares`));
   counts.append(element("div","",`❤️ ${show(countOf(x.likesCount,x.likeCount,x.likes,x.likedBy))} Likes`),row);card.append(counts);
 
-  const actions=element("div","post-actions"),list=element("div","hidden");
+  const actions=element("div","post-actions"),list=element("div","comments hidden");
   const button=label=>{const b=element("button","",label);b.type="button";actions.append(b);return b;};
   const like=button("♡ Like");like.disabled=true;like.title="Liking is not available in the Admin Panel";
   const loadThese=async()=>{list.textContent="Loading comments…";
-    try{const snap=await getDocs(query(collection(db,"posts",d.id,"comments"),limit(50)));list.replaceChildren();snap.forEach(c=>list.append(commentRecord(d.id,c,loadThese)));if(snap.empty)list.textContent="No comments yet.";}
+    try{const {cards,failed}=await allComments(d.id,loadThese);
+      list.replaceChildren(element("div","comments-title",`Comments on ${name}'s post (${cards.length})`),...cards);
+      if(!cards.length)list.append(element("div","","No comments yet."));
+      if(failed)list.append(element("div","notice","Some replies could not be loaded."));
+      row.firstChild.textContent=`💬 ${cards.length.toLocaleString()} Comments`;}
     catch(e){fail(list,"comments",e);}};
-  button("💬 Comment").addEventListener("click",()=>{list.classList.toggle("hidden");if(!list.classList.contains("hidden"))loadThese();});
+  const toggle=button("💬 Comment");toggle.setAttribute("aria-expanded","false");
+  toggle.addEventListener("click",()=>{const open=!list.classList.toggle("hidden");toggle.setAttribute("aria-expanded",String(open));if(open)loadThese();});
   button("↗ Share").addEventListener("click",async()=>{const content=[text,...media.map(m=>m.src)].filter(Boolean).join("\n");
     try{if(navigator.share)await navigator.share({text:content});else{await navigator.clipboard.writeText(content);showNotice("Post copied.","success");}}catch(e){if(e.name!=="AbortError")showNotice("Could not share: "+e.message,"error");}});
   card.append(actions,list);return card;
@@ -427,21 +457,6 @@ $("refreshRoles").addEventListener("click", loadRoles);
 // ---- Extra tools ----
 const fail=(el,what,e)=>{el.textContent=`Could not load ${what}: ${e.message}`;};
 function removeButton(label,ref,reload){return actionButton(label,async()=>{if(!confirm(label+" permanently?"))return;try{await deleteDoc(ref);await reload();}catch(e){showNotice("Delete failed: "+e.message,"error");}},true);}
-async function loadComments(){if(!isAdmin)return;const el=$("commentsList");el.textContent="Loading comments…";
-  try{const posts=await getDocs(query(collection(db,"posts"),limit(30)));
-    const sets=await Promise.all(posts.docs.map(async p=>({id:p.id,snap:await getDocs(query(collection(db,"posts",p.id,"comments"),limit(20)))})));
-    el.replaceChildren();
-    sets.forEach(({id,snap})=>snap.forEach(c=>el.append(commentRecord(id,c,loadComments))));
-    if(!el.children.length)el.textContent="No comments found.";
-  }catch(e){fail(el,"comments",e);}}
-const videoOf=x=>x.videoUrl||x.videoURL||x.video||(String(x.mediaType||x.type||"").startsWith("video")?x.mediaUrl||x.mediaURL||x.url:"");
-async function loadVideos(){if(!isAdmin)return;const el=$("videosList");el.textContent="Loading videos…";
-  try{const found=[];
-    for(const name of ["posts","videos"]){try{(await getDocs(query(collection(db,name),limit(100)))).forEach(d=>{const x=d.data();if(name==="videos"||videoOf(x))found.push({name,id:d.id,x});});}catch(e){console.warn(name,e);if(name==="posts")throw e;}}
-    el.replaceChildren();if(!found.length){el.textContent="No videos found.";return;}
-    found.forEach(({name,id,x})=>{const record=makeRecord(safeText(x.title||x.caption||x.text||"Video"),`By ${tag(x.uid||x.userId)}`,[removeButton("Delete video",doc(db,name,id),loadVideos)]);
-      const src=String(videoOf(x)||x.url||"");if(src.startsWith("https://")){const v=document.createElement("video");v.src=src;v.controls=true;v.preload="none";v.style.cssText="width:100%;max-height:220px";record.append(v);}el.append(record);});
-  }catch(e){fail(el,"videos",e);}}
 async function loadChats(){if(!isAdmin)return;const el=$("chatsList");el.textContent="Loading public groups…";
   try{const groups=await getDocs(query(collection(db,"groups"),limit(100)));el.replaceChildren();
     groups.forEach(g=>{const x=g.data();if(x.private===true||x.isPrivate===true||x.privacy==="private"||x.visibility==="private")return;
@@ -463,7 +478,7 @@ async function loadSettings(){if(!isOwner)return;settingsButton.disabled=true;
 $("settingsForm").addEventListener("submit",async e=>{e.preventDefault();if(!isOwner)return;
   try{await setDoc(doc(db,"settings","site"),{announcement:$("setAnnouncement").value.trim(),maintenance:$("setMaintenance").checked,updatedAt:serverTimestamp(),updatedBy:currentUser.uid},{merge:true});setStatus("settingsStatus","Settings saved.","success");}
   catch(err){setStatus("settingsStatus","Could not save: "+err.message,"error");}});
-[["refreshComments",loadComments],["refreshVideos",loadVideos],["refreshChats",loadChats],["refreshWallet",loadWallet],["refreshSettings",loadSettings]].forEach(([id,fn])=>{$(id).addEventListener("click",fn);$(id).parentElement.addEventListener("toggle",ev=>{if(ev.target.open)fn();});});
+[["refreshChats",loadChats],["refreshWallet",loadWallet],["refreshSettings",loadSettings]].forEach(([id,fn])=>{$(id).addEventListener("click",fn);$(id).parentElement.addEventListener("toggle",ev=>{if(ev.target.open)fn();});});
 
 document.querySelectorAll("[data-tab]").forEach(button=>button.addEventListener("click",()=>{
   document.querySelectorAll("[data-tab]").forEach(b=>{const on=b===button;b.setAttribute("aria-pressed",String(on));$(b.dataset.tab).open=on;});
