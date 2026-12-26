@@ -20,6 +20,17 @@ details{margin-top:10px;border:1px solid var(--line);border-radius:14px;backgrou
 .tabs button b{font-size:17px;line-height:1.2}
 .tabs button[aria-pressed="true"]{border-color:#77a9ff;box-shadow:0 0 0 1px #77a9ff inset;color:#77a9ff}
 #adminPanel details>summary{display:none}#adminPanel details{padding:12px}#adminPanel details:not([open]){display:none}
+.post{border:1px solid var(--line);border-radius:14px;background:#101b2b;margin-bottom:12px;overflow:hidden}
+.post>*{border-top:1px solid var(--line);padding:11px 13px}.post>:first-child{border-top:0}
+.post-head{display:flex;align-items:center;gap:10px;position:relative}.post-who{flex:1;min-width:0;overflow-wrap:anywhere}.post-who small{display:block;color:var(--muted)}
+.avatar{width:40px;height:40px;flex:none;border-radius:50%;display:grid;place-items:center;background:#293e59;object-fit:cover}
+.dots,.post-actions button{border:0;background:none;color:var(--text);cursor:pointer;font-weight:700}.dots{font-size:22px;padding:0 6px}
+.post-menu{position:absolute;right:10px;top:48px;z-index:2;background:#091423;border:1px solid var(--line);border-radius:12px;padding:6px}
+.post-text{white-space:pre-wrap;overflow-wrap:anywhere}.media{display:block;width:100%;max-height:300px;object-fit:contain;background:#050a12;border-radius:8px;margin-top:6px}
+.post>.post-media{padding:0}.post-media .media{margin:0;border-radius:0}
+.post-counts{color:var(--muted);font-size:13px}.post-counts div+div{display:flex;gap:24px;margin-top:6px}
+.post-actions{display:flex;justify-content:space-between}.post-actions button:disabled{opacity:.5;cursor:default}
+#postsList{max-height:none}
 </style>
 </head>
 <body>
@@ -309,10 +320,79 @@ async function loadUsers(){
  }catch(e){el.textContent="Could not load users: "+e.message;}
 }
 function filterUsers(){const q=$("userSearch").value.trim().toLowerCase();$("usersList").querySelectorAll(".record").forEach(r=>{r.classList.toggle("hidden",!r.textContent.toLowerCase().includes(q));});}
+// ---- Posts and media ----
+// Finds photos, videos and audio under the usual field names
+function mediaOf(x){
+  const found=new Map();
+  const add=(v,hint="")=>{
+    if(!v)return;
+    if(Array.isArray(v))return v.forEach(i=>add(i,hint));
+    if(typeof v==="object")return add(v.url||v.src||v.downloadURL,String(v.type||v.mediaType||hint));
+    if(typeof v!=="string"||!v.startsWith("https://")||found.has(v))return;
+    let path=v.split("?")[0];try{path=decodeURIComponent(path);}catch{}
+    const kind=/video/i.test(hint)||/\.(mp4|webm|mov|m4v|3gp)$/i.test(path)?"video":/audio|voice/i.test(hint)||/\.(mp3|m4a|ogg|wav|aac)$/i.test(path)?"audio":"img";
+    found.set(v,kind);
+  };
+  ["videoUrl","videoURL","video"].forEach(k=>add(x[k],"video"));
+  ["imageUrl","imageURL","image","images","photoUrl","photoURL","photo","gifUrl"].forEach(k=>add(x[k],"image"));
+  ["audioUrl","audioURL","audio","voiceUrl"].forEach(k=>add(x[k],"audio"));
+  ["media","mediaUrl","mediaURL","mediaUrls","attachment","attachments","fileUrl","fileURL"].forEach(k=>add(x[k],String(x.mediaType||x.fileType||x.type||"")));
+  return [...found].map(([src,kind])=>{const m=document.createElement(kind);m.className="media";m.src=src;
+    if(kind==="img"){m.alt="Attached image";m.loading="lazy";}else{m.controls=true;m.preload="metadata";}return m;});
+}
+const element=(name,cls="",text="")=>Object.assign(document.createElement(name),{className:cls,textContent:text});
+function ago(v){const t=v?.toMillis?.()??new Date(v??NaN).getTime();if(!Number.isFinite(t))return "Date pending";
+  const m=Math.max(0,Math.floor((Date.now()-t)/6e4));return m<1?"now":m<60?m+"m":m<1440?Math.floor(m/60)+"h":m<10080?Math.floor(m/1440)+"d":new Date(t).toLocaleDateString();}
+const countOf=(...values)=>{for(const v of values){if(typeof v==="number")return v;if(Array.isArray(v))return v.length;}return null;};
+const authors=new Map();
+function author(uid){
+  if(!uid)return Promise.resolve({});
+  if(!authors.has(uid))authors.set(uid,getDoc(doc(db,"users",uid)).then(d=>d.data()||{}).catch(()=>{authors.delete(uid);return {};}));
+  return authors.get(uid);
+}
+function commentRecord(postId,c,reload){
+  const x=c.data(),media=mediaOf(x),text=x.text||x.comment||x.content||"";
+  const record=makeRecord(x.uid||x.userId?tag(x.uid||x.userId):safeText(x.userName||x.username||"Unknown user"),safeText(text||(media.length?"":"Comment")),[removeButton("Delete comment",doc(db,"posts",postId,"comments",c.id),reload)]);
+  record.append(...media);return record;
+}
+async function postCard(d){
+  const x=d.data(),u=await author(x.uid||x.userId),card=element("article","post");
+  const name=safeText(u.fullName||x.userName||u.username||x.username||"Unknown user"),handle=u.username||x.username;
+  const head=element("div","post-head"),photo=u.profilePicture||u.photoURL||"";
+  const avatar=String(photo).startsWith("https://")?Object.assign(element("img","avatar"),{src:photo,alt:""}):element("span","avatar","👤");
+  const who=element("div","post-who");who.append(element("strong","",name),element("small","",`${handle?"@"+String(handle).replace(/^@/,"")+" · ":""}${ago(x.createdAt)}`));
+  const menu=element("div","post-menu hidden"),dots=element("button","dots","⋮");dots.type="button";dots.setAttribute("aria-label","Post options");
+  dots.addEventListener("click",()=>menu.classList.toggle("hidden"));
+  menu.append(actionButton("Delete post",async()=>{if(!confirm("Permanently delete this post document?"))return;try{await deleteDoc(doc(db,"posts",d.id));await loadPosts();}catch(e){showNotice("Delete failed: "+e.message,"error");}},true));
+  head.append(avatar,who,dots,menu);card.append(head);
+
+  const text=safeText(x.text||x.caption||x.description||x.content||""),media=mediaOf(x);
+  if(text)card.append(element("div","post-text",text));
+  if(media.length){const box=element("div","post-media");box.append(...media);card.append(box);}
+
+  let comments=countOf(x.commentsCount,x.commentCount,x.comments);
+  if(comments===null){try{comments=(await getCountFromServer(collection(db,"posts",d.id,"comments"))).data().count;}catch{}}
+  const show=n=>n===null?"—":n.toLocaleString();
+  const counts=element("div","post-counts"),row=element("div");
+  row.append(element("span","",`💬 ${show(comments)} Comments`),element("span","",`🔁 ${show(countOf(x.sharesCount,x.shareCount,x.shares))} Shares`));
+  counts.append(element("div","",`❤️ ${show(countOf(x.likesCount,x.likeCount,x.likes,x.likedBy))} Likes`),row);card.append(counts);
+
+  const actions=element("div","post-actions"),list=element("div","hidden");
+  const button=label=>{const b=element("button","",label);b.type="button";actions.append(b);return b;};
+  const like=button("♡ Like");like.disabled=true;like.title="Liking is not available in the Admin Panel";
+  const loadThese=async()=>{list.textContent="Loading comments…";
+    try{const snap=await getDocs(query(collection(db,"posts",d.id,"comments"),limit(50)));list.replaceChildren();snap.forEach(c=>list.append(commentRecord(d.id,c,loadThese)));if(snap.empty)list.textContent="No comments yet.";}
+    catch(e){fail(list,"comments",e);}};
+  button("💬 Comment").addEventListener("click",()=>{list.classList.toggle("hidden");if(!list.classList.contains("hidden"))loadThese();});
+  button("↗ Share").addEventListener("click",async()=>{const content=[text,...media.map(m=>m.src)].filter(Boolean).join("\n");
+    try{if(navigator.share)await navigator.share({text:content});else{await navigator.clipboard.writeText(content);showNotice("Post copied.","success");}}catch(e){if(e.name!=="AbortError")showNotice("Could not share: "+e.message,"error");}});
+  card.append(actions,list);return card;
+}
 async function loadPosts(){
  if(!isAdmin)return; const el=$("postsList");el.textContent="Loading posts…";
- try{let snap=await getDocs(query(collection(db,"posts"),orderBy("createdAt","desc"),limit(50)));if(snap.empty)snap=await getDocs(query(collection(db,"posts"),limit(50)));el.replaceChildren();if(snap.empty){el.textContent="No posts found.";return;}
- snap.forEach(d=>{const x=d.data();const title=x.text||x.caption||x.description||x.content||"Post without text";const del=actionButton("Delete post",async()=>{if(!confirm("Permanently delete this post document?"))return;try{await deleteDoc(doc(db,"posts",d.id));await loadPosts();}catch(e){showNotice("Delete failed: "+e.message,"error");}},true);el.append(makeRecord(String(title).slice(0,180),`By ${tag(x.uid||x.userId)}`,[del]));});
+ try{let snap=await getDocs(query(collection(db,"posts"),orderBy("createdAt","desc"),limit(50)));if(snap.empty)snap=await getDocs(query(collection(db,"posts"),limit(50)));
+  if(snap.empty){el.textContent="No posts found.";return;}
+  el.replaceChildren(...await Promise.all(snap.docs.map(postCard)));
  }catch(e){el.textContent="Could not load posts: "+e.message;}
 }
 async function loadMessages(){
@@ -351,7 +431,7 @@ async function loadComments(){if(!isAdmin)return;const el=$("commentsList");el.t
   try{const posts=await getDocs(query(collection(db,"posts"),limit(30)));
     const sets=await Promise.all(posts.docs.map(async p=>({id:p.id,snap:await getDocs(query(collection(db,"posts",p.id,"comments"),limit(20)))})));
     el.replaceChildren();
-    sets.forEach(({id,snap})=>snap.forEach(c=>{const x=c.data();el.append(makeRecord(safeText(x.text||x.comment||x.content||"Comment"),`By ${x.uid||x.userId?tag(x.uid||x.userId):safeText(x.userName||x.username||"Unknown user")}`,[removeButton("Delete comment",doc(db,"posts",id,"comments",c.id),loadComments)]));}));
+    sets.forEach(({id,snap})=>snap.forEach(c=>el.append(commentRecord(id,c,loadComments))));
     if(!el.children.length)el.textContent="No comments found.";
   }catch(e){fail(el,"comments",e);}}
 const videoOf=x=>x.videoUrl||x.videoURL||x.video||(String(x.mediaType||x.type||"").startsWith("video")?x.mediaUrl||x.mediaURL||x.url:"");
