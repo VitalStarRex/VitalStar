@@ -20,6 +20,61 @@ import { ref, onValue, get } from "https://www.gstatic.com/firebasejs/10.12.2/fi
 
 
 // ############################################################
+// VIP BADGE (the owner, plus anyone with a document in "vips")
+// ############################################################
+
+const OWNER_UID = "FvbfTXi65VgpuPtBxr8kGzBRLRr1";
+const vipCache = new Map();
+
+function isVip(uid){
+
+    if(!uid){
+        return Promise.resolve(false);
+    }
+
+    if(uid === OWNER_UID){
+        return Promise.resolve(true);
+    }
+
+    if(!vipCache.has(uid)){
+        vipCache.set(uid, getDoc(doc(db, "vips", uid))
+            .then(snap => snap.exists())
+            .catch(error => {
+                console.warn("VIP check failed:", error);
+                vipCache.delete(uid);
+                return false;
+            }));
+    }
+
+    return vipCache.get(uid);
+}
+
+const VIP_BADGE = `<span class="vip" role="img" aria-label="VIP" title="VIP">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path class="seal" d="M12.00 0.35L12.38 0.38L12.76 0.47L13.12 0.62L13.47 0.83L13.80 1.10L14.09 1.51L14.35 1.92L14.62 2.21L14.89 2.46L15.17 2.68L15.44 2.85L15.73 2.99L16.03 3.10L16.36 3.17L16.70 3.21L17.07 3.22L17.47 3.21L17.94 3.10L18.43 3.02L18.86 3.06L19.25 3.16L19.62 3.31L19.95 3.51L20.24 3.76L20.49 4.05L20.69 4.38L20.84 4.75L20.94 5.14L20.98 5.57L20.90 6.06L20.79 6.53L20.78 6.93L20.79 7.30L20.83 7.64L20.90 7.97L21.01 8.27L21.15 8.56L21.32 8.83L21.54 9.11L21.79 9.38L22.08 9.65L22.49 9.91L22.90 10.20L23.17 10.53L23.38 10.88L23.53 11.24L23.62 11.62L23.65 12.00L23.62 12.38L23.53 12.76L23.38 13.12L23.17 13.47L22.90 13.80L22.49 14.09L22.08 14.35L21.79 14.62L21.54 14.89L21.32 15.17L21.15 15.44L21.01 15.73L20.90 16.03L20.83 16.36L20.79 16.70L20.78 17.07L20.79 17.47L20.90 17.94L20.98 18.43L20.94 18.86L20.84 19.25L20.69 19.62L20.49 19.95L20.24 20.24L19.95 20.49L19.62 20.69L19.25 20.84L18.86 20.94L18.43 20.98L17.94 20.90L17.47 20.79L17.07 20.78L16.70 20.79L16.36 20.83L16.03 20.90L15.73 21.01L15.44 21.15L15.17 21.32L14.89 21.54L14.62 21.79L14.35 22.08L14.09 22.49L13.80 22.90L13.47 23.17L13.12 23.38L12.76 23.53L12.38 23.62L12.00 23.65L11.62 23.62L11.24 23.53L10.88 23.38L10.53 23.17L10.20 22.90L9.91 22.49L9.65 22.08L9.38 21.79L9.11 21.54L8.83 21.32L8.56 21.15L8.27 21.01L7.97 20.90L7.64 20.83L7.30 20.79L6.93 20.78L6.53 20.79L6.06 20.90L5.57 20.98L5.14 20.94L4.75 20.84L4.38 20.69L4.05 20.49L3.76 20.24L3.51 19.95L3.31 19.62L3.16 19.25L3.06 18.86L3.02 18.43L3.10 17.94L3.21 17.47L3.22 17.07L3.21 16.70L3.17 16.36L3.10 16.03L2.99 15.73L2.85 15.44L2.68 15.17L2.46 14.89L2.21 14.62L1.92 14.35L1.51 14.09L1.10 13.80L0.83 13.47L0.62 13.12L0.47 12.76L0.38 12.38L0.35 12.00L0.38 11.62L0.47 11.24L0.62 10.88L0.83 10.53L1.10 10.20L1.51 9.91L1.92 9.65L2.21 9.38L2.46 9.11L2.68 8.83L2.85 8.56L2.99 8.27L3.10 7.97L3.17 7.64L3.21 7.30L3.22 6.93L3.21 6.53L3.10 6.06L3.02 5.57L3.06 5.14L3.16 4.75L3.31 4.38L3.51 4.05L3.76 3.76L4.05 3.51L4.38 3.31L4.75 3.16L5.14 3.06L5.57 3.02L6.06 3.10L6.53 3.21L6.93 3.22L7.30 3.21L7.64 3.17L7.97 3.10L8.27 2.99L8.56 2.85L8.83 2.68L9.11 2.46L9.38 2.21L9.65 1.92L9.91 1.51L10.20 1.10L10.53 0.83L10.88 0.62L11.24 0.47L11.62 0.38Z"/><path class="tick" d="M7.4 12.3l3.1 3.1 6.1-6.3"/></svg></span>`;
+
+// Badge colours and look, added once
+document.body.insertAdjacentHTML("afterbegin", `
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+        <linearGradient id="vipBlue" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#3fb0ff"/>
+            <stop offset="1" stop-color="#0866ff"/>
+        </linearGradient>
+    </svg>`);
+
+document.head.insertAdjacentHTML("beforeend", `<style>
+    .vip{flex:0 0 auto;display:inline-flex}
+    .vip svg{width:18px;height:18px;filter:drop-shadow(0 0 4px rgba(8,102,255,.65))}
+    .vip .seal{fill:url(#vipBlue)}
+    .vip .tick{fill:none;stroke:#fff;stroke-width:2.7;stroke-linecap:round;stroke-linejoin:round}
+    #feed .user-details h3{display:flex;align-items:center;gap:5px}
+    #feed .user-details h3 a{min-width:0;overflow:hidden;text-overflow:ellipsis}
+    #stories .fcard-name.has-vip{display:flex;align-items:center;justify-content:center;gap:3px;max-width:100%}
+    #stories .fcard-name.has-vip > span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    #stories .fcard-name .vip svg{width:14px;height:14px}
+</style>`);
+
+
+// ############################################################
 // COIN BALANCE (header pill, live from users/{uid})
 // ############################################################
 
@@ -850,7 +905,10 @@ function startPosts(){
                         console.error("Profile loading error:", error);
                     }
 
+                    const vip = await isVip(post.uid);
+
                     return {
+                        vip,
                         post,
                         postId: postDoc.id,
                         fullName,
@@ -870,7 +928,7 @@ function startPosts(){
 
             for(const item of profileResults){
 
-                const { post, postId, fullName, profilePicture, verified } = item;
+                const { post, postId, fullName, profilePicture, verified, vip } = item;
 
                 const safeName = escapeHTML(fullName);
                 const safeUid = escapeHTML(post.uid || "");
@@ -897,7 +955,7 @@ function startPosts(){
 
             <h3>
                 <a href="profile.html?uid=${encodeURIComponent(safeUid)}">${safeName}</a>
-                ${verified ? `<span class="verified-ic" title="Verified">${ICON.check}</span>` : ""}
+                ${vip ? VIP_BADGE : verified ? `<span class="verified-ic" title="Verified">${ICON.check}</span>` : ""}
             </h3>
 
             <div class="post-meta">
@@ -948,7 +1006,7 @@ function startPosts(){
                     date,
                     counts: [likes, comments, Number(post.shares) || 0],
                     signature: JSON.stringify([
-                        fullName, profilePicture, verified, post.uid,
+                        fullName, profilePicture, verified, vip, post.uid,
                         post.text, post.image, post.video, privacy.label
                     ])
                 });
@@ -1908,7 +1966,16 @@ function createFriendCard(profile){
     name.className = "fcard-name";
     name.textContent = profile.name || "Friend";
 
-    if(profile.verified){
+    if(profile.vip){
+
+        const label = document.createElement("span");
+        label.textContent = name.textContent;
+        name.textContent = "";
+        name.classList.add("has-vip");
+        name.appendChild(label);
+        name.insertAdjacentHTML("beforeend", VIP_BADGE);
+
+    }else if(profile.verified){
         const badge = document.createElement("span");
         badge.className = "verified";
         badge.textContent = " ✔";
@@ -1992,8 +2059,9 @@ async function loadFriendCards(user){
 
             const profile = await loadProfile(friendUid);
             const presence = await getPresence(friendUid);
+            const vip = await isVip(friendUid);
 
-            return { ...profile, lastActive: presence.lastActive, online: presence.online };
+            return { ...profile, vip, lastActive: presence.lastActive, online: presence.online };
         })
     );
 
