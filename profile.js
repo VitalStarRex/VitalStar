@@ -2186,14 +2186,7 @@ async function loadProfile() {
             updateFriendButton()
                 .catch(error => console.warn("Friend button error:", error));
 
-            if (followButton) {
-
-                getDoc(doc(db, "users", currentUser.uid, "following", profileUid))
-                    .then(snap => {
-                        followButton.textContent = snap.exists() ? "Following" : "Follow";
-                    })
-                    .catch(error => console.error("Follow status error:", error));
-            }
+            // follow.js sets the Follow / Following text
         }
 
         fillAbout(data, viewingOwnProfile);
@@ -2554,7 +2547,7 @@ document.querySelector('.tabs [data-tab="community"]')?.addEventListener("click"
     // Ignore the answer if another tab was tapped while loading
     const stillOpen = () => tab.getAttribute("aria-selected") === "true";
 
-    box.textContent = "Loading communities...";
+    box.textContent = "Loading groups...";
 
     try {
 
@@ -2571,7 +2564,7 @@ document.querySelector('.tabs [data-tab="community"]')?.addEventListener("click"
             .sort((a, b) => toMillis(b.data.createdAt) - toMillis(a.data.createdAt));
 
         if (!groups.length) {
-            box.textContent = "No communities created yet.";
+            box.textContent = "No groups created yet.";
             return;
         }
 
@@ -2596,7 +2589,7 @@ document.querySelector('.tabs [data-tab="community"]')?.addEventListener("click"
         console.error("Communities error:", error);
 
         if (stillOpen())
-            box.textContent = "Unable to load communities.";
+            box.textContent = "Unable to load groups.";
     }
 });
 
