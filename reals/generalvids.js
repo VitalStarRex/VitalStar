@@ -1354,9 +1354,7 @@ function createVideoCard(
             class="video-play-indicator"
             type="button"
             aria-label="Play or pause video"
-        >
-            ▶
-        </button>
+        ><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg></button>
 
 
         <div
@@ -1852,7 +1850,6 @@ function handleAction(
                         case "comment":
             case "repost":
             case "share":
-            case "more":
 
                 showGroupOnlyMessage();
 
@@ -1950,9 +1947,7 @@ function handleAction(
 
         case "more":
 
-            showMoreMenu(
-                video
-            );
+            showMoreMenu(video, card);
 
             break;
     }
@@ -2035,6 +2030,8 @@ async function toggleFollow(video) {
     if (!targetId || targetId === user.uid || followBusy.has(targetId)) return;
 
     followBusy.add(targetId);
+    const was = following?.has(targetId);
+    was ? following.delete(targetId) : following?.add(targetId);
     paintFollowButtons();
 
     const followingRef = doc(db, "users", user.uid, "following", targetId);
@@ -2065,6 +2062,7 @@ async function toggleFollow(video) {
 
     } catch (error) {
 
+        was ? following?.add(targetId) : following?.delete(targetId);
         console.error("VitalStar Reals follow error:", error);
         showToast("Unable to update follow.");
 
@@ -2117,6 +2115,9 @@ async function handleLike(video, card) {
     const button = card?.querySelector(".like-action");
     if (!video.originalId || !button || button.disabled) return;
     button.disabled = true;
+    // Show the change at once, undo it if saving fails
+    const wasLiked = button.classList.contains("liked");
+    showLike(button, !wasLiked);
 
     const postRef = doc(db, "posts", video.originalId);
     const likeRef = doc(db, "postLikes", `${video.originalId}_${user.uid}`);
@@ -2150,10 +2151,11 @@ async function handleLike(video, card) {
             return true;
         });
 
-        showLike(button, liked);
+        if (liked === wasLiked) showLike(button, liked);
 
         if (liked) notifyOwner(video, "post_like", "liked your post.");
     } catch (error) {
+        showLike(button, wasLiked);
         console.error("VitalStar Reals like error:", error);
         showToast("Unable to like this post.");
     } finally {
@@ -2187,6 +2189,7 @@ async function likeGroupVideo(video, button, user) {
     const member = await getDoc(doc(db, "groups", video.groupId, "members", user.uid));
     if (member.data()?.status !== "active") {
         showToast("Join this group to like posts.");
+        showLike(button, !button.classList.contains("liked"));
         return;
     }
 
@@ -2202,7 +2205,7 @@ async function likeGroupVideo(video, button, user) {
         return true;
     });
 
-    showLike(button, liked);
+    if (liked !== button.classList.contains("liked")) showLike(button, liked);
 
     if (!liked || !video.creatorId || video.creatorId === user.uid) return;
 
@@ -3011,18 +3014,100 @@ function openGroup(video) {
 // MORE
 // ============================================================
 
-function showMoreMenu(video) {
+function showMoreMenu(video, card) {
+    const menu = document.createElement("div");
+    menu.className = "reals-menu";
+    menu.innerHTML = `
+        <div class="reals-sheet">
+            <button type="button" data-item="report"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4h11l-1.5 4L16 12H5"/></svg>Report</button>
+            <button type="button" data-item="sound">${settings.muted
+                ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4zM16.5 9.5l5 5M21.5 9.5l-5 5"/></svg>'
+                : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4zM16.5 9a4 4 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11"/></svg>'}Sound: ${settings.muted ? "Off" : "On"}</button>
+            <button type="button" data-item="download"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg>Download</button>
+            <button type="button" data-item="eye"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-6.5 10-6.5S22 12 22 12s-3.5 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="2.8"/></svg>${container.classList.contains("hide-actions") ? "Show buttons" : "Hide buttons"}</button>
+        </div>`;
 
-    if (
-        video.type === "group"
-    ) {
+    menu.addEventListener("click", event => {
+        event.stopPropagation();
+        const item = event.target.closest("[data-item]")?.dataset.item;
 
-        showGroupOnlyMessage();
+        // Tapping outside the list just closes it
+        menu.remove();
 
+        if (item === "report") reportVideo(video);
+        if (item === "sound") setSound(card, settings.muted);
+        if (item === "download") downloadVideo(video);
+        // Same as tapping the eye
+        if (item === "eye") card.querySelector(".actions-toggle").click();
+    });
+
+    card.appendChild(menu);
+}
+
+
+function setSound(card, on) {
+    settings.muted = !on;
+    localStorage.setItem("vitalstar_reals_muted", String(!on));
+    document.querySelectorAll(".reals-video").forEach(element => {
+        element.muted = !on;
+    });
+    card.classList.toggle("is-muted", !on);
+}
+
+
+// Same fields the Admin Panel reads
+async function reportVideo(video) {
+    const user = auth.currentUser;
+    if (!user) {
+        window.location.href = "../login.html";
         return;
     }
 
-    openProfile(video);
+    const reason = prompt("Why are you reporting this video?")?.trim();
+    if (!reason) return;
+
+    const where = video.type === "group"
+        ? `Group ID: ${video.groupId}\nPost ID: ${video.originalId}`
+        : `Post ID: ${video.originalId}`;
+
+    showToast("Sending report...");
+
+    try {
+        await addDoc(collection(db, "reports"), {
+            uid: user.uid,
+            email: user.email || "",
+            category: "Abuse or inappropriate content",
+            details: `${reason.slice(0, 3500)}\n\n${where}\n${video.video}`,
+            status: "open",
+            createdAt: serverTimestamp()
+        });
+        showToast("Report sent. Thank you.");
+    } catch (error) {
+        console.error("VitalStar Reals report error:", error);
+        showToast("Unable to send report.");
+    }
+}
+
+
+async function downloadVideo(video) {
+    showToast("Downloading...");
+
+    try {
+        const response = await fetch(video.video);
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+
+        const url = URL.createObjectURL(await response.blob());
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = `vitalstar-${video.originalId}.mp4`;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 60000);
+    } catch (error) {
+        console.error("VitalStar Reals download error:", error);
+        showToast("Unable to download this video.");
+    }
 }
 
 
@@ -3164,6 +3249,35 @@ function activateVideo(video) {
 // VIDEO BEHAVIOR
 // ============================================================
 
+function shortenCaption(caption, text) {
+    const words = String(text).trim().split(/\s+/);
+    const long = words.length > 20;
+    let open = false;
+
+    const paint = () => {
+        caption.textContent = long && !open
+            ? `${words.slice(0, 20).join(" ").replace(/[,.;:]+$/, "")}... `
+            : `${words.join(" ")} `;
+
+        if (long) {
+            const more = document.createElement("b");
+            more.textContent = open ? "less" : "more";
+            caption.appendChild(more);
+        }
+
+        caption.classList.toggle("open", open);
+    };
+
+    caption.addEventListener("click", () => {
+        if (!long) return;
+        open = !open;
+        paint();
+    });
+
+    paint();
+}
+
+
 function setupVideoBehavior(card) {
     const video = card.querySelector(".reals-video");
     const on = (events, handler) =>
@@ -3202,6 +3316,10 @@ function setupVideoBehavior(card) {
 
     on("volumechange play", () => card.classList.toggle("is-muted", video.muted));
 
+    // Long captions show 20 words, then "more"
+    const caption = card.querySelector(".video-caption");
+    if (caption) shortenCaption(caption, card.videoData.text);
+
     card.querySelector(".actions-toggle").addEventListener("click", event => {
         event.stopPropagation();
         const hidden = container.classList.toggle("hide-actions");
@@ -3237,8 +3355,7 @@ function updatePlayIndicator(
 
     if (playing) {
 
-        button.textContent =
-            "❚❚";
+        button.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h3v14H7zM14 5h3v14h-3z"/></svg>';
 
         button.classList.add(
             "playing"
@@ -3246,8 +3363,7 @@ function updatePlayIndicator(
 
     } else {
 
-        button.textContent =
-            "▶";
+        button.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>';
 
         button.classList.remove(
             "playing"
@@ -4801,7 +4917,73 @@ function addStyles() {
         .follow-chip:disabled { opacity:.6; }
         .follow-chip[hidden] { display:none; }
 
-    `;
+    
+        /* Bigger text, quicker taps */
+        .video-source-label { font-size:12px; }
+        .creator-name { font-size:16px !important; }
+        .creator-username { font-size:13px; }
+        .video-caption { font-size:15px !important; }
+        .action-count { font-size:14px !important; }
+        .follow-chip { font-size:14px; }
+        .reals-video-card button { touch-action:manipulation; }
+        .like-action:disabled, .follow-chip:disabled { opacity:1; }
+
+        /* Three dot menu */
+        .reals-menu {
+            position:absolute; inset:0; z-index:30; display:flex; align-items:flex-end;
+            background:rgba(0,0,0,.45);
+        }
+        .reals-sheet {
+            width:100%; padding:8px 8px calc(12px + env(safe-area-inset-bottom));
+            border-radius:18px 18px 0 0; background:#101a35;
+        }
+        .reals-sheet button {
+            width:100%; padding:16px; border:0; background:transparent;
+            color:#fff; font-size:16px; font-weight:700; text-align:left;
+        }
+
+        /* Reels-style layout */
+        .video-source-label { display:none; }
+        .video-info { left:12px; right:68px; bottom:calc(20px + env(safe-area-inset-bottom)); }
+        .video-actions { right:8px; gap:16px; bottom:calc(14px + env(safe-area-inset-bottom)); }
+        .actions-toggle { top:calc(14px + env(safe-area-inset-top)); bottom:auto; }
+        .creator-row { gap:10px; }
+        .creator-avatar { width:44px; height:44px; }
+        .follow-chip, .follow-chip.is-following {
+            background:transparent; border:1px solid rgba(255,255,255,.55); border-radius:10px;
+        }
+        .video-caption {
+            margin-top:10px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; cursor:pointer;
+        }
+        .video-caption.open { white-space:normal; max-height:35vh; overflow-y:auto; }
+
+        /* Larger text */
+        .creator-name { font-size:19px !important; }
+        .creator-username { font-size:16px; }
+        .video-caption { font-size:18px !important; }
+        .action-count { font-size:17px !important; }
+        .follow-chip { font-size:17px; min-height:38px; }
+        .reals-sheet button { font-size:19px; }
+        .sound-hint, .vitalstar-reals-toast, .video-retry { font-size:16px; }
+
+        /* Caption shows 20 words before "more" */
+        .video-caption { white-space:normal; overflow-wrap:anywhere; }
+        .video-caption.open { max-height:35vh; overflow-y:auto; }
+
+        /* Line icons */
+        .reals-sheet button { display:flex; align-items:center; gap:16px; }
+        .reals-sheet svg {
+            width:26px; height:26px; flex-shrink:0; fill:none; stroke:#fff;
+            stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round;
+        }
+        .video-play-indicator { padding-left:0; }
+        .video-play-indicator svg { width:40px; height:40px; fill:#fff; }
+
+        /* Every tap shows a response at once */
+        .reals-video-card, .reals-video-card * { -webkit-tap-highlight-color:transparent; }
+        .reals-video-card button, .reals-video, .video-caption { touch-action:manipulation; }
+        .reals-video-card button:active { opacity:.5; }
+`;
 
     document.head.appendChild(
         style
