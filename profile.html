@@ -375,16 +375,12 @@ document.addEventListener('click',function(e){
 });
 </script>
 <script>
-/* VIP label: shows when the "VitalStar Plus" row says the user is a member.
-   You can also call window.vsSetVip(true) from profile.js. */
+/* VIP label: profile.js adds a .vip badge inside the name for VIP users.
+   When that badge is there, show the label too. */
 (function(){
-    var label=document.getElementById("vipLabel"),plus=document.querySelector('[data-about="plus"]');
-    window.vsSetVip=function(on){label.hidden=!on};
-    function check(){
-        var t=plus.textContent.trim();
-        window.vsSetVip(t!=="" && !/^(not?|none|false)\b/i.test(t));
-    }
-    new MutationObserver(check).observe(plus,{childList:true,characterData:true,subtree:true});
+    var label=document.getElementById("vipLabel"),name=document.getElementById("fullName");
+    function check(){label.hidden=!name.querySelector(".vip")}
+    new MutationObserver(check).observe(name,{childList:true});
     check();
 })();
 </script>
