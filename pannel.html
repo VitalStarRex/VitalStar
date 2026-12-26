@@ -76,7 +76,7 @@ details{margin-top:10px;border:1px solid var(--line);border-radius:14px;backgrou
 <details open><summary>Overview</summary><button class="btn refresh" type="button" id="refreshStats">↻ Refresh</button><div class="grid stats" id="statsGrid"></div></details>
 <details><summary>Reports</summary><button class="btn refresh" type="button" id="refreshReports">↻ Refresh</button><div id="reportsList" class="scroll"><div class="list-empty">No reports loaded.</div></div></details>
 <details><summary>Support messages</summary><button class="btn refresh" type="button" id="refreshMessages">↻ Refresh</button><div id="messagesList" class="scroll"><div class="list-empty">No messages loaded.</div></div></details>
-<details><summary>Users</summary><button class="btn refresh" type="button" id="refreshUsers">↻ Refresh</button><input id="userSearch" type="search" placeholder="Search name, email or ID" aria-label="Search users"><div id="usersList" class="scroll"><div class="list-empty">No users loaded.</div></div></details>
+<details><summary>Users</summary><button class="btn refresh" type="button" id="refreshUsers">↻ Refresh</button><input id="userSearch" type="search" placeholder="Search name or email" aria-label="Search users"><div id="usersList" class="scroll"><div class="list-empty">No users loaded.</div></div></details>
 <details><summary>Posts</summary><button class="btn refresh" type="button" id="refreshPosts">↻ Refresh</button><div id="postsList" class="scroll"><div class="list-empty">No posts loaded.</div></div></details>
 <details><summary>Comments</summary><button class="btn refresh" type="button" id="refreshComments">↻ Refresh</button><div id="commentsList" class="scroll"><div class="list-empty">Tap Refresh to load.</div></div></details>
 <details><summary>Videos</summary><button class="btn refresh" type="button" id="refreshVideos">↻ Refresh</button><div id="videosList" class="scroll"><div class="list-empty">Tap Refresh to load.</div></div></details>
@@ -85,9 +85,9 @@ details{margin-top:10px;border:1px solid var(--line);border-radius:14px;backgrou
 
 <section class="panel hidden" data-panel="owner" id="ownerPanel">
 <div class="section-head"><div><h2>Owner Panel</h2><p>Manage who can administer VitalStar.</p></div><span class="tag" style="color:var(--gold)">OWNER</span></div>
-<form id="adminRoleForm" class="tile"><div class="field"><label for="adminUid">User Firebase UID</label><input id="adminUid" required maxlength="128" placeholder="Paste the user's UID"></div><button class="btn primary" type="submit">Add administrator</button><div class="status" id="adminRoleStatus" aria-live="polite"></div></form>
+<form id="adminRoleForm" class="tile"><div class="field"><label for="adminEmail">User email</label><input id="adminEmail" type="email" required placeholder="name@example.com"></div><button class="btn primary" type="submit">Add administrator</button><div class="status" id="adminRoleStatus" aria-live="polite"></div></form>
 <details><summary>Administrators</summary><button class="btn refresh" type="button" id="refreshAdmins">↻ Refresh</button><div id="adminList" class="scroll"><div class="list-empty">No administrators loaded.</div></div></details>
-<details><summary>Role IDs</summary><button class="btn refresh" type="button" id="refreshRoles">↻ Refresh</button><div id="rolesList" class="scroll"><div class="list-empty">No roles loaded.</div></div></details>
+<details><summary>Admins and owners</summary><button class="btn refresh" type="button" id="refreshRoles">↻ Refresh</button><div id="rolesList" class="scroll"><div class="list-empty">No roles loaded.</div></div></details>
 <details><summary>Wallet and payments</summary><button class="btn refresh" type="button" id="refreshWallet">↻ Refresh</button><div id="walletList" class="scroll"><div class="list-empty">Tap Refresh to load.</div></div></details>
 <details><summary>Website settings</summary><button class="btn refresh" type="button" id="refreshSettings">↻ Refresh</button><form id="settingsForm"><div class="field"><label for="setAnnouncement">Announcement</label><textarea id="setAnnouncement" maxlength="500"></textarea></div><label class="check"><input type="checkbox" id="setMaintenance"> Maintenance mode</label><button class="btn primary" type="submit" disabled>Save settings</button><div class="status" id="settingsStatus" aria-live="polite"></div></form></details>
 </section>
@@ -97,7 +97,7 @@ details{margin-top:10px;border:1px solid var(--line);border-radius:14px;backgrou
 <script type="module">
 import { auth, db } from "./firebase.js";
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { collection, doc, getDoc, getDocs, addDoc, getCountFromServer, updateDoc, deleteDoc, setDoc, serverTimestamp, query, orderBy, limit } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { collection, doc, getDoc, getDocs, addDoc, getCountFromServer, updateDoc, deleteDoc, setDoc, serverTimestamp, query, orderBy, limit, where } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const $ = (id) => document.getElementById(id);
 let currentUser = null;
@@ -205,7 +205,7 @@ async function loadReports() {
       });
       top.append(heading, status);
       const details = document.createElement("p"); details.textContent = safeText(data.details);
-      const meta = document.createElement("small"); meta.textContent = `From: ${safeText(data.email || data.uid || "Unknown user")} • ${dateLabel(data.createdAt)}`;
+      const meta = document.createElement("small"); meta.textContent = `From: ${tag(data.uid)} • ${dateLabel(data.createdAt)}`; if(!data.uid) meta.textContent=`From: ${safeText(data.email||"Unknown user")} • ${dateLabel(data.createdAt)}`; fill(meta);
       article.append(top, details, meta); list.append(article);
     });
   } catch (error) {
@@ -224,7 +224,7 @@ async function loadRoles() {
       const section = document.createElement("div"); section.className = "record";
       const title = document.createElement("strong"); title.textContent = `${group.name} (${group.docs.size})`; section.append(title);
       if (group.docs.empty) { const p = document.createElement("p"); p.textContent = "No role documents found."; section.append(p); }
-      else group.docs.forEach(item => { const p = document.createElement("p"); p.textContent = item.id; p.style.cssText = "font-family:ui-monospace,monospace;font-size:12px;overflow-wrap:anywhere"; section.append(p); });
+      else group.docs.forEach(item => { const p = document.createElement("p"); p.textContent = tag(item.id); fill(p); p.style.cssText = "font-size:13px;overflow-wrap:anywhere"; section.append(p); });
       list.append(section);
     });
   } catch (error) {
@@ -233,12 +233,25 @@ async function loadRoles() {
   }
 }
 
+const people=new Map();
+function person(uid){
+  if(!people.has(uid)) people.set(uid,getDoc(doc(db,"users",uid)).then(d=>{const u=d.data()||{};return `${u.fullName||u.username||"Unnamed user"} · ${u.email||"No email"}`;}).catch(()=>{people.delete(uid);return "Name not available";}));
+  return people.get(uid);
+}
+const tag=uid=>uid?`⟦${uid}⟧`:"Unknown user";
+async function fill(el){
+  const text=el.textContent, ids=[...text.matchAll(/⟦([^⟧]+)⟧/g)].map(m=>m[1]);
+  if(!ids.length)return;
+  el.textContent=text.replace(/⟦[^⟧]+⟧/g,"…");
+  const names=await Promise.all(ids.map(person)); let i=0;
+  el.textContent=text.replace(/⟦[^⟧]+⟧/g,()=>names[i++]);
+}
 function makeRecord(title, description, actions=[]) {
   const article=document.createElement("article"); article.className="record";
   const top=document.createElement("div"); top.className="record-top";
   const heading=document.createElement("strong"); heading.textContent=title; top.append(heading);
   if(actions.length) { const wrap=document.createElement("div"); wrap.style.cssText="display:flex;gap:7px;flex-wrap:wrap"; actions.forEach(a=>wrap.append(a)); top.append(wrap); }
-  const p=document.createElement("p"); p.textContent=description; article.append(top,p); return article;
+  const p=document.createElement("p"); p.textContent=description; article.append(top,p); fill(heading); fill(p); return article;
 }
 function actionButton(label, fn, danger=false) { const b=document.createElement("button"); b.type="button"; b.className="btn"; b.textContent=label; if(danger)b.style.borderColor="var(--danger)"; b.addEventListener("click",fn); return b; }
 async function loadUsers(){
@@ -247,11 +260,11 @@ async function loadUsers(){
   if(snap.empty){el.textContent="No users found.";return;}
   snap.forEach(d=>{const u=d.data(), banned=u.banned===true, verified=u.verified===true||u.isVerified===true;
    const actions=[];
-   if(d.id!==currentUser.uid) actions.push(actionButton(banned?"Unban":"Ban",async()=>{if(!confirm(`${banned?"Unban":"Ban"} ${u.username||d.id}?`))return;try{await updateDoc(doc(db,"users",d.id),{banned:!banned});await loadUsers();}catch(e){showNotice("User update failed: "+e.message,"error");}},!banned));
+   if(d.id!==currentUser.uid) actions.push(actionButton(banned?"Unban":"Ban",async()=>{if(!confirm(`${banned?"Unban":"Ban"} ${u.fullName||u.username||"this user"}?`))return;try{await updateDoc(doc(db,"users",d.id),{banned:!banned});await loadUsers();}catch(e){showNotice("User update failed: "+e.message,"error");}},!banned));
    actions.push(actionButton(verified?"Remove verification":"Verify",async()=>{try{await updateDoc(doc(db,"users",d.id),{verified:!verified,isVerified:!verified});await loadUsers();}catch(e){showNotice("Verification update failed: "+e.message,"error");}}));
    const until=u.suspendedUntil?.toMillis?.()||0, suspended=until>Date.now();
-   if(d.id!==currentUser.uid) actions.push(actionButton(suspended?"Lift suspension":"Suspend 7 days",async()=>{if(!confirm(`${suspended?"Lift suspension for":"Suspend"} ${u.username||d.id}?`))return;try{await updateDoc(doc(db,"users",d.id),{suspendedUntil:suspended?null:new Date(Date.now()+7*864e5)});await loadUsers();}catch(e){showNotice("Suspension failed: "+e.message,"error");}}));
-   const label=`${u.fullName||u.username||"Unnamed user"} · ${d.id}`;
+   if(d.id!==currentUser.uid) actions.push(actionButton(suspended?"Lift suspension":"Suspend 7 days",async()=>{if(!confirm(`${suspended?"Lift suspension for":"Suspend"} ${u.fullName||u.username||"this user"}?`))return;try{await updateDoc(doc(db,"users",d.id),{suspendedUntil:suspended?null:new Date(Date.now()+7*864e5)});await loadUsers();}catch(e){showNotice("Suspension failed: "+e.message,"error");}}));
+   const label=u.fullName||u.username||"Unnamed user";
    el.append(makeRecord(label,`${u.email||"No email"} · ${banned?"BANNED":suspended?"SUSPENDED":"Active"} · ${verified?"Verified":"Not verified"}`,actions));
   });
   filterUsers();
@@ -261,7 +274,7 @@ function filterUsers(){const q=$("userSearch").value.trim().toLowerCase();$("use
 async function loadPosts(){
  if(!isAdmin)return; const el=$("postsList");el.textContent="Loading posts…";
  try{let snap=await getDocs(query(collection(db,"posts"),orderBy("createdAt","desc"),limit(50)));if(snap.empty)snap=await getDocs(query(collection(db,"posts"),limit(50)));el.replaceChildren();if(snap.empty){el.textContent="No posts found.";return;}
- snap.forEach(d=>{const x=d.data();const title=x.text||x.caption||x.description||x.content||"Post without text";const del=actionButton("Delete post",async()=>{if(!confirm("Permanently delete this post document?"))return;try{await deleteDoc(doc(db,"posts",d.id));await loadPosts();}catch(e){showNotice("Delete failed: "+e.message,"error");}},true);el.append(makeRecord(String(title).slice(0,180),`Post ID: ${d.id} · User: ${x.uid||x.userId||"Unknown"}`,[del]));});
+ snap.forEach(d=>{const x=d.data();const title=x.text||x.caption||x.description||x.content||"Post without text";const del=actionButton("Delete post",async()=>{if(!confirm("Permanently delete this post document?"))return;try{await deleteDoc(doc(db,"posts",d.id));await loadPosts();}catch(e){showNotice("Delete failed: "+e.message,"error");}},true);el.append(makeRecord(String(title).slice(0,180),`By ${tag(x.uid||x.userId)}`,[del]));});
  }catch(e){el.textContent="Could not load posts: "+e.message;}
 }
 async function loadStats(){
@@ -283,12 +296,22 @@ async function loadMessages(){
     el.replaceChildren(); if(snap.empty){el.textContent="No messages yet.";return;}
     snap.forEach(d=>{const m=d.data(); const actions=[];
       if(m.status!=="read") actions.push(actionButton("Mark read",async()=>{try{await updateDoc(doc(db,"supportMessages",d.id),{status:"read"});await loadMessages();}catch(e){showNotice("Could not update message: "+e.message,"error");}}));
-      el.append(makeRecord(safeText(m.subject||"Message"),`${safeText(m.message)}\n\nFrom: ${safeText(m.email||m.uid)} • ${dateLabel(m.createdAt)}`,actions));
+      el.append(makeRecord(safeText(m.subject||"Message"),`${safeText(m.message)}\n\nFrom: ${m.uid?tag(m.uid):safeText(m.email||"Unknown user")} • ${dateLabel(m.createdAt)}`,actions));
     });
   }catch(e){el.textContent="Could not load messages: "+e.message;}
 }
-async function loadAdmins(){if(!isOwner)return;const el=$("adminList");el.textContent="Loading administrators…";try{const snap=await getDocs(collection(db,"admins"));el.replaceChildren();if(snap.empty){el.textContent="No admin documents.";return;}snap.forEach(d=>{const remove=actionButton("Remove admin",async()=>{if(!confirm("Remove this administrator?"))return;try{await deleteDoc(doc(db,"admins",d.id));await loadAdmins();}catch(e){showNotice("Could not remove admin: "+e.message,"error");}},true);el.append(makeRecord(d.id,"Administrator UID",d.id===currentUser.uid?[]:[remove]));});}catch(e){el.textContent="Could not load admins: "+e.message;}}
-$("adminRoleForm").addEventListener("submit",async e=>{e.preventDefault();if(!isOwner)return;const uid=$("adminUid").value.trim();if(!uid||uid.length>128)return;try{await setDoc(doc(db,"admins",uid),{grantedAt:serverTimestamp(),grantedBy:currentUser.uid});$("adminUid").value="";setStatus("adminRoleStatus","Administrator added.","success");await loadAdmins();}catch(err){setStatus("adminRoleStatus","Could not add admin: "+err.message,"error");}});
+async function loadAdmins(){if(!isOwner)return;const el=$("adminList");el.textContent="Loading administrators…";try{const snap=await getDocs(collection(db,"admins"));el.replaceChildren();if(snap.empty){el.textContent="No admin documents.";return;}snap.forEach(d=>{const remove=actionButton("Remove admin",async()=>{if(!confirm("Remove this administrator?"))return;try{await deleteDoc(doc(db,"admins",d.id));await loadAdmins();}catch(e){showNotice("Could not remove admin: "+e.message,"error");}},true);el.append(makeRecord(tag(d.id),"Administrator",d.id===currentUser.uid?[]:[remove]));});}catch(e){el.textContent="Could not load admins: "+e.message;}}
+$("adminRoleForm").addEventListener("submit",async e=>{e.preventDefault();if(!isOwner)return;
+  const email=$("adminEmail").value.trim();if(!email)return;
+  try{
+    let found=await getDocs(query(collection(db,"users"),where("email","==",email),limit(2)));
+    if(found.empty)found=await getDocs(query(collection(db,"users"),where("email","==",email.toLowerCase()),limit(2)));
+    if(found.size!==1)return setStatus("adminRoleStatus",found.empty?"No user has that email.":"More than one account has that email.","error");
+    const user=found.docs[0],name=user.data().fullName||user.data().username||email;
+    if(!confirm(`Make ${name} (${email}) an administrator?`))return;
+    await setDoc(doc(db,"admins",user.id),{grantedAt:serverTimestamp(),grantedBy:currentUser.uid});
+    $("adminEmail").value="";setStatus("adminRoleStatus",`${name} is now an administrator.`,"success");await loadAdmins();
+  }catch(err){setStatus("adminRoleStatus","Could not add admin: "+err.message,"error");}});
 $("userSearch").addEventListener("input",filterUsers);$("refreshMessages").addEventListener("click",loadMessages);$("refreshUsers").addEventListener("click",loadUsers);$("refreshPosts").addEventListener("click",loadPosts);$("refreshStats").addEventListener("click",loadStats);$("refreshAdmins").addEventListener("click",loadAdmins);
 
 $("refreshReports").addEventListener("click", loadReports);
@@ -302,7 +325,7 @@ async function loadComments(){if(!isAdmin)return;const el=$("commentsList");el.t
   try{const posts=await getDocs(query(collection(db,"posts"),limit(30)));
     const sets=await Promise.all(posts.docs.map(async p=>({id:p.id,snap:await getDocs(query(collection(db,"posts",p.id,"comments"),limit(20)))})));
     el.replaceChildren();
-    sets.forEach(({id,snap})=>snap.forEach(c=>{const x=c.data();el.append(makeRecord(safeText(x.text||x.comment||x.content||"Comment"),`By ${safeText(x.userName||x.username||x.uid||x.userId||"Unknown")} on post ${id}`,[removeButton("Delete comment",doc(db,"posts",id,"comments",c.id),loadComments)]));}));
+    sets.forEach(({id,snap})=>snap.forEach(c=>{const x=c.data();el.append(makeRecord(safeText(x.text||x.comment||x.content||"Comment"),`By ${x.uid||x.userId?tag(x.uid||x.userId):safeText(x.userName||x.username||"Unknown user")}`,[removeButton("Delete comment",doc(db,"posts",id,"comments",c.id),loadComments)]));}));
     if(!el.children.length)el.textContent="No comments found.";
   }catch(e){fail(el,"comments",e);}}
 const videoOf=x=>x.videoUrl||x.videoURL||x.video||(String(x.mediaType||x.type||"").startsWith("video")?x.mediaUrl||x.mediaURL||x.url:"");
@@ -310,21 +333,21 @@ async function loadVideos(){if(!isAdmin)return;const el=$("videosList");el.textC
   try{const found=[];
     for(const name of ["posts","videos"]){try{(await getDocs(query(collection(db,name),limit(100)))).forEach(d=>{const x=d.data();if(name==="videos"||videoOf(x))found.push({name,id:d.id,x});});}catch(e){console.warn(name,e);if(name==="posts")throw e;}}
     el.replaceChildren();if(!found.length){el.textContent="No videos found.";return;}
-    found.forEach(({name,id,x})=>{const record=makeRecord(safeText(x.title||x.caption||x.text||"Video"),`User: ${safeText(x.uid||x.userId||"Unknown")}`,[removeButton("Delete video",doc(db,name,id),loadVideos)]);
+    found.forEach(({name,id,x})=>{const record=makeRecord(safeText(x.title||x.caption||x.text||"Video"),`By ${tag(x.uid||x.userId)}`,[removeButton("Delete video",doc(db,name,id),loadVideos)]);
       const src=String(videoOf(x)||x.url||"");if(src.startsWith("https://")){const v=document.createElement("video");v.src=src;v.controls=true;v.preload="none";v.style.cssText="width:100%;max-height:220px";record.append(v);}el.append(record);});
   }catch(e){fail(el,"videos",e);}}
 async function loadChats(){if(!isAdmin)return;const el=$("chatsList");el.textContent="Loading public groups…";
   try{const groups=await getDocs(query(collection(db,"groups"),limit(100)));el.replaceChildren();
     groups.forEach(g=>{const x=g.data();if(x.private===true||x.isPrivate===true||x.privacy==="private"||x.visibility==="private")return;
-      const view=actionButton("View messages",async()=>{box.textContent="Loading…";try{const m=await getDocs(query(collection(db,"groups",g.id,"messages"),orderBy("createdAt","desc"),limit(30)));box.replaceChildren();if(m.empty)box.textContent="No messages.";m.forEach(d=>{const y=d.data();box.append(makeRecord(safeText(y.senderName||y.senderId||"Member"),safeText(y.text||y.message||"(media)"),[removeButton("Delete message",doc(db,"groups",g.id,"messages",d.id),async()=>view.click())]));});}catch(e){fail(box,"messages",e);}});
-      const record=makeRecord(safeText(x.name||g.id),"Public group",[view]),box=document.createElement("div");record.append(box);el.append(record);});
+      const view=actionButton("View messages",async()=>{box.textContent="Loading…";try{const m=await getDocs(query(collection(db,"groups",g.id,"messages"),orderBy("createdAt","desc"),limit(30)));box.replaceChildren();if(m.empty)box.textContent="No messages.";m.forEach(d=>{const y=d.data();box.append(makeRecord(y.senderId||y.uid?tag(y.senderId||y.uid):safeText(y.senderName||"Member"),safeText(y.text||y.message||"(media)"),[removeButton("Delete message",doc(db,"groups",g.id,"messages",d.id),async()=>view.click())]));});}catch(e){fail(box,"messages",e);}});
+      const record=makeRecord(safeText(x.name||"Unnamed group"),"Public group",[view]),box=document.createElement("div");record.append(box);el.append(record);});
     if(!el.children.length)el.textContent="No public groups found.";
   }catch(e){fail(el,"chats",e);}}
 async function loadWallet(){if(!isOwner)return;const el=$("walletList");el.textContent="Loading wallet records…";
   try{const [users,deposits]=await Promise.all([getDocs(query(collection(db,"users"),limit(200))),getDocs(query(collection(db,"walletDeposits"),limit(100)))]);el.replaceChildren();
     const naira=n=>"₦"+Number(n||0).toLocaleString("en-NG",{minimumFractionDigits:2});
-    users.forEach(d=>{const u=d.data(),bal=u.walletBalanceKobo!=null?u.walletBalanceKobo/100:Number(u.walletBalance||0);if(bal)el.append(makeRecord(safeText(u.fullName||u.username||d.id),"Balance: "+naira(bal)));});
-    deposits.forEach(d=>{const x=d.data();el.append(makeRecord("Deposit "+d.id,`${x.amountKobo!=null?naira(x.amountKobo/100):naira(x.amount)} • ${safeText(x.status||"no status")} • ${safeText(x.uid||x.userId||"")}`));});
+    users.forEach(d=>{const u=d.data(),bal=u.walletBalanceKobo!=null?u.walletBalanceKobo/100:Number(u.walletBalance||0);if(bal)el.append(makeRecord(safeText(u.fullName||u.username||"Unnamed user"),`${safeText(u.email||"No email")} • Balance: ${naira(bal)}`));});
+    deposits.forEach(d=>{const x=d.data();el.append(makeRecord("Deposit",`${x.amountKobo!=null?naira(x.amountKobo/100):naira(x.amount)} • ${safeText(x.status||"no status")} • ${tag(x.uid||x.userId)}`));});
     if(!el.children.length)el.textContent="No balances or deposits.";
   }catch(e){fail(el,"wallet records",e);}}
 const settingsButton=$("settingsForm").querySelector("button");
