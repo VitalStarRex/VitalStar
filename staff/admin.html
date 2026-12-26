@@ -21,7 +21,7 @@ details{margin-top:10px;border:1px solid var(--line);border-radius:14px;backgrou
 <main>
   <div class="topline"><div class="eyebrow">VitalStar • Community</div><div class="userline" id="userState">Checking sign-in…</div></div>
   <h1>Admin Panel</h1>
-  <p class="intro"><a href="control-center.html">← Control Center</a></p>
+  <p class="intro"><a href="../pannel.html">← Control Center</a></p>
   <nav class="quick-nav" aria-label="Control center navigation">
     <button class="nav-btn help" data-view="help" aria-current="page"><b>❔</b>Help</button>
     <button class="nav-btn report" data-view="report"><b>⚑</b>Report</button>
@@ -96,12 +96,35 @@ details{margin-top:10px;border:1px solid var(--line);border-radius:14px;backgrou
   <div class="footer">CONNECT • SHARE • SHINE</div>
 </main>
 
+<script>
+setTimeout(() => {
+  const state = document.getElementById("userState"), notice = document.getElementById("globalNotice");
+  if (state.textContent !== "Checking sign-in…") return;
+  notice.textContent = "Sign-in is taking too long. Check your internet connection, then reload.";
+  notice.className = "notice error";
+}, 12000);
+</script>
 <script type="module">
-import { auth, db } from "./firebase.js";
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { collection, doc, getDoc, getDocs, addDoc, getCountFromServer, updateDoc, deleteDoc, setDoc, serverTimestamp, query, orderBy, limit, where } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const $ = (id) => document.getElementById(id);
+
+// Load firebase.js, and say so on screen if it cannot be loaded
+let auth, db, problem = "";
+for (const path of ['../firebase.js', './firebase.js']) {
+  try {
+    const module = await import(path);
+    if (module.auth && module.db) { ({ auth, db } = module); break; }
+    problem = `${path} does not export auth and db`;
+  } catch (error) { problem = `${path}: ${error.message}`; }
+}
+if (!auth) {
+  $("userState").textContent = "Could not start";
+  $("globalNotice").textContent = "Could not load firebase.js. " + problem;
+  $("globalNotice").className = "notice error";
+  throw new Error(problem);
+}
 let currentUser = null;
 let isAdmin = false;
 let isOwner = false;
