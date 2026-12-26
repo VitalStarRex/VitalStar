@@ -49,6 +49,10 @@ const editButton = $("editProfileBtn");
 const followButton = $("followBtn");
 const messageButton = $("messageBtn");
 
+// Fallback pictures: the built-in ones already written in profile.html
+const DEFAULT_AVATAR = profileImage?.getAttribute("src") || "";
+const DEFAULT_COVER = coverImage?.getAttribute("src") || "";
+
 
 // ============================================================
 // PROFILE UID + STATE
@@ -338,10 +342,8 @@ function showPrivateProfileMessage() {
 
 // PRIVILEGE LOGIC: admins can open any profile, even private or
 // friends-only ones (see canViewProfile).
-// Admin records live in their own Firestore collection:
-// document fields -> User ID, Role, Admin
-const ADMIN_COLLECTION = "admin";
-
+// Uses the same "admins" and "Owner" collections as the Admin Panel.
+// Never trust role/isAdmin on the user's own record: users can edit it.
 const adminCache = {};
 
 async function isUserAdmin(uid) {
@@ -355,65 +357,77 @@ async function isUserAdmin(uid) {
     if (uid in adminCache)
         return adminCache[uid];
 
-    let result = false;
+    // allSettled: one blocked read does not cancel the other
+    const checks = await Promise.allSettled([
+        getDoc(doc(db, "admins", uid)),
+        getDoc(doc(db, "Owner", uid))
+    ]);
 
-    const isAdminRecord = data =>
-        [data.admin, data.Admin, data.isAdmin].some(
-            v => v === true || String(v).toLowerCase() === "true"
-        ) ||
-        String(data.role || data.Role || "").toLowerCase() === "admin";
+    checks
+        .filter(check => check.status === "rejected")
+        .forEach(check => console.warn("Admin check blocked:", check.reason));
 
-    try {
+    adminCache[uid] = checks.some(
+        check => check.status === "fulfilled" && check.value.exists()
+    );
 
-        // 1) document id is the user's id
-        const byId = await getDoc(doc(db, ADMIN_COLLECTION, uid));
-
-        if (byId.exists() && isAdminRecord(byId.data()))
-            result = true;
-
-        // 2) document stores the user's id in a field
-        if (!result) {
-
-            for (const field of ["userId", "userID", "uid", "UserID", "User ID"]) {
-
-                const found = await getDocs(
-                    query(
-                        collection(db, ADMIN_COLLECTION),
-                        where(field, "==", uid)
-                    )
-                );
-
-                if (found.docs.some(d => isAdminRecord(d.data()))) {
-
-                    result = true;
-
-                    break;
-                }
-            }
-        }
-
-        // 3) fallback: flags on the user's own document
-        if (!result) {
-
-            const snap = await getDoc(doc(db, "users", uid));
-
-            if (snap.exists())
-                result = isAdminRecord(snap.data());
-        }
-
-    } catch (error) {
-
-        console.error("Admin check failed:", error);
-    }
-
-    adminCache[uid] = result;
-
-    return result;
+    return adminCache[uid];
 }
 
 async function checkViewerIsAdmin(viewerUid) {
 
     return isUserAdmin(viewerUid);
+}
+
+
+// ============================================================
+// RANKS + VIP
+// ============================================================
+
+// Active days needed for each star, highest first (see activity.js)
+const STAR_RANKS = [
+    [365, "🔷 VS Legend"],
+    [180, "💎 Diamond Star"],
+    [90, "🥇 Golden Star"],
+    [30, "🥈 Silver Star"]
+];
+
+async function starRank(uid) {
+
+    let days = 0;
+
+    try {
+        days = (await getDoc(doc(db, "activity", uid))).data()?.days || 0;
+    } catch (error) {
+        console.warn("Activity check failed:", error);
+    }
+
+    const found = STAR_RANKS.find(([needed]) => days >= needed);
+
+    return found ? found[1] : "⭐ Newbie Star";
+}
+
+// The owner is VIP by default. Others need a document in "vips",
+// which only the owner is allowed to create (see Firestore rules).
+async function showVipBadge(uid) {
+
+    const badge = $("vipBadge");
+
+    if (!badge)
+        return;
+
+    let vip = uid === VITALSTAR_OWNER_UID;
+
+    if (!vip) {
+
+        try {
+            vip = (await getDoc(doc(db, "vips", uid))).exists();
+        } catch (error) {
+            console.warn("VIP check failed:", error);
+        }
+    }
+
+    badge.hidden = !vip;
 }
 
 
@@ -1020,7 +1034,7 @@ function fillAbout(data, viewingOwn) {
             : pick(data, ["coins"]),
         level: pick(data, ["level"]),
         verified:
-            data.verified === true || data.isVerified === true
+            data.adminVerified === true
                 ? "Verified"
                 : "Not verified",
         plus:
@@ -1130,11 +1144,11 @@ async function loadProfile() {
 
                 profileImage.onerror = null;
 
-                profileImage.src = "https://via.placeholder.com/300?text=VS";
+                profileImage.src = DEFAULT_AVATAR;
             };
 
             profileImage.src =
-                imageURL || "https://via.placeholder.com/300?text=VS";
+                imageURL || DEFAULT_AVATAR;
         }
 
         if (coverImage) {
@@ -1147,12 +1161,11 @@ async function loadProfile() {
 
                 coverImage.onerror = null;
 
-                coverImage.src =
-                    "https://via.placeholder.com/1200x350?text=VitalStar";
+                coverImage.src = DEFAULT_COVER;
             };
 
             coverImage.src =
-                coverURL || "https://via.placeholder.com/1200x350?text=VitalStar";
+                coverURL || DEFAULT_COVER;
         }
 
         if (rank) {
@@ -1163,8 +1176,10 @@ async function loadProfile() {
             else if (await isUserAdmin(profileUid))
                 rank.textContent = "🛡️ Admin";
             else
-                rank.textContent = data.rank ? `🏅 ${data.rank}` : "🏅 Member";
+                rank.textContent = await starRank(profileUid);
         }
+
+        await showVipBadge(profileUid);
 
         if (viewingOwnProfile) {
 
