@@ -41,7 +41,7 @@ body{background:var(--vs-bg);color:var(--vs-text);min-height:100dvh;overflow-x:h
 /* PROFILE CARD */
 .cover-container{position:relative;background:var(--vs-card);border:0;border-radius:20px 20px 0 0;overflow:visible}
 .cover-photo{display:block;width:100%;height:150px;object-fit:cover;border-radius:20px 20px 0 0;background:var(--vs-cover)}
-.profile-image-box{position:absolute;left:18px;bottom:-38px;width:80px;height:80px;border-radius:50%;padding:0;background:var(--vs-ring-gap)}
+.profile-image-box{position:absolute;z-index:2;left:18px;bottom:-38px;width:80px;height:80px;border-radius:50%;padding:0;background:var(--vs-ring-gap)}
 .profile-picture{display:block;width:100%;height:100%;object-fit:cover;border-radius:50%;background:var(--vs-input);border:4px solid var(--vs-ring-gap)}
 
 .profile-info{background:var(--vs-card);border:0;border-radius:0 0 20px 20px;margin:0;padding:50px 18px 18px;text-align:left}
@@ -78,27 +78,17 @@ body{background:var(--vs-bg);color:var(--vs-text);min-height:100dvh;overflow-x:h
 #moreMenu button{display:block;width:100%;padding:11px 12px;border:0;border-radius:10px;background:none;color:var(--vs-text);font-size:14px;font-weight:700;text-align:left;cursor:pointer}
 #moreMenu button[hidden],#moreMenu[hidden]{display:none}
 
-/* RANK BADGES: each rank has its own colors and shape, light first, then dark */
-.details p[data-rank]{display:inline-flex;align-items:center;gap:8px;padding:8px 16px 8px 12px;font-size:14px;font-weight:800}
-.details p[data-rank] svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.details p[data-rank="owner"]{background:#fff0f3;color:#9f1239;border:2px solid #e0a100;border-radius:10px}
-.details p[data-rank="legend"]{background:linear-gradient(100deg,#f1e8ff,#fce7fb);color:#6b21a8;border-radius:0;padding:10px 24px;clip-path:polygon(14px 0,calc(100% - 14px) 0,100% 50%,calc(100% - 14px) 100%,14px 100%,0 50%)}
-.details p[data-rank="diamond"]{background:linear-gradient(135deg,#e0faff,#a5e8f7 50%,#e8fbff);color:#075a73;border-radius:0;padding:9px 18px;clip-path:polygon(10px 0,calc(100% - 10px) 0,100% 10px,100% calc(100% - 10px),calc(100% - 10px) 100%,10px 100%,0 calc(100% - 10px),0 10px)}
-.details p[data-rank="gold"]{background:linear-gradient(180deg,#fff8dc,#ffecaa);color:#7a5200;border:1px solid #d99b00;border-radius:999px;box-shadow:inset 0 1px 0 rgba(255,255,255,.7),0 3px 0 #e8c25a}
-.details p[data-rank="silver"]{background:repeating-linear-gradient(115deg,#eef1f5 0 6px,#d9dee6 6px 12px);color:#374151;border:1px solid #9ca3af;border-radius:8px}
-.details p.rank-admin{background:#ecfdf3;color:#067a3b;border:2px dashed #16a35c;border-radius:999px}
-:root[data-theme="dark"] .details p[data-rank="legend"]{background:linear-gradient(100deg,#6d28d9,#c026d3);color:#fff}
-:root[data-theme="dark"] .details p[data-rank="owner"]{background:linear-gradient(135deg,#8f0e31,#48061a);color:#ffe08a}
-:root[data-theme="dark"] .details p[data-rank="diamond"]{background:linear-gradient(135deg,#0b3a4a,#11657c 50%,#0b3a4a);color:#c4f4ff}
-:root[data-theme="dark"] .details p[data-rank="gold"]{background:linear-gradient(180deg,#5a4305,#372801);color:#ffd451;box-shadow:0 3px 0 #1d1500}
-:root[data-theme="dark"] .details p[data-rank="silver"]{background:repeating-linear-gradient(115deg,#333a46 0 6px,#2a303b 6px 12px);color:#e5e9f0;border-color:#6b7280}
-:root[data-theme="dark"] .details p.rank-admin{background:#0c2a1c;color:#5ee89a;border-color:#32df72}
-
-/* ADMIN BADGE (profile.js adds the rank-admin class) */
-.details p.rank-admin{display:inline-flex;align-items:center;gap:8px;padding:8px 16px 8px 12px;font-size:15px;font-weight:900;-webkit-text-stroke:.4px currentColor}
-.rank-admin svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.details p[data-rank="newbie"]{display:inline-flex;align-items:center;gap:8px;padding:5px 16px 5px 5px;background:var(--vs-card);border:1.5px solid var(--vs-pri);color:var(--vs-text);font-size:14px;font-weight:800}
-.details p[data-rank="newbie"] svg{width:28px;height:28px;padding:5px;border-radius:50%;background:var(--vs-pri);fill:none;stroke:#fff;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+/* RANK BADGES: flat tints mixed into the card, one hue and shape per rank */
+.details p[data-rank],.details p.rank-admin{--c:#64748b;display:inline-flex;align-items:center;gap:8px;padding:8px 14px;border:1px solid color-mix(in srgb,var(--c) 28%,var(--vs-card));border-radius:10px;background:color-mix(in srgb,var(--c) 13%,var(--vs-card));color:color-mix(in srgb,var(--c) 60%,var(--vs-text));font-size:14px;font-weight:800;box-shadow:none}
+.details p[data-rank] svg,.details p.rank-admin svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.details p[data-rank="owner"]{--c:#be123c}
+.details p.rank-admin{--c:#16a34a;border-style:dashed;border-radius:999px;font-weight:900}
+.details p[data-rank="legend"]{--c:#9333ea;border:0;border-radius:0;padding:9px 22px;clip-path:polygon(12px 0,calc(100% - 12px) 0,100% 50%,calc(100% - 12px) 100%,12px 100%,0 50%)}
+.details p[data-rank="diamond"]{--c:#0891b2;border:0;border-radius:0;clip-path:polygon(9px 0,calc(100% - 9px) 0,100% 9px,100% calc(100% - 9px),calc(100% - 9px) 100%,9px 100%,0 calc(100% - 9px),0 9px)}
+.details p[data-rank="gold"]{--c:#ca8a04;border-radius:999px}
+.details p[data-rank="silver"]{--c:#64748b}
+.details p[data-rank="newbie"]{--c:#4f46e5;border-radius:999px;padding:5px 14px 5px 5px}
+.details p[data-rank="newbie"] svg{width:26px;height:26px;padding:5px;border-radius:50%;background:color-mix(in srgb,var(--c) 25%,var(--vs-card))}
 
 /* TABS */
 .tabs{display:flex;gap:4px;margin:14px 0;padding:6px;background:var(--vs-card);border:1px solid var(--vs-card-border);border-radius:999px;overflow-x:auto;scrollbar-width:none}
@@ -166,6 +156,17 @@ body{background:var(--vs-bg);color:var(--vs-text);min-height:100dvh;overflow-x:h
 .tabs{margin:14px}
 .about-panel,.tab-empty{margin-left:14px;margin-right:14px}
 .tab-empty{width:auto}
+
+/* TABS: icon over label, with a line under the open one */
+.tabs{gap:0;margin:14px 0;padding:0;border-width:1px 0;border-radius:0;overflow:visible}
+.tabs button{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;gap:5px;padding:11px 2px 10px;border-radius:0;font-size:13px;border-bottom:3px solid transparent}
+.tabs button[hidden]{display:none}
+.tabs button::before{content:"";width:22px;height:22px;background:currentColor;-webkit-mask:var(--icon) center/contain no-repeat;mask:var(--icon) center/contain no-repeat}
+.tabs button[aria-selected="true"]{background:none;color:var(--vs-pri);border-bottom-color:var(--vs-pri)}
+.tabs button[data-tab="posts"]{--icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='4' y='4' width='16' height='16' rx='3'/%3E%3Cpath d='M8 9h8M8 13h8M8 17h4'/%3E%3C/svg%3E")}
+.tabs button[data-tab="community"]{--icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='9' cy='8' r='3.5'/%3E%3Cpath d='M2.5 20a6.5 6.5 0 0 1 13 0M16 5a3.5 3.5 0 0 1 0 6.5M18 14.5a6 6 0 0 1 3.5 5.5'/%3E%3C/svg%3E")}
+.tabs button[data-tab="about"]{--icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 11v6M12 7.5v.01'/%3E%3C/svg%3E")}
+.tabs button[data-tab="status"]{--icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6zM9 12l2 2 4-4'/%3E%3C/svg%3E")}
 </style>
 </head>
 
