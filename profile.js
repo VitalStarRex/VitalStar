@@ -13,13 +13,16 @@ import {
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 
 import {
-    doc, getDoc, setDoc, deleteDoc, collection, query, where, getDocs
+    doc, getDoc, setDoc, deleteDoc, collection, query, where, getDocs,
+    addDoc, runTransaction, increment, serverTimestamp
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 import {
     ref, onValue
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 
+
+let profileAuthor = {};
 
 const VITALSTAR_OWNER_UID = "FvbfTXi65VgpuPtBxr8kGzBRLRr1";
 
@@ -52,6 +55,929 @@ const messageButton = $("messageBtn");
 // Fallback pictures: the built-in ones already written in profile.html
 const DEFAULT_AVATAR = profileImage?.getAttribute("src") || "";
 const DEFAULT_COVER = coverImage?.getAttribute("src") || "";
+
+
+// ============================================================
+// POST CARD (same look and actions as the home feed)
+// ============================================================
+
+const feed = document.getElementById("gallery");
+
+function escapePost(value = "") {
+
+    return String(value)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+}
+
+
+const svg = body =>
+    `<svg class="vs-ic" viewBox="0 0 24 24" aria-hidden="true">${body}</svg>`;
+
+const ICON = {
+    heart:   svg('<path d="M12 20.5s-8-4.6-8-10.6A4.6 4.6 0 0 1 12 7a4.6 4.6 0 0 1 8 2.9c0 6-8 10.6-8 10.6z"/>'),
+    comment: svg('<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/>'),
+    share:   svg('<circle cx="18" cy="5" r="2.6"/><circle cx="6" cy="12" r="2.6"/><circle cx="18" cy="19" r="2.6"/><path d="M8.3 10.8l7.4-4.4M8.3 13.2l7.4 4.4"/>'),
+    dots:    svg('<circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/>'),
+    globe:   svg('<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>'),
+    friends: svg('<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><circle cx="17.5" cy="9" r="2.8"/><path d="M17 14.3a5.5 5.5 0 0 1 4.5 5.7"/>'),
+    lock:    svg('<rect x="5" y="11" width="14" height="9" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>'),
+    check:   svg('<circle cx="12" cy="12" r="9"/><path d="M8 12.3l2.7 2.7L16 9.5"/>'),
+    star:    svg('<path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.8 6.8 19.6l1-5.8L3.5 9.7l5.9-.9z"/>')
+};
+
+
+const style = document.createElement("style");
+
+style.textContent = `
+
+.vs-ic{
+    width:1em;height:1em;
+    fill:none;stroke:currentColor;
+    stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;
+    flex:0 0 auto;
+}
+
+#gallery{
+    width:100%;max-width:900px;
+    margin:0 auto;padding:0 0 12px;
+}
+
+/* ---------- POST CARD ---------- */
+
+.post-card{
+    position:relative;
+    width:100%;
+    margin:0 0 8px;
+    padding:0;
+    background:var(--vs-card,#fff);
+    border-bottom:1px solid var(--vs-line,rgba(90,130,255,.2));
+    color:var(--vs-text,#141a33);
+    overflow:hidden;
+    animation:vsPostIn .35s ease both;
+}
+
+@keyframes vsPostIn{
+    from{opacity:0;transform:translateY(10px)}
+    to{opacity:1;transform:translateY(0)}
+}
+
+/* ---------- AUTHOR ROW ---------- */
+
+.user-info{
+    display:flex;align-items:center;gap:10px;
+    padding:12px 8px 8px 12px;
+}
+
+.avatar{
+    width:44px;height:44px;min-width:44px;
+    margin:0;padding:0;
+    border-radius:50%;overflow:hidden;
+    background:var(--vs-chip,#0e1e4e);
+    border:2px solid var(--vs-purple,#4d8dff);
+}
+
+.avatar img{
+    width:100%;height:100%;
+    object-fit:cover;display:block;border-radius:50%;
+}
+
+.avatar-fallback{
+    width:100%;height:100%;border-radius:50%;
+    display:flex;align-items:center;justify-content:center;
+    background:var(--vs-brand-grad,linear-gradient(135deg,#6a3cff,#19c8ff));
+    color:#fff;font-size:18px;font-weight:900;
+}
+
+.user-details{min-width:0;flex:1}
+
+.user-details h3{
+    margin:0;font-size:15px;font-weight:850;line-height:1.25;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+
+.user-details h3 a{color:var(--vs-text,#fff);text-decoration:none}
+.user-details h3 a:hover{color:var(--vs-cyan,#19c8ff)}
+
+.verified-ic{
+    display:inline-block;vertical-align:-2px;
+    margin-left:3px;font-size:14px;
+    color:var(--vs-cyan,#19c8ff);
+}
+
+.post-meta{
+    display:flex;align-items:center;gap:5px;
+    margin-top:3px;font-size:11px;
+    color:var(--vs-dim,#8396c4);
+}
+
+.post-privacy{display:inline-flex;align-items:center;gap:3px}
+.post-privacy .vs-ic{font-size:12px}
+
+.post-menu{
+    width:36px;height:36px;border:0;border-radius:50%;
+    display:flex;align-items:center;justify-content:center;
+    background:transparent;color:var(--vs-muted,#a9bbe6);
+    font-size:20px;cursor:pointer;
+}
+.post-menu:hover{background:var(--vs-hover,rgba(60,110,255,.12));color:var(--vs-text,#fff)}
+
+.post-options{
+    position:absolute;top:52px;right:10px;z-index:5;
+    min-width:170px;padding:6px;border-radius:14px;
+    background:var(--vs-card,#fff);
+    border:1px solid var(--vs-line,rgba(90,130,255,.2));
+    box-shadow:0 10px 28px rgba(0,0,0,.2);
+}
+
+.post-options button{
+    display:block;width:100%;padding:11px 12px;
+    border:0;border-radius:10px;background:transparent;
+    color:var(--vs-text,#141a33);
+    font-size:14px;font-weight:700;text-align:left;cursor:pointer;
+}
+
+.post-options button:active{background:var(--vs-hover,rgba(60,110,255,.12))}
+.post-options button.danger{color:#e0294a}
+
+/* ---------- TEXT ---------- */
+
+.post-text{
+    margin:0;padding:2px 14px 12px;
+    font-size:15px;line-height:1.55;
+    white-space:pre-wrap;overflow-wrap:anywhere;
+    color:var(--vs-text,#fff);
+}
+
+.post-text .hashtag{color:var(--vs-purple,#4d8dff);font-weight:700}
+
+/* ---------- MEDIA ---------- */
+
+.post-media{
+    margin:0;
+    overflow:hidden;
+    background:var(--vs-input,#eef1fa);
+}
+
+.post-photo,
+.post-video{
+    width:100%!important;max-width:100%!important;
+    max-height:620px;display:block;
+    object-fit:cover;border-radius:0!important;
+}
+
+.post-video{background:#000}
+
+/* ---------- ACTION ROW ---------- */
+
+.post-buttons{
+    display:flex!important;
+    gap:28px!important;
+    width:100%;margin:0!important;
+    padding:6px 14px;
+    border-top:0!important;
+}
+
+.post-buttons button{
+    height:36px;
+    display:flex;align-items:center;gap:7px;
+    padding:0;border:0;background:transparent;
+    color:var(--vs-dim,#65708f);
+    font-size:13px;font-weight:700;
+    cursor:pointer;
+}
+
+.post-buttons button .vs-ic{font-size:21px}
+.post-buttons button:active{transform:scale(.94)}
+.post-buttons button[aria-pressed="true"]{color:var(--vs-pink,#ff3b6b)}
+
+@keyframes vsHeart{
+    0%{transform:scale(1)}
+    35%{transform:scale(1.22)}
+    70%{transform:scale(.94)}
+    100%{transform:scale(1)}
+}
+
+/* ---------- EMPTY / ERROR ---------- */
+
+.vs-empty{
+    padding:50px 20px;text-align:center;
+    border:1px solid var(--vs-card-border,rgba(70,120,255,.42));
+    border-radius:22px;background:var(--vs-card,#0a1634);
+}
+
+.vs-empty-icon{font-size:44px;margin-bottom:12px;color:var(--vs-cyan,#19c8ff)}
+
+.vs-empty-title{font-size:18px;font-weight:850;margin-bottom:6px;color:var(--vs-text,#fff)}
+.vs-empty-text{font-size:13px;color:var(--vs-dim,#8396c4)}
+
+.vs-error{
+    padding:20px;text-align:center;border-radius:18px;
+    color:#ff9292;background:rgba(255,50,80,.08);
+    border:1px solid rgba(255,50,80,.16);
+}
+
+@media(max-width:600px){
+    #gallery{padding:0 0 12px}
+    .post-text{font-size:14px}
+}
+
+/* Flat, full-width posts, even if the page styles say otherwise */
+#gallery .post-card{
+    border-radius:0!important;
+    border-width:0 0 1px!important;
+    box-shadow:none!important;
+}
+
+@media(max-width:600px){
+    #gallery .post-card{
+        width:100vw!important;
+        max-width:100vw!important;
+        margin-left:calc(50% - 50vw)!important;
+        margin-right:0!important;
+    }
+}
+
+@media(prefers-reduced-motion:reduce){
+    .post-card{animation:none}
+}
+
+`;
+
+document.head.appendChild(style);
+
+function formatPostDate(timestamp){
+
+    if(!timestamp){
+        return "Just now";
+    }
+
+    try{
+
+        const date = timestamp.toDate();
+        const seconds = Math.floor((new Date() - date) / 1000);
+
+        if(seconds < 60){
+            return "Just now";
+        }
+
+        const minutes = Math.floor(seconds / 60);
+
+        if(minutes < 60){
+            return `${minutes}m ago`;
+        }
+
+        const hours = Math.floor(minutes / 60);
+
+        if(hours < 24){
+            return `${hours}h ago`;
+        }
+
+        const days = Math.floor(hours / 24);
+
+        if(days < 7){
+            return `${days}d ago`;
+        }
+
+        return date.toLocaleDateString(undefined, { day:"numeric", month:"short" });
+
+    }catch{
+        return "Just now";
+    }
+}
+
+
+// ============================================================
+// TEXT WITH HASHTAGS
+// ============================================================
+
+function formatPostText(text){
+
+    return escapePost(text).replace(
+        /(^|\s)(#[a-zA-Z0-9_]+)/g,
+        '$1<span class="hashtag">$2</span>'
+    );
+}
+
+
+// ============================================================
+// AVATAR
+// ============================================================
+
+function createAvatar(profilePicture, fullName){
+
+    const safeName = escapePost(fullName);
+
+    const firstLetter = escapePost((fullName || "V").charAt(0).toUpperCase());
+
+    if(profilePicture){
+
+        return `
+
+            <img
+                src="${escapePost(profilePicture)}"
+                alt="${safeName}"
+                loading="lazy"
+                onerror="
+                    this.style.display='none';
+                    this.nextElementSibling.style.display='flex';
+                "
+            >
+
+            <div class="avatar-fallback" style="display:none;">${firstLetter}</div>
+
+        `;
+    }
+
+    return `<div class="avatar-fallback">${firstLetter}</div>`;
+}
+
+
+// ============================================================
+// POST VISIBILITY (drawn icon + label)
+// ============================================================
+
+function getPrivacy(post){
+
+    const value = String(post.privacy || post.visibility || "Public").toLowerCase();
+
+    if(value === "friends"){
+        return { icon: ICON.friends, label: "Friends" };
+    }
+
+    if(value === "private"){
+        return { icon: ICON.lock, label: "Only me" };
+    }
+
+    return { icon: ICON.globe, label: "Public" };
+}
+
+
+// ============================================================
+// MEDIA
+// ============================================================
+
+function createMedia(post){
+
+    let html = "";
+
+    if(post.image){
+
+        html += `
+
+            <div class="post-media">
+
+                <img
+                    class="post-photo"
+                    src="${escapePost(post.image)}"
+                    alt="Post image"
+                    loading="lazy"
+                >
+
+            </div>
+
+        `;
+    }
+
+    if(post.video){
+
+        html += `
+
+            <div class="post-media">
+
+                <video class="post-video" controls preload="metadata" playsinline>
+
+                    <source src="${escapePost(post.video)}" type="video/mp4">
+
+                    Your browser does not support video.
+
+                </video>
+
+            </div>
+
+        `;
+    }
+
+    return html;
+}
+
+
+// ============================================================
+// POST OPTIONS (three dots menu)
+// ============================================================
+
+// Admins have a document in "admins", the owner has one in "Owner"
+// (the same check the Admin Panel uses)
+async function isStaff(uid){
+
+    const exists = async name => {
+        try{
+            return (await getDoc(doc(db, name, uid))).exists();
+        }catch(error){
+            return false;
+        }
+    };
+
+    const results = await Promise.all([exists("admins"), exists("Owner")]);
+
+    return results.includes(true);
+}
+
+function closePostMenu(){
+    document.querySelector(".post-options")?.remove();
+}
+
+function menuItem(label, action, danger = false){
+
+    const button = document.createElement("button");
+
+    button.type = "button";
+    button.textContent = label;
+    button.className = danger ? "danger" : "";
+
+    button.addEventListener("click", () => {
+        closePostMenu();
+        action();
+    });
+
+    return button;
+}
+
+window.postOptions = async function(postId, dotsButton){
+
+    const card = dotsButton.closest(".post-card");
+
+    // Tapping the dots again closes the menu
+    const wasOpen = card.querySelector(".post-options");
+
+    closePostMenu();
+
+    if(wasOpen){
+        return;
+    }
+
+    const menu = document.createElement("div");
+    menu.className = "post-options";
+    menu.appendChild(menuItem("Report post", () => reportPost(postId)));
+    card.appendChild(menu);
+
+    const user = auth.currentUser;
+
+    if(!user){
+        return;
+    }
+
+    // Delete shows only for the creator, an admin or the owner
+    if(card.dataset.uid === user.uid || await isStaff(user.uid)){
+        menu.appendChild(menuItem("Delete post", () => deletePost(postId), true));
+    }
+};
+
+// Tapping anywhere else closes the menu
+document.addEventListener("click", event => {
+
+    if(!event.target.closest(".post-menu, .post-options")){
+        closePostMenu();
+    }
+});
+
+
+// ============================================================
+// REPORT POST (shows in the Admin Panel under Reports)
+// ============================================================
+
+async function reportPost(postId){
+
+    const user = auth.currentUser;
+
+    if(!user){
+        alert("Please login first.");
+        return;
+    }
+
+    const reason = prompt("Why are you reporting this post?")?.trim();
+
+    if(!reason){
+        return;
+    }
+
+    try{
+
+        const details = `${reason}\n\nPost ID: ${postId}\n` +
+            `${window.location.origin}/comments.html?postId=${encodeURIComponent(postId)}`;
+
+        // Same fields the Admin Panel reads and writes
+        await addDoc(collection(db, "reports"), {
+            uid: user.uid,
+            email: user.email || "",
+            category: "Abuse or inappropriate content",
+            details: details.slice(0, 4000),
+            status: "open",
+            createdAt: serverTimestamp()
+        });
+
+        alert("Report sent. Thank you.");
+
+    }catch(error){
+
+        console.error("Report post error:", error);
+
+        alert("Unable to send report.");
+    }
+}
+
+
+// ============================================================
+// DELETE POST
+// ============================================================
+
+async function deletePost(postId){
+
+    const user = auth.currentUser;
+
+    if(!user){
+        alert("Please login first.");
+        return;
+    }
+
+    try{
+
+        const postRef = doc(db, "posts", postId);
+        const postSnap = await getDoc(postRef);
+
+        if(!postSnap.exists()){
+            alert("Post not found.");
+            return;
+        }
+
+        if(postSnap.data().uid !== user.uid && !(await isStaff(user.uid))){
+            alert("You are not allowed to delete this post.");
+            return;
+        }
+
+        if(!confirm("Delete this post?")){
+            return;
+        }
+
+        await deleteDoc(postRef);
+        feed?.querySelector(`[data-post-id="${CSS.escape(postId)}"]`)?.remove();
+
+    }catch(error){
+
+        console.error("Delete post error:", error);
+
+        alert("Unable to delete post.");
+    }
+}
+
+
+// ============================================================
+// LIKE
+// ============================================================
+
+// One record per user, shared with Reels and Comments: postLikes/{postId}_{uid}.
+// "likes" holds older likes made on this page, so it is still checked.
+const likedPosts = new Map();
+const likesInFlight = new Set();
+
+const likeButtonFor = postId => feed?.querySelector(
+    `[data-post-id="${CSS.escape(postId)}"] .post-buttons button:first-child`
+);
+
+function paintLike(postId){
+
+    const button = likeButtonFor(postId);
+
+    if(!button){
+        return;
+    }
+
+    const liked = likedPosts.get(postId) === true;
+    const icon = button.querySelector(".vs-ic");
+
+    button.setAttribute("aria-pressed", String(liked));
+
+    if(icon){
+        icon.style.fill = liked ? "currentColor" : "none";
+    }
+}
+
+async function showMyLikes(){
+
+    await auth.authStateReady();
+
+    const user = auth.currentUser;
+
+    if(!user || !feed){
+        return;
+    }
+
+    feed.querySelectorAll(".post-card").forEach(async card => {
+
+        const postId = card.dataset.postId;
+        const id = `${postId}_${user.uid}`;
+
+        paintLike(postId);
+
+        try{
+
+            const [current, old] = await Promise.all([
+                getDoc(doc(db, "postLikes", id)),
+                getDoc(doc(db, "likes", id))
+            ]);
+
+            // Don't overwrite a tap that is still being saved
+            if(likesInFlight.has(postId)){
+                return;
+            }
+
+            likedPosts.set(postId, current.exists() || old.exists());
+            paintLike(postId);
+
+        }catch(error){
+            console.warn("Like state error:", error);
+        }
+    });
+}
+
+// Refresh the hearts when the user comes back with the Back button
+window.addEventListener("pageshow", event => {
+    if(event.persisted){
+        showMyLikes();
+    }
+});
+
+window.likePost = async function(postId){
+
+    const user = auth.currentUser;
+
+    if(!user){
+        alert("Please login first.");
+        return;
+    }
+
+    if(likesInFlight.has(postId)){
+        return;
+    }
+
+    likesInFlight.add(postId);
+
+    const button = likeButtonFor(postId);
+
+    if(button){
+
+        button.style.animation = "vsHeart .35s ease";
+
+        setTimeout(() => {
+            button.style.animation = "";
+        }, 400);
+    }
+
+    // Show the change at once, then save it in the background
+    const wasLiked = likedPosts.get(postId) === true;
+    const before = Number(button?.querySelector("span")?.textContent) || 0;
+
+    const showLike = (liked, count) => {
+
+        likedPosts.set(postId, liked);
+        paintLike(postId);
+
+        // Find the button again, in case the feed was redrawn
+        const counter = likeButtonFor(postId)?.querySelector("span");
+
+        if(counter){
+            counter.textContent = String(Math.max(0, count));
+        }
+    };
+
+    showLike(!wasLiked, before + (wasLiked ? -1 : 1));
+
+    let saved = false;
+
+    try{
+
+        const id = `${postId}_${user.uid}`;
+        const postRef = doc(db, "posts", postId);
+        const likeRef = doc(db, "postLikes", id);
+        const oldRef = doc(db, "likes", id);
+
+        const result = await runTransaction(db, async transaction => {
+
+            const post = await transaction.get(postRef);
+
+            if(!post.exists()){
+                return null;
+            }
+
+            const current = await transaction.get(likeRef);
+            const old = await transaction.get(oldRef);
+            const records = [current, old].filter(item => item.exists());
+
+            if(records.length){
+
+                records.forEach(item => transaction.delete(item.ref));
+
+                // Two records means this user was counted twice
+                transaction.update(postRef, { likes: increment(-records.length) });
+
+                return { liked: false, data: post.data() };
+            }
+
+            transaction.set(likeRef, {
+                uid: user.uid,
+                postId,
+                createdAt: serverTimestamp()
+            });
+
+            transaction.update(postRef, { likes: increment(1) });
+
+            return { liked: true, data: post.data() };
+        });
+
+        if(!result){
+            showLike(wasLiked, before);
+            return;
+        }
+
+        saved = true;
+
+        // Correct the screen if the first guess was wrong
+        if(result.liked === wasLiked){
+            showLike(result.liked, before + (result.liked ? 1 : -1));
+        }else{
+            likedPosts.set(postId, result.liked);
+            paintLike(postId);
+        }
+
+        const postData = result.data;
+
+        if(!result.liked || postData.uid === user.uid){
+            return;
+        }
+
+        const userSnap = await getDoc(doc(db, "users", user.uid));
+
+        if(!userSnap.exists()){
+            return;
+        }
+
+        const currentUser = userSnap.data();
+
+        await addDoc(collection(db, "notifications"), {
+            receiverId: postData.uid,
+            senderId: user.uid,
+            senderName: currentUser.fullName || currentUser.username || "VitalStar User",
+            senderPhoto: currentUser.profilePicture || "",
+            senderPhotoURL: currentUser.profilePicture || "",
+            text: "liked your post ❤️",
+            message: `${currentUser.fullName || currentUser.username || "VitalStar User"} liked your post ❤️`,
+            type: "like",
+            postId,
+            read: false,
+            createdAt: serverTimestamp()
+        });
+
+    }catch(error){
+        console.error("Like error:", error);
+
+        // Undo the change if it could not be saved
+        if(!saved){
+            showLike(wasLiked, before);
+        }
+    }finally{
+        likesInFlight.delete(postId);
+    }
+};
+
+
+// ============================================================
+// COMMENTS
+// ============================================================
+
+window.openComments = function(postId){
+
+    window.location.href = `comments.html?postId=${encodeURIComponent(postId)}`;
+};
+
+
+// ============================================================
+// SHARE
+// ============================================================
+
+window.sharePost = async function(postId){
+
+    try{
+
+        const postRef = doc(db, "posts", postId);
+        const postSnap = await getDoc(postRef);
+
+        if(!postSnap.exists()){
+            alert("Post not found.");
+            return;
+        }
+
+        const post = postSnap.data();
+
+        const shareUrl =
+            `${window.location.origin}/comments.html?postId=${encodeURIComponent(postId)}`;
+
+        if(navigator.share){
+
+            await navigator.share({
+                title: "VitalStar Post",
+                text: post.text || "Check out this post on VitalStar!",
+                url: shareUrl
+            });
+
+        }else if(navigator.clipboard){
+
+            await navigator.clipboard.writeText(shareUrl);
+
+            alert("Post link copied");
+        }
+
+        await updateDoc(postRef, { shares: increment(1) });
+
+    }catch(error){
+
+        if(error.name !== "AbortError"){
+            console.error("Share error:", error);
+        }
+    }
+};
+
+function createPostCard(postId, post, author) {
+    const fullName = author.fullName || author.username || post.fullName || "VitalStar User";
+    const verified = author.verified === true || author.isVerified === true;
+    const safeName = escapePost(fullName), safeUid = escapePost(post.uid || ""), safeId = escapePost(postId);
+    const text = post.text || post.content ? formatPostText(post.text || post.content) : "";
+    const date = formatPostDate(post.createdAt);
+    const privacy = getPrivacy(post);
+    const avatar = createAvatar(author.profilePicture || post.profilePicture || "", fullName);
+    const media = createMedia(post);
+    const likes = Number(post.likes) || 0, comments = Number(post.comments) || 0;
+    const holder = document.createElement("template");
+    holder.innerHTML = `
+
+<article class="post-card" data-post-id="${safeId}" data-uid="${safeUid}">
+
+    <div class="user-info">
+
+        <div class="avatar">${avatar}</div>
+
+        <div class="user-details">
+
+            <h3>
+                <a href="profile.html?uid=${encodeURIComponent(safeUid)}">${safeName}</a>
+                ${verified ? `<span class="verified-ic" title="Verified">${ICON.check}</span>` : ""}
+            </h3>
+
+            <div class="post-meta">
+                <span>${escapePost(date)}</span>
+                <span class="post-privacy" title="${escapePost(privacy.label)}">
+                    ${privacy.icon}${escapePost(privacy.label)}
+                </span>
+            </div>
+
+        </div>
+
+        <button
+            class="post-menu"
+            type="button"
+            aria-label="Post options"
+            onclick="postOptions('${safeId}', this)"
+        >${ICON.dots}</button>
+
+    </div>
+
+    ${text ? `<div class="post-text">${text}</div>` : ""}
+
+    ${media}
+
+    <div class="post-buttons">
+
+        <button type="button" aria-label="Like" onclick="likePost('${safeId}')">
+            ${ICON.heart}<span>${likes}</span>
+        </button>
+
+        <button type="button" aria-label="Comments" onclick="openComments('${safeId}')">
+            ${ICON.comment}<span>${comments}</span>
+        </button>
+
+        <button type="button" aria-label="Share" onclick="sharePost('${safeId}')">
+            ${ICON.share}<span>${Number(post.shares) || 0}</span>
+        </button>
+
+    </div>
+
+</article>
+
+`.trim();
+    return holder.content.firstElementChild;
+}
 
 
 // ============================================================
@@ -384,12 +1310,30 @@ async function checkViewerIsAdmin(viewerUid) {
 // RANKS + VIP
 // ============================================================
 
+// Icon and name for each rank badge (colors are in profile.html)
+const RANK_BADGES = {
+    owner:   ["Owner",        "M3 8l4.5 3.5L12 5l4.5 6.5L21 8l-2 11H5z"],
+    legend:  ["VS Legend",    "M12 3c1 4 6 5.5 6 11a6 6 0 0 1-12 0c0-3 1.5-4.500 3-6 0 2 1 3 2 3 0-3 0-5.500 1-8z"],
+    diamond: ["Diamond Star", "M6 4h12l3 5-9 11L3 9zM3 9h18"],
+    gold:    ["Golden Star",  "M12 3l2.700 5.600 6.100.900-4.400 4.300 1 6.100L12 17l-5.400 2.900 1-6.100-4.400-4.300 6.100-.900z"],
+    silver:  ["Silver Star",  "M12 3l2.200 6.800L21 12l-6.800 2.200L12 21l-2.200-6.800L3 12l6.800-2.200z"],
+    newbie:  ["Newbie Star",  "M12 21v-9M12 12C12 8 9 6 4 6c0 4 3 6 8 6zM12 12c0-5 3-8 8-8 0 5-3 8-8 8z"]
+};
+
+function showRankBadge(element, key) {
+
+    const [name, path] = RANK_BADGES[key];
+
+    element.dataset.rank = key;
+    element.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg><span>${name}</span>`;
+}
+
 // Active days needed for each star, highest first (see activity.js)
 const STAR_RANKS = [
-    [365, "🔷 VS Legend"],
-    [180, "💎 Diamond Star"],
-    [90, "🥇 Golden Star"],
-    [30, "🥈 Silver Star"]
+    [365, "legend"],
+    [180, "diamond"],
+    [90, "gold"],
+    [30, "silver"]
 ];
 
 async function starRank(uid) {
@@ -404,7 +1348,7 @@ async function starRank(uid) {
 
     const found = STAR_RANKS.find(([needed]) => days >= needed);
 
-    return found ? found[1] : "⭐ Newbie Star";
+    return found ? found[1] : "newbie";
 }
 
 // Blue VIP badge, the same as on Home and Comments
@@ -1107,8 +2051,15 @@ async function loadProfile() {
         }
 
         const data = profileSnap.data();
+        profileAuthor = data;
 
         const viewingOwnProfile = currentUser.uid === profileUid;
+
+        // Verification status is private: only on your own profile
+        const statusTab = document.querySelector('.tabs [data-tab="status"]');
+
+        if (statusTab)
+            statusTab.hidden = !viewingOwnProfile;
 
         if (editButton)
             editButton.style.display = viewingOwnProfile ? "" : "none";
@@ -1203,11 +2154,14 @@ async function loadProfile() {
             // Owner > Admin > normal rank (Newbie, Legend, ...)
             (async () => {
                 if (profileUid === VITALSTAR_OWNER_UID)
-                    rank.textContent = "👑 Owner";
+                    showRankBadge(rank, "owner");
                 else if (await isUserAdmin(profileUid))
-                    rank.textContent = "🛡️ Admin";
+                    {
+                    rank.classList.add("rank-admin");
+                    rank.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7.5 3v5.5c0 4.7-3.200 8-7.500 9.500-4.300-1.500-7.500-4.800-7.500-9.500V6zM8.800 12l2.300 2.300 4.200-4.300"/></svg><span>Admin</span>`;
+                }
                 else
-                    rank.textContent = await starRank(profileUid);
+                    showRankBadge(rank, await starRank(profileUid));
             })().catch(error => console.warn("Rank error:", error));
         }
 
@@ -1382,6 +2336,7 @@ function renderVisiblePosts() {
     }
 
     allProfilePosts.slice(0, 10).forEach(renderPostCard);
+    showMyLikes();
 
     if (allProfilePosts.length > 10) {
 
@@ -1410,28 +2365,7 @@ function renderVisiblePosts() {
 
 function renderPostCard(postDoc) {
 
-    const post = postDoc.data();
-
-    const card = document.createElement("div");
-
-    card.className = "post-card";
-
-    const text = post.text || post.content || "";
-
-    let mediaHTML = "";
-
-    if (post.image)
-        mediaHTML += `<img src="${escapeAttribute(post.image)}" alt="Post image" loading="lazy" decoding="async">`;
-
-    if (post.video)
-        mediaHTML += `<video src="${escapeAttribute(post.video)}" controls></video>`;
-
-    card.innerHTML = `
-        <div class="post-text">${escapeHTML(text)}</div>
-        ${mediaHTML}
-    `;
-
-    gallery.appendChild(card);
+    gallery.appendChild(createPostCard(postDoc.id, postDoc.data(), profileAuthor));
 }
 
 
@@ -1508,4 +2442,235 @@ onAuthStateChanged(auth, async user => {
     }
 
     await loadProfile();
+});
+
+
+// ============================================================
+// STATUS TAB (verification progress, own profile only)
+// ============================================================
+
+function statusRow(label, done, waiting) {
+
+    const mark = done ? "M5 12.5l4.5 4.5L19 7.5" : "M7 7l10 10M17 7L7 17";
+    const colour = done ? "var(--vs-green)" : "var(--vs-dim)";
+
+    return `
+        <div class="a-row">
+            <span class="a-ic" style="color:${colour}">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor"
+                    stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="${mark}"/></svg>
+            </span>
+            <div>
+                <small>${label}</small>
+                <strong style="color:${colour}">${done ? "Verified" : waiting}</strong>
+            </div>
+        </div>`;
+}
+
+document.querySelector('.tabs [data-tab="status"]')?.addEventListener("click", async event => {
+
+    const tab = event.currentTarget;
+    const box = $("tab-other");
+
+    if (!box || !currentUser || currentUser.uid !== profileUid)
+        return;
+
+    const stillOpen = () => tab.getAttribute("aria-selected") === "true";
+
+    box.textContent = "Loading status...";
+
+    try {
+
+        // reload() picks up an email verified a moment ago
+        await currentUser.reload().catch(() => {});
+
+        const snap = await getDoc(doc(db, "users", currentUser.uid));
+
+        if (!stillOpen())
+            return;
+
+        const email = currentUser.emailVerified === true;
+        const phone = !!currentUser.phoneNumber;
+        const admin = snap.data()?.adminVerified === true;
+
+        const done = [email, phone, admin].filter(Boolean).length;
+        const percent = Math.round(done / 3 * 100);
+
+        box.innerHTML = `
+            <div style="text-align:left;color:var(--vs-text)">
+                <div style="display:flex;justify-content:space-between;gap:10px;font-weight:800">
+                    <span>${done === 3 ? "Fully verified" : `${done} of 3 steps done`}</span>
+                    <span>${percent}%</span>
+                </div>
+                <div role="progressbar" aria-label="Verification progress"
+                    aria-valuemin="0" aria-valuemax="100" aria-valuenow="${percent}"
+                    style="height:12px;margin:10px 0;border-radius:99px;background:var(--vs-chip);overflow:hidden">
+                    <div style="width:${percent}%;height:100%;border-radius:99px;
+                        background:linear-gradient(90deg,#0866ff,#19c8ff)"></div>
+                </div>
+                ${statusRow("Email verification", email, "Not verified")}
+                ${statusRow("Phone number verification", phone, "Not verified")}
+                ${statusRow("Admin verification", admin, "Not yet approved")}
+            </div>`;
+
+    } catch (error) {
+
+        console.error("Status tab error:", error);
+
+        if (stillOpen())
+            box.textContent = "Unable to load your status.";
+    }
+});
+
+
+// ============================================================
+// COMMUNITY TAB: groups created by the person on this profile
+// ============================================================
+
+// A group counts as theirs if any of these fields holds their uid
+const CREATOR_FIELDS = ["createdBy", "creatorId", "creatorUid", "ownerId", "ownerUid", "uid"];
+
+const communityStyle = document.createElement("style");
+communityStyle.textContent = `
+    #tab-other:has(.vs-my-group){padding:0;background:none;border:0}
+    .vs-my-group{display:block;margin-bottom:12px;overflow:hidden;text-align:left;color:var(--vs-text);text-decoration:none;background:var(--vs-card);border:1px solid var(--vs-card-border);border-radius:20px}
+    .vs-my-group .cover{display:block;height:110px;background:var(--vs-cover)}
+    .vs-my-group .cover img,.vs-my-group .pic img{display:block;width:100%;height:100%;object-fit:cover}
+    .vs-my-group .pic{position:relative;width:68px;height:68px;margin:-34px 0 0 14px;border:4px solid var(--vs-card);border-radius:50%;overflow:hidden;display:grid;place-items:center;background:var(--vs-pri);color:#fff;font-size:22px;font-weight:800}
+    .vs-my-group .txt{display:block;padding:6px 16px 14px;overflow-wrap:anywhere}
+    .vs-my-group b{display:block;font-size:16px}
+    .vs-my-group small{color:var(--vs-dim);font-size:13px}
+`;
+document.head.appendChild(communityStyle);
+
+document.querySelector('.tabs [data-tab="community"]')?.addEventListener("click", async event => {
+
+    const tab = event.currentTarget;
+    const box = $("tab-other");
+
+    // Ignore the answer if another tab was tapped while loading
+    const stillOpen = () => tab.getAttribute("aria-selected") === "true";
+
+    box.textContent = "Loading communities...";
+
+    try {
+
+        const snapshot = await getDocs(collection(db, "groups"));
+
+        if (!stillOpen())
+            return;
+
+        const groups = snapshot.docs
+            .map(item => ({ id: item.id, data: item.data() }))
+            .filter(({ data }) =>
+                data.isDeleted !== true && data.deleted !== true &&
+                CREATOR_FIELDS.some(field => data[field] === profileUid))
+            .sort((a, b) => toMillis(b.data.createdAt) - toMillis(a.data.createdAt));
+
+        if (!groups.length) {
+            box.textContent = "No communities created yet.";
+            return;
+        }
+
+        box.innerHTML = groups.map(({ id, data }) => {
+
+            const name = String(data.name || "VitalStar Group");
+            const image = data.avatarURL || data.avatarUrl;
+            const cover = data.coverURL || data.coverUrl;
+            const members = Number(data.memberCount ?? data.membersCount) || 0;
+            const isPrivate = String(data.privacy || data.type || "").toLowerCase() === "private";
+
+            return `<a class="vs-my-group" href="group.html?id=${encodeURIComponent(id)}">
+                <span class="cover">${cover ? `<img src="${escapeAttribute(cover)}" alt="" onerror="this.remove()">` : ""}</span>
+                <span class="pic">${image ? `<img src="${escapeAttribute(image)}" alt="">` : escapeHTML(name.charAt(0).toUpperCase())}</span>
+                <span class="txt"><b>${escapeHTML(name)}</b><small>${members} ${members === 1 ? "member" : "members"}, ${isPrivate ? "private" : "public"}</small></span>
+            </a>`;
+
+        }).join("");
+
+    } catch (error) {
+
+        console.error("Communities error:", error);
+
+        if (stillOpen())
+            box.textContent = "Unable to load communities.";
+    }
+});
+
+
+// ============================================================
+// SHARE + REPORT PROFILE
+// ============================================================
+
+const profileLink = () =>
+    new URL(`profile.html?uid=${encodeURIComponent(profileUid)}`, window.location.href).href;
+
+$("shareProfileBtn")?.addEventListener("click", async () => {
+
+    if (!profileUid)
+        return;
+
+    const url = profileLink();
+
+    try {
+
+        if (navigator.share) {
+            await navigator.share({ title: "VitalStar profile", url });
+        } else {
+            await navigator.clipboard.writeText(url);
+            alert("Profile link copied.");
+        }
+
+    } catch (error) {
+
+        // Closing the share sheet is not an error
+        if (error.name !== "AbortError")
+            prompt("Copy this profile link:", url);
+    }
+});
+
+// Report shows only on someone else's profile
+onAuthStateChanged(auth, user => {
+
+    const button = $("reportProfileBtn");
+
+    if (button)
+        button.hidden = !user || user.uid === profileUid;
+});
+
+$("reportProfileBtn")?.addEventListener("click", async event => {
+
+    const user = auth.currentUser;
+    const reason = user && prompt("Why are you reporting this profile?")?.trim();
+
+    if (!reason)
+        return;
+
+    const button = event.currentTarget;
+    button.disabled = true;
+
+    try {
+
+        // Same fields the Admin Panel reads; the link gets its own button there
+        await addDoc(collection(db, "reports"), {
+            uid: user.uid,
+            email: user.email || "",
+            category: "Abuse or inappropriate content",
+            details: `${reason.slice(0, 3500)}\n\nProfile UID: ${profileUid}\n${profileLink()}`,
+            status: "open",
+            createdAt: serverTimestamp()
+        });
+
+        alert("Report sent. Thank you.");
+
+    } catch (error) {
+
+        console.error("Report profile error:", error);
+        alert("Unable to send report.");
+
+    } finally {
+
+        button.disabled = false;
+    }
 });
