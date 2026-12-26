@@ -15,6 +15,12 @@ details{margin-top:10px;border:1px solid var(--line);border-radius:14px;backgrou
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation:none!important;transition:none!important}}
 #adminNav,#ownerNav{display:none!important}
 .quick-nav,[data-panel]:not([data-panel="owner"]),#ownerPanel .section-head h2,#ownerPanel .section-head p{display:none!important}.intro a{color:var(--cyan)}
+.tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;position:sticky;top:0;z-index:5;background:var(--bg);padding:8px 0}
+.tabs button{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:0;padding:9px 2px;border:1px solid var(--line);border-radius:12px;background:linear-gradient(180deg,#192a41,#111e30);color:#eaf3ff;font-size:11px;font-weight:800;cursor:pointer}
+.tabs button b{font-size:17px;line-height:1.2}
+.tabs button[aria-pressed="true"]{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold) inset;color:var(--gold)}
+#ownerPanel details>summary{display:none}#ownerPanel details{padding:12px}#ownerPanel details:not([open]){display:none}
+#adminRoleForm{margin-bottom:10px}
 </style>
 </head>
 <body>
@@ -29,6 +35,12 @@ details{margin-top:10px;border:1px solid var(--line);border-radius:14px;backgrou
     <button class="nav-btn rules" data-view="rules"><b>▤</b>Rules</button>
     <button class="nav-btn admin hidden" data-view="admin" id="adminNav"><b>⚙</b>Admin</button>
     <button class="nav-btn owner hidden" data-view="owner" id="ownerNav"><b>♛</b>Owner</button>
+  </nav>
+  <nav class="tabs" aria-label="Owner sections">
+    <button type="button" data-tab="tabAdmins" aria-pressed="true"><b>⚙</b>Admins</button>
+    <button type="button" data-tab="tabRoles" aria-pressed="false"><b>♛</b>Roles</button>
+    <button type="button" data-tab="tabWallet" aria-pressed="false"><b>₦</b>Wallet</button>
+    <button type="button" data-tab="tabSettings" aria-pressed="false"><b>☰</b>Settings</button>
   </nav>
   <div id="globalNotice" class="notice hidden" role="status"></div>
 
@@ -87,11 +99,11 @@ details{margin-top:10px;border:1px solid var(--line);border-radius:14px;backgrou
 
 <section class="panel hidden" data-panel="owner" id="ownerPanel">
 <div class="section-head"><div><h2>Owner Panel</h2><p>Manage who can administer VitalStar.</p></div><span class="tag" style="color:var(--gold)">OWNER</span></div>
-<form id="adminRoleForm" class="tile"><div class="field"><label for="adminEmail">User email</label><input id="adminEmail" type="email" required placeholder="name@example.com"></div><button class="btn primary" type="submit">Add administrator</button><div class="status" id="adminRoleStatus" aria-live="polite"></div></form>
-<details><summary>Administrators</summary><button class="btn refresh" type="button" id="refreshAdmins">↻ Refresh</button><div id="adminList" class="scroll"><div class="list-empty">No administrators loaded.</div></div></details>
-<details><summary>Admins and owners</summary><button class="btn refresh" type="button" id="refreshRoles">↻ Refresh</button><div id="rolesList" class="scroll"><div class="list-empty">No roles loaded.</div></div></details>
-<details><summary>Wallet and payments</summary><button class="btn refresh" type="button" id="refreshWallet">↻ Refresh</button><div id="walletList" class="scroll"><div class="list-empty">Tap Refresh to load.</div></div></details>
-<details><summary>Website settings</summary><button class="btn refresh" type="button" id="refreshSettings">↻ Refresh</button><form id="settingsForm"><div class="field"><label for="setAnnouncement">Announcement</label><textarea id="setAnnouncement" maxlength="500"></textarea></div><label class="check"><input type="checkbox" id="setMaintenance"> Maintenance mode</label><button class="btn primary" type="submit" disabled>Save settings</button><div class="status" id="settingsStatus" aria-live="polite"></div></form></details>
+<details id="tabAdmins" open><summary>Administrators</summary><form id="adminRoleForm" class="tile"><div class="field"><label for="adminEmail">User email</label><input id="adminEmail" type="email" required placeholder="name@example.com"></div><button class="btn primary" type="submit">Add administrator</button><div class="status" id="adminRoleStatus" aria-live="polite"></div></form>
+<button class="btn refresh" type="button" id="refreshAdmins">↻ Refresh</button><div id="adminList" class="scroll"><div class="list-empty">No administrators loaded.</div></div></details>
+<details id="tabRoles"><summary>Admins and owners</summary><button class="btn refresh" type="button" id="refreshRoles">↻ Refresh</button><div id="rolesList" class="scroll"><div class="list-empty">No roles loaded.</div></div></details>
+<details id="tabWallet"><summary>Wallet and payments</summary><button class="btn refresh" type="button" id="refreshWallet">↻ Refresh</button><div id="walletList" class="scroll"><div class="list-empty">Tap Refresh to load.</div></div></details>
+<details id="tabSettings"><summary>Website settings</summary><button class="btn refresh" type="button" id="refreshSettings">↻ Refresh</button><form id="settingsForm"><div class="field"><label for="setAnnouncement">Announcement</label><textarea id="setAnnouncement" maxlength="500"></textarea></div><label class="check"><input type="checkbox" id="setMaintenance"> Maintenance mode</label><button class="btn primary" type="submit" disabled>Save settings</button><div class="status" id="settingsStatus" aria-live="polite"></div></form></details>
 </section>
   <div class="footer">CONNECT • SHARE • SHINE</div>
 </main>
@@ -383,6 +395,10 @@ $("settingsForm").addEventListener("submit",async e=>{e.preventDefault();if(!isO
   try{await setDoc(doc(db,"settings","site"),{announcement:$("setAnnouncement").value.trim(),maintenance:$("setMaintenance").checked,updatedAt:serverTimestamp(),updatedBy:currentUser.uid},{merge:true});setStatus("settingsStatus","Settings saved.","success");}
   catch(err){setStatus("settingsStatus","Could not save: "+err.message,"error");}});
 [["refreshComments",loadComments],["refreshVideos",loadVideos],["refreshChats",loadChats],["refreshWallet",loadWallet],["refreshSettings",loadSettings]].forEach(([id,fn])=>{$(id).addEventListener("click",fn);$(id).parentElement.addEventListener("toggle",ev=>{if(ev.target.open)fn();});});
+
+document.querySelectorAll("[data-tab]").forEach(button=>button.addEventListener("click",()=>{
+  document.querySelectorAll("[data-tab]").forEach(b=>{const on=b===button;b.setAttribute("aria-pressed",String(on));$(b.dataset.tab).open=on;});
+}));
 
 // Admin and Owner are not in the button row: open them with #admin or #owner
 function openFromAddress(){
