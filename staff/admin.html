@@ -6,44 +6,75 @@
 <meta name="theme-color" content="#080d18">
 <title>VitalStar | Admin Panel</title>
 <style>
-:root{color-scheme:dark;--bg:#080d18;--panel:#101b2b;--panel2:#14243a;--line:#293e59;--text:#f4f7ff;--muted:#a8b7cc;--cyan:#59dce8;--pink:#ff8caa;--blue:#8caaff;--purple:#b49aff;--gold:#e4bb78;--green:#76dfb0;--danger:#ff8997}
-*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;min-height:100vh;padding:25px 16px 50px;color:var(--text);background:radial-gradient(ellipse at 12% -10%,#18344b 0,transparent 38%),radial-gradient(ellipse at 100% 30%,#201b42 0,transparent 32%),var(--bg);font:15px/1.55 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}button,input,select,textarea{font:inherit}main{width:min(1120px,100%);margin:auto}.topline{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}.eyebrow{color:var(--cyan);font-size:11px;font-weight:900;letter-spacing:2px;text-transform:uppercase}h1{margin:0 0 9px;font-size:clamp(32px,6vw,54px);line-height:1.08;letter-spacing:-2px;font-weight:900;background:linear-gradient(95deg,#fff 5%,#8feaf0 48%,#9e9aff 100%);background-clip:text;-webkit-background-clip:text;color:transparent}.intro{color:var(--muted);margin:0 0 22px}.userline{font-size:12px;color:var(--muted);text-align:right}.quick-nav{display:flex;flex-wrap:nowrap;gap:8px;overflow-x:auto;padding:5px 2px 13px;scrollbar-width:thin}.nav-btn,.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap;padding:11px 14px;border:1px solid var(--line);border-radius:12px;background:linear-gradient(180deg,#192a41,#111e30);color:#eaf3ff;font-size:13px;font-weight:800;cursor:pointer;text-decoration:none;transition:transform .18s,border-color .18s}.nav-btn:hover,.nav-btn:focus-visible,.btn:hover{transform:translateY(-1px);border-color:var(--accent,var(--cyan));outline:none}.nav-btn[aria-current="page"]{border-color:var(--accent,var(--cyan));box-shadow:0 0 0 1px var(--accent,var(--cyan)) inset}.help{--accent:var(--cyan)}.report{--accent:var(--pink)}.contact{--accent:var(--blue)}.rules{--accent:var(--purple)}.admin{--accent:#77a9ff}.owner{--accent:var(--gold)}.hidden{display:none!important}.panel{margin-top:15px;padding:clamp(17px,3vw,26px);border:1px solid var(--line);border-radius:19px;background:linear-gradient(145deg,rgba(20,36,58,.96),rgba(12,21,35,.97));box-shadow:0 18px 50px #0003}.panel h2{margin:0 0 7px;font-size:23px}.panel p{color:var(--muted)}.section-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:18px}.tag{display:inline-flex;align-items:center;padding:5px 9px;border:1px solid var(--line);border-radius:99px;color:var(--muted);font-size:11px;font-weight:800}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}.tile{padding:15px;border:1px solid var(--line);border-radius:14px;background:#0b1626}.tile strong{display:block;margin-bottom:5px}.tile p{margin:0;font-size:13px}.field{display:grid;gap:6px;margin:13px 0}.field label{font-size:13px;font-weight:800;color:#dce8fa}.field input,.field select,.field textarea{width:100%;padding:12px 13px;border:1px solid #354c69;border-radius:11px;background:#091423;color:var(--text);outline:none}.field input:focus,.field select:focus,.field textarea:focus{border-color:var(--cyan);box-shadow:0 0 0 3px #59dce81c}.field textarea{min-height:125px;resize:vertical}.btn.primary{background:linear-gradient(100deg,#176d7c,#4a4a9b);border-color:#4e9eaf}.btn:disabled{opacity:.55;cursor:not-allowed;transform:none}.notice{padding:11px 13px;border:1px solid var(--line);border-radius:11px;color:var(--muted);font-size:13px;margin:12px 0}.notice.error{border-color:#8a4050;color:#ffb4be}.notice.success{border-color:#286b58;color:#a8f0d0}.status{font-size:12px;color:var(--muted);min-height:20px;margin-top:9px}.record{padding:14px 0;border-top:1px solid var(--line)}.record:first-child{border-top:0}.record-top{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}.record p{margin:7px 0;white-space:pre-wrap;overflow-wrap:anywhere}.record small{color:var(--muted)}.record select{padding:7px 9px;border-radius:8px;background:#091423;color:var(--text);border:1px solid var(--line)}.list-empty{padding:20px;text-align:center;color:var(--muted);border:1px dashed var(--line);border-radius:12px}.footer{margin-top:24px;text-align:center;color:#75869e;font-size:12px}.spinner{display:inline-block;width:13px;height:13px;border:2px solid #ffffff55;border-top-color:#fff;border-radius:50%;animation:spin .7s linear infinite;vertical-align:-2px}@keyframes spin{to{transform:rotate(360deg)}}
-.status.error{color:#ffb4be}.status.success{color:#a8f0d0}.head{margin:22px 0 10px;align-items:center}.head .btn{padding:7px 11px}.scroll{max-height:380px;overflow-y:auto;overflow-wrap:anywhere}#statsGrid{grid-template-columns:repeat(auto-fit,minmax(88px,1fr));gap:8px}#statsGrid .tile p{font-size:20px;color:var(--text);font-weight:800}#userSearch{width:100%;margin-bottom:8px;padding:11px;border:1px solid var(--line);border-radius:11px;background:#091423;color:var(--text)}.quick-nav{flex-wrap:wrap}
-.quick-nav{flex-wrap:nowrap;gap:5px;overflow:visible;position:sticky;top:0;z-index:5;background:var(--bg);padding:8px 0}.quick-nav .nav-btn{flex:1;min-width:0;flex-direction:column;gap:2px;padding:8px 2px!important;font-size:10.5px!important}.nav-btn b{font-size:17px;line-height:1.2}
-details{margin-top:10px;border:1px solid var(--line);border-radius:14px;background:#0b1626;padding:0 12px}details[open]{padding-bottom:12px}summary{padding:14px 2px;font-weight:800;cursor:pointer}.refresh{display:flex;margin:0 0 10px auto;padding:6px 10px;font-size:12px}.check{display:flex;gap:8px;align-items:center;margin:10px 0}
-@media(max-width:650px){body{padding:19px 12px 35px}.grid{grid-template-columns:1fr}.nav-btn{padding:10px 12px;font-size:12px}.topline{align-items:flex-start}.panel{border-radius:15px}}
-@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation:none!important;transition:none!important}}
-#adminNav,#ownerNav{display:none!important}
-.quick-nav,[data-panel]:not([data-panel="admin"]),#adminPanel .section-head h2,#adminPanel .section-head p{display:none!important}.intro a{color:var(--cyan)}
-.tabs{display:flex;gap:6px;overflow-x:auto;position:sticky;top:0;z-index:5;background:var(--bg);padding:8px 0;scrollbar-width:none}
-.tabs button{flex:1 0 74px;display:flex;flex-direction:column;align-items:center;gap:2px;padding:9px 4px;border:1px solid var(--line);border-radius:12px;background:linear-gradient(180deg,#192a41,#111e30);color:#eaf3ff;font-size:11px;font-weight:800;cursor:pointer}
-.tabs button b{font-size:17px;line-height:1.2}
-.tabs button[aria-pressed="true"]{border-color:#77a9ff;box-shadow:0 0 0 1px #77a9ff inset;color:#77a9ff}
-#adminPanel details>summary{display:none}#adminPanel details{padding:12px}#adminPanel details:not([open]){display:none}
-.post{border:1px solid var(--line);border-radius:14px;background:#101b2b;margin-bottom:12px;overflow:hidden}
-.post>*{border-top:1px solid var(--line);padding:11px 13px}.post>:first-child{border-top:0}
-.post-head{display:flex;align-items:center;gap:10px;position:relative}.post-who{flex:1;min-width:0;overflow-wrap:anywhere}.post-who small{display:block;color:var(--muted)}
-.avatar{width:40px;height:40px;flex:none;border-radius:50%;display:grid;place-items:center;background:#293e59;object-fit:cover}
-.dots,.post-actions button{border:0;background:none;color:var(--text);cursor:pointer;font-weight:700}.dots{font-size:22px;padding:0 6px}
-.post-menu{position:absolute;right:10px;top:48px;z-index:2;background:#091423;border:1px solid var(--line);border-radius:12px;padding:6px}
-.post-text{white-space:pre-wrap;overflow-wrap:anywhere}.media{display:block;width:100%;max-height:300px;object-fit:contain;background:#050a12;border-radius:8px;margin-top:6px}
-.post>.post-media{padding:0}.post-media .media{margin:0;border-radius:0}
-.post-counts{color:var(--muted);font-size:13px}.post-counts div+div{display:flex;gap:24px;margin-top:6px}
-.post-actions{display:flex;justify-content:space-between}.post-actions button:disabled{opacity:.5;cursor:default}
-#postsList{max-height:none}
-.post{border-width:2px;margin-bottom:22px}
-.post>.comments{background:#070e1a;padding:12px 10px}.comments-title{font-size:12px;font-weight:900;letter-spacing:1px;text-transform:uppercase;color:var(--muted);margin-bottom:10px}
-.comment{display:flex;gap:8px;margin-top:10px}.comment.reply{margin-left:36px}.comment .avatar{width:30px;height:30px;font-size:13px}
-.comment-main{flex:1;min-width:0}.bubble{background:#17263d;border-radius:4px 14px 14px 14px;padding:8px 11px;font-size:13px;white-space:pre-wrap;overflow-wrap:anywhere}.bubble strong{display:block;font-size:12px;color:var(--cyan)}
-.comment .media{max-height:180px;margin-top:6px}.comment-foot{display:flex;gap:14px;align-items:center;font-size:11px;color:var(--muted);margin-top:3px}
-.comment-foot button{border:0;background:none;color:var(--danger);font-weight:800;font-size:11px;cursor:pointer;padding:4px 0}
-.post-actions button[aria-expanded="true"]{color:#77a9ff}
+:root{color-scheme:dark;--bg:#070c16;--card:#101a2c;--card2:#16233a;--line:#22334f;--text:#f3f6ff;--muted:#93a4c0;--cyan:#59dce8;--accent:#7aa7ff;--gold:#e4bb78;--danger:#ff7d90}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;padding:18px 12px 40px;color:var(--text);background:radial-gradient(ellipse at 15% -10%,#17324d 0,transparent 42%),radial-gradient(ellipse at 100% 0,#241d4d 0,transparent 36%),var(--bg) fixed;font:15px/1.55 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-tap-highlight-color:transparent}
+button,input,select,textarea{font:inherit}
+main{width:min(760px,100%);margin:auto}
+.hidden,.quick-nav,#adminNav,#ownerNav,[data-panel]:not([data-panel="admin"]){display:none!important}
+.topline{display:flex;justify-content:space-between;gap:12px;align-items:center}
+.eyebrow{color:var(--cyan);font-size:10.5px;font-weight:900;letter-spacing:2px;text-transform:uppercase}
+.userline{font-size:12px;color:var(--muted);overflow-wrap:anywhere;text-align:right}
+.title-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:10px 0 2px}
+h1{margin:0;font-size:clamp(28px,6vw,40px);line-height:1.15;letter-spacing:-1px;background:linear-gradient(95deg,#fff,#8feaf0 55%,#a7a3ff);-webkit-background-clip:text;background-clip:text;color:transparent}
+.tag{padding:3px 10px;border-radius:99px;border:1px solid #4a5f86;background:#ffffff0a;color:var(--gold);font-size:10.5px;font-weight:900;letter-spacing:.5px}
+.intro{margin:0 0 10px;font-size:13px}.intro a{color:var(--muted);text-decoration:none}.intro a:hover{color:var(--cyan)}
+.toolbar{position:sticky;top:0;z-index:5;margin:0 -12px;padding:8px 12px 10px;background:#070c16f2;border-bottom:1px solid var(--line)}
+.tabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.tabs button{position:relative;display:flex;flex-direction:column;align-items:center;gap:1px;min-width:0;padding:9px 2px 8px;border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--muted);font-size:11px;font-weight:700;cursor:pointer;transition:border-color .15s,color .15s}
+.tabs button b{font-size:18px;line-height:1.25}
+.tabs button[aria-pressed="true"]{color:#fff;border-color:transparent;background:linear-gradient(135deg,#2b64c9,#5b3fc4);box-shadow:0 6px 16px #3b4fd055}
+.badge{position:absolute;top:-6px;right:-3px;min-width:20px;height:20px;padding:0 5px;border-radius:99px;border:2px solid var(--bg);background:#ff3d64;color:#fff;font:800 10.5px/16px system-ui,sans-serif;text-align:center}
+#panelSearch{width:100%;margin-top:8px;padding:11px 16px;border:1px solid var(--line);border-radius:99px;background:var(--card);color:var(--text);font-size:16px;outline:none}
+input:focus,textarea:focus,select:focus{border-color:var(--accent)!important;box-shadow:0 0 0 3px #7aa7ff2b}
+button:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.section-head{display:none}
+details>summary{display:none}details:not([open]){display:none}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:8px 14px;border:1px solid var(--line);border-radius:10px;background:var(--card2);color:var(--text);font-size:12.5px;font-weight:700;cursor:pointer}
+.btn:hover{border-color:var(--accent)}.btn:disabled{opacity:.55;cursor:default}
+.refresh{display:flex;margin:12px 0 10px auto;padding:6px 12px;font-size:12px;background:transparent;color:var(--muted)}
+.record{margin-bottom:10px;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--card);box-shadow:0 8px 20px #0003}
+.record-top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.record p{margin:6px 0 0;font-size:13.5px;color:#c6d3ea;white-space:pre-wrap;overflow-wrap:anywhere}
+.record small{display:block;margin-top:8px;color:var(--muted);font-size:12px}
+.record select{padding:6px 10px;border-radius:99px;border:1px solid var(--line);background:var(--card2);color:var(--text);font-size:12px;font-weight:700;outline:none}
+.record .record{background:var(--card2);box-shadow:none;margin-top:10px}
+.scroll{overflow-wrap:anywhere}
+.list-empty,.scroll:not(:has(*)){padding:28px 16px;text-align:center;color:var(--muted);border:1px dashed var(--line);border-radius:16px}
+.notice{margin:10px 0;padding:11px 14px;border:1px solid var(--line);border-radius:12px;color:var(--muted);font-size:13px}
+.notice.error{border-color:#8a4050;background:#2a1019;color:#ffb4be}.notice.success{border-color:#286b58;background:#0d241e;color:#a8f0d0}
+.spinner{display:inline-block;width:13px;height:13px;border:2px solid #ffffff44;border-top-color:#fff;border-radius:50%;animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.post{margin-bottom:18px;border:1px solid var(--line);border-radius:18px;background:var(--card);overflow:hidden;box-shadow:0 12px 26px #0005}
+.post>*{border-top:1px solid var(--line);padding:12px 14px}.post>:first-child{border-top:0}
+.post-head{display:flex;align-items:center;gap:10px;position:relative}.post-who{flex:1;min-width:0;overflow-wrap:anywhere}.post-who small{display:block;color:var(--muted);font-size:12px}
+.avatar{width:42px;height:42px;flex:none;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,#2b4a7a,#3d2f73);object-fit:cover}
+.dots{border:0;background:none;color:var(--muted);font-size:22px;padding:0 6px;cursor:pointer}
+.post-menu{position:absolute;right:10px;top:50px;z-index:2;background:#0a1322;border:1px solid var(--line);border-radius:12px;padding:6px;box-shadow:0 12px 28px #000a}
+.post-text{white-space:pre-wrap;overflow-wrap:anywhere}
+.media{display:block;width:100%;max-height:340px;object-fit:contain;background:#03070f;border-radius:10px}
+.post>.post-media{padding:0}.post-media .media{border-radius:0}
+.post-counts{color:var(--muted);font-size:12.5px}.post-counts div+div{display:flex;flex-wrap:wrap;gap:22px;margin-top:4px}
+.post>.post-actions{display:grid;grid-template-columns:repeat(3,1fr);padding:4px}
+.post-actions button{border:0;border-radius:10px;background:none;color:var(--text);font-weight:700;font-size:13.5px;padding:10px 4px;cursor:pointer}
+.post-actions button:hover:enabled{background:var(--card2)}.post-actions button:disabled{opacity:.4;cursor:default}
+.post-actions button[aria-expanded="true"]{color:var(--accent);background:#7aa7ff1a}
+.post>.comments{background:#080f1c;padding:12px 10px}
+.comments-title{font-size:11px;font-weight:900;letter-spacing:1px;text-transform:uppercase;color:var(--muted)}
+.comment{display:flex;gap:8px;margin-top:12px}.comment.reply{margin-left:36px}.comment .avatar{width:30px;height:30px;font-size:13px}
+.comment-main{flex:1;min-width:0}
+.bubble{background:var(--card2);border-radius:4px 14px 14px 14px;padding:8px 12px;font-size:13px;white-space:pre-wrap;overflow-wrap:anywhere}.bubble strong{display:block;font-size:12px;color:var(--cyan)}
+.comment .media{max-height:190px;margin-top:6px}
+.comment-foot{display:flex;gap:14px;align-items:center;margin-top:2px;font-size:11px;color:var(--muted)}
+.comment-foot button{border:0;background:none;color:var(--danger);font-weight:800;font-size:11px;padding:4px 0;cursor:pointer}
+.footer{margin-top:28px;text-align:center;color:#5d6f8d;font-size:11px;letter-spacing:2px}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 <main>
   <div class="topline"><div class="eyebrow">VitalStar • Community</div><div class="userline" id="userState">Checking sign-in…</div></div>
-  <h1>Admin Panel</h1>
+  <div class="title-row"><h1>Admin Panel</h1><span class="tag" id="adminRole">ADMIN</span></div>
   <p class="intro"><a href="../pannel.html">← Control Center</a></p>
   <nav class="quick-nav" aria-label="Control center navigation">
     <button class="nav-btn help" data-view="help" aria-current="page"><b>❔</b>Help</button>
@@ -53,6 +84,7 @@ details{margin-top:10px;border:1px solid var(--line);border-radius:14px;backgrou
     <button class="nav-btn admin hidden" data-view="admin" id="adminNav"><b>⚙</b>Admin</button>
     <button class="nav-btn owner hidden" data-view="owner" id="ownerNav"><b>♛</b>Owner</button>
   </nav>
+  <div class="toolbar">
   <nav class="tabs" aria-label="Admin sections">
     <button type="button" data-tab="tabReports" aria-pressed="true"><b>⚑</b>Reports</button>
     <button type="button" data-tab="tabMessages" aria-pressed="false"><b>✉</b>Messages</button>
@@ -60,6 +92,8 @@ details{margin-top:10px;border:1px solid var(--line);border-radius:14px;backgrou
     <button type="button" data-tab="tabPosts" aria-pressed="false"><b>▤</b>Posts</button>
     <button type="button" data-tab="tabChats" aria-pressed="false"><b>☰</b>Chats</button>
   </nav>
+  <input id="panelSearch" type="search" placeholder="Search reports" aria-label="Search this section">
+  </div>
   <div id="globalNotice" class="notice hidden" role="status"></div>
 
   <section class="panel" data-panel="help" id="helpPanel">
@@ -104,10 +138,11 @@ details{margin-top:10px;border:1px solid var(--line);border-radius:14px;backgrou
   </section>
 
   <section class="panel hidden" data-panel="admin" id="adminPanel">
-<div class="section-head"><div><h2>Admin Panel</h2><p>Moderation and community operations.</p></div><span class="tag" id="adminRole">ADMIN</span></div>
+<div class="section-head"><div><h2>Admin Panel</h2><p>Moderation and community operations.</p></div></div>
+<div id="searchEmpty" class="list-empty hidden" style="margin-top:10px">No matches in what is loaded here.</div>
 <details id="tabReports" open><summary>Reports</summary><button class="btn refresh" type="button" id="refreshReports">↻ Refresh</button><div id="reportsList" class="scroll"><div class="list-empty">No reports loaded.</div></div></details>
 <details id="tabMessages"><summary>Support messages</summary><button class="btn refresh" type="button" id="refreshMessages">↻ Refresh</button><div id="messagesList" class="scroll"><div class="list-empty">No messages loaded.</div></div></details>
-<details id="tabUsers"><summary>Users</summary><button class="btn refresh" type="button" id="refreshUsers">↻ Refresh</button><input id="userSearch" type="search" placeholder="Search name or email" aria-label="Search users"><div id="usersList" class="scroll"><div class="list-empty">No users loaded.</div></div></details>
+<details id="tabUsers"><summary>Users</summary><button class="btn refresh" type="button" id="refreshUsers">↻ Refresh</button><div id="usersList" class="scroll"><div class="list-empty">No users loaded.</div></div></details>
 <details id="tabPosts"><summary>Posts</summary><button class="btn refresh" type="button" id="refreshPosts">↻ Refresh</button><div id="postsList" class="scroll"><div class="list-empty">No posts loaded.</div></div></details>
 <details id="tabChats"><summary>Public chats</summary><button class="btn refresh" type="button" id="refreshChats">↻ Refresh</button><div id="chatsList" class="scroll"><div class="list-empty">Tap Refresh to load.</div></div></details>
 </section>
@@ -251,7 +286,7 @@ async function loadReports() {
       status.value = ["open", "reviewing", "resolved", "rejected"].includes(data.status) ? data.status : "open";
       status.addEventListener("change", async () => {
         status.disabled = true;
-        try { await updateDoc(doc(db, "reports", snapshot.id), { status: status.value, updatedAt: serverTimestamp() }); }
+        try { await updateDoc(doc(db, "reports", snapshot.id), { status: status.value, updatedAt: serverTimestamp() }); refreshBadges(); }
         catch (error) { console.error(error); showNotice(`Could not update report status: ${error.message}`, "error"); status.value = data.status || "open"; }
         finally { status.disabled = false; }
       });
@@ -322,7 +357,18 @@ async function loadUsers(){
   filterUsers();
  }catch(e){el.textContent="Could not load users: "+e.message;}
 }
-function filterUsers(){const q=$("userSearch").value.trim().toLowerCase();$("usersList").querySelectorAll(".record").forEach(r=>{r.classList.toggle("hidden",!r.textContent.toLowerCase().includes(q));});}
+// Filters the open section by name and text, not by button labels
+function filterUsers(){
+  const open=document.querySelector("#adminPanel details[open]");if(!open)return;
+  const q=$("panelSearch").value.trim().toLowerCase(),items=[...open.querySelectorAll(".scroll>.record, .scroll>.post")];
+  let shown=0;
+  items.forEach(item=>{
+    const parts=item.querySelectorAll(item.classList.contains("post")?".post-who, .post-text":":scope>.record-top>strong, :scope>p, :scope>small");
+    const match=[...parts].some(e=>e.textContent.toLowerCase().includes(q));
+    item.classList.toggle("hidden",!match);if(match)shown++;
+  });
+  $("searchEmpty").classList.toggle("hidden",!q||!items.length||shown>0);
+}
 // ---- Posts and media ----
 // Finds photos, videos and audio under the usual field names
 function mediaOf(x){
@@ -444,7 +490,7 @@ async function loadMessages(){
     const snap=await getDocs(query(collection(db,"supportMessages"),orderBy("createdAt","desc"),limit(50)));
     el.replaceChildren(); if(snap.empty){el.textContent="No messages yet.";return;}
     snap.forEach(d=>{const m=d.data(); const actions=[];
-      if(m.status!=="read") actions.push(actionButton("Mark read",async()=>{try{await updateDoc(doc(db,"supportMessages",d.id),{status:"read"});await loadMessages();}catch(e){showNotice("Could not update message: "+e.message,"error");}}));
+      if(m.status!=="read") actions.push(actionButton("Mark read",async()=>{try{await updateDoc(doc(db,"supportMessages",d.id),{status:"read"});await loadMessages();refreshBadges();}catch(e){showNotice("Could not update message: "+e.message,"error");}}));
       el.append(makeRecord(safeText(m.subject||"Message"),`${safeText(m.message)}\n\nFrom: ${m.uid?tag(m.uid):safeText(m.email||"Unknown user")} • ${dateLabel(m.createdAt)}`,actions));
     });
   }catch(e){el.textContent="Could not load messages: "+e.message;}
@@ -461,7 +507,9 @@ $("adminRoleForm").addEventListener("submit",async e=>{e.preventDefault();if(!is
     await setDoc(doc(db,"admins",user.id),{grantedAt:serverTimestamp(),grantedBy:currentUser.uid});
     $("adminEmail").value="";setStatus("adminRoleStatus",`${name} is now an administrator.`,"success");await loadAdmins();
   }catch(err){setStatus("adminRoleStatus","Could not add admin: "+err.message,"error");}});
-$("userSearch").addEventListener("input",filterUsers);$("refreshMessages").addEventListener("click",loadMessages);$("refreshUsers").addEventListener("click",loadUsers);$("refreshPosts").addEventListener("click",loadPosts);$("refreshAdmins").addEventListener("click",loadAdmins);
+$("panelSearch").addEventListener("input",filterUsers);
+// Re-apply the search when lists reload or names finish loading
+new MutationObserver(filterUsers).observe($("adminPanel"),{childList:true,subtree:true});$("refreshMessages").addEventListener("click",loadMessages);$("refreshUsers").addEventListener("click",loadUsers);$("refreshPosts").addEventListener("click",loadPosts);$("refreshAdmins").addEventListener("click",loadAdmins);
 
 $("refreshReports").addEventListener("click", loadReports);
 $("refreshRoles").addEventListener("click", loadRoles);
@@ -495,6 +543,37 @@ $("settingsForm").addEventListener("submit",async e=>{e.preventDefault();if(!isO
 
 document.querySelectorAll("[data-tab]").forEach(button=>button.addEventListener("click",()=>{
   document.querySelectorAll("[data-tab]").forEach(b=>{const on=b===button;b.setAttribute("aria-pressed",String(on));$(b.dataset.tab).open=on;});
+  $("panelSearch").value="";$("panelSearch").placeholder="Search "+button.lastChild.textContent.trim().toLowerCase();filterUsers();
+}));
+
+// ---- Badges ----
+// Reports and Messages: waiting for action. Users, Posts, Chats: new since you last opened the tab.
+const seenKey=name=>`vs-admin-seen:${currentUser.uid}:${name}`;
+function seenAt(name){try{const v=Number(localStorage.getItem(seenKey(name)));if(v)return new Date(v);}catch{}return new Date(Date.now()-7*864e5);}
+function markSeen(name){try{localStorage.setItem(seenKey(name),String(Date.now()));}catch{}}
+function setBadge(tab,n){
+  const button=document.querySelector(`[data-tab="${tab}"]`);let badge=button.querySelector(".badge");
+  if(!n){badge?.remove();return;}
+  if(!badge){badge=document.createElement("span");badge.className="badge";button.prepend(badge);}
+  badge.textContent=n>99?"99+":String(n);badge.title=`${n} new`;
+}
+async function refreshBadges(){
+  if(!isAdmin||!currentUser)return;
+  const total=async(name,...filter)=>(await getCountFromServer(query(collection(db,name),where(...filter)))).data().count;
+  const jobs={
+    tabReports:()=>total("reports","status","==","open"),
+    tabMessages:()=>total("supportMessages","status","==","unread"),
+    tabUsers:()=>total("users","createdAt",">",seenAt("tabUsers")),
+    tabPosts:()=>total("posts","createdAt",">",seenAt("tabPosts")),
+    tabChats:async()=>(await getDocs(query(collection(db,"groups"),where("createdAt",">",seenAt("tabChats")),limit(100)))).docs.filter(d=>{const x=d.data();return !(x.private===true||x.isPrivate===true||x.privacy==="private"||x.visibility==="private");}).length
+  };
+  await Promise.all(Object.entries(jobs).map(async([tab,job])=>{try{setBadge(tab,await job());}catch(e){console.warn("Badge",tab,e);setBadge(tab,0);}}));
+}
+setInterval(()=>{if(!document.hidden)refreshBadges();},60000);
+document.querySelectorAll("[data-tab]").forEach(button=>button.addEventListener("click",()=>{
+  if(!currentUser)return;
+  if(["tabUsers","tabPosts","tabChats"].includes(button.dataset.tab))markSeen(button.dataset.tab);
+  refreshBadges();
 }));
 
 // Admin and Owner are not in the button row: open them with #admin or #owner
@@ -525,6 +604,7 @@ onAuthStateChanged(auth, async (user) => {
     if (isAdmin && currentView === "admin") await Promise.all([loadReports(),loadMessages(),loadUsers(),loadPosts()]);
     if (isOwner && currentView === "owner") await Promise.all([loadRoles(),loadAdmins()]);
     openFromAddress();
+    refreshBadges();
     if (!isAdmin) showNotice("This account does not have admin access.","error");
   } catch (error) {
     console.error("Role check failed:", error);
