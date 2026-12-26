@@ -16,7 +16,6 @@ import {
     doc,
     where,
     setDoc,
-    deleteDoc,
     updateDoc,
     increment,
     addDoc,
@@ -449,9 +448,6 @@ function normalizeNormalPost(
         comments:
             Number(data.comments || 0),
 
-        reposts:
-            Number(data.reposts || 0),
-
         shares:
             Number(data.shares || 0)
     };
@@ -552,13 +548,6 @@ function normalizeGroupPost(
             Number(
                 data.commentsCount ??
                 data.comments ??
-                0
-            ),
-
-        reposts:
-            Number(
-                data.repostsCount ??
-                data.reposts ??
                 0
             ),
 
@@ -1213,7 +1202,7 @@ function renderFeed() {
             return;
         }
         // Same object the buttons already use: refresh the counts only
-        for (const key of ["likes", "comments", "reposts", "shares"]) {
+        for (const key of ["likes", "comments", "shares"]) {
             card.videoData[key] = next[key];
             const count = card.querySelector(`.${key.slice(0, -1)}-action .action-count`);
             if (count) {
@@ -1240,8 +1229,6 @@ function renderFeed() {
         const element = feed.querySelector(`[data-id="${CSS.escape(video.id)}"] .reals-video`);
         if (observer) observer.observe(element);
         updateRealsLikeState(video);
-        if (video.type === "post") {
-        }
     });
 
     paintFollowButtons();
@@ -1417,9 +1404,6 @@ function createVideoCard(
             </button>
 
 
-
-
-
             <button
                 class="reals-action share-action"
                 type="button"
@@ -1437,9 +1421,6 @@ function createVideoCard(
                 </span>
 
             </button>
-
-
-
 
 
             <button
@@ -1848,7 +1829,6 @@ function handleAction(
         switch (action) {
 
                         case "comment":
-            case "repost":
             case "share":
 
                 showGroupOnlyMessage();
@@ -1864,15 +1844,6 @@ function handleAction(
 
                 return;
 
-
-            case "mute":
-
-                toggleMute(
-                    video,
-                    card
-                );
-
-                return;
         }
     }
 
@@ -1902,27 +1873,9 @@ function handleAction(
 
             break;
 
-        case "repost":
-
-            handleRepost(
-                video,
-                card
-            );
-
-            break;
-
         case "share":
 
             handleShare(
-                video,
-                card
-            );
-
-            break;
-
-        case "mute":
-
-            toggleMute(
                 video,
                 card
             );
@@ -2417,11 +2370,6 @@ async function updateRealsLikeState(
                 ".like-action"
             );
 
-        const icon =
-            button?.querySelector(
-                ".action-icon"
-            );
-
         const old =
             video.type === "group"
                 ? null
@@ -2444,82 +2392,6 @@ async function updateRealsLikeState(
 
         console.warn(
             "Like state error:",
-            error
-        );
-    }
-}
-
-
-// ============================================================
-// REPOST STATE
-// ============================================================
-
-async function updateRealsRepostState(
-    video
-) {
-
-    if (
-        video.type !== "post"
-    ) {
-        return;
-    }
-
-    const user =
-        auth.currentUser;
-
-    if (!user) return;
-
-    try {
-
-        const snap =
-            await getDoc(
-                doc(
-                    db,
-                    "postReposts",
-                    `${video.originalId}_${user.uid}`
-                )
-            );
-
-        const card =
-            container?.querySelector(
-                `[data-id="${CSS.escape(video.id)}"]`
-            );
-
-        const button =
-            card?.querySelector(
-                ".repost-action"
-            );
-
-        const icon =
-            button?.querySelector(
-                ".action-icon"
-            );
-
-        if (snap.exists()) {
-
-            button?.classList.add(
-                "reposted"
-            );
-
-            if (icon) {
-                icon.textContent = "⟳";
-            }
-
-        } else {
-
-            button?.classList.remove(
-                "reposted"
-            );
-
-            if (icon) {
-                icon.textContent = "↻";
-            }
-        }
-
-    } catch (error) {
-
-        console.warn(
-            "Repost state error:",
             error
         );
     }
@@ -2553,259 +2425,6 @@ function handleComment(video) {
                 video.originalId
             )
         }`;
-}
-
-
-// ============================================================
-// REPOST
-// ============================================================
-
-async function handleRepost(
-    video,
-    card
-) {
-
-    if (
-        video.type === "group"
-    ) {
-
-        showGroupOnlyMessage();
-
-        return;
-    }
-
-    const user =
-        auth.currentUser;
-
-    if (!user) {
-
-        window.location.href =
-            "../login.html";
-
-        return;
-    }
-
-    const postId =
-        video.originalId;
-
-    if (!postId) return;
-
-    const postRef =
-        doc(
-            db,
-            "posts",
-            postId
-        );
-
-    const repostRef =
-        doc(
-            db,
-            "postReposts",
-            `${postId}_${user.uid}`
-        );
-
-    const button =
-        card?.querySelector(
-            ".repost-action"
-        );
-
-    const count =
-        button?.querySelector(
-            ".action-count"
-        );
-
-    const icon =
-        button?.querySelector(
-            ".action-icon"
-        );
-
-    try {
-
-        if (button) {
-            button.disabled = true;
-        }
-
-        const repostSnap =
-            await getDoc(
-                repostRef
-            );
-
-        const postSnap =
-            await getDoc(
-                postRef
-            );
-
-        if (!postSnap.exists()) {
-
-            showToast(
-                "This post is no longer available."
-            );
-
-            return;
-        }
-
-        if (
-            repostSnap.exists()
-        ) {
-
-            await deleteDoc(
-                repostRef
-            );
-
-            await updateDoc(
-                postRef,
-                {
-                    reposts:
-                        increment(-1)
-                }
-            );
-
-            const current =
-                Number(
-                    count?.dataset.value ??
-                    video.reposts ??
-                    0
-                );
-
-            const next =
-                Math.max(
-                    0,
-                    current - 1
-                );
-
-            if (count) {
-
-                count.dataset.value =
-                    String(next);
-
-                count.textContent =
-                    formatCount(next);
-            }
-
-            video.reposts =
-                next;
-
-            button?.classList.remove(
-                "reposted"
-            );
-
-            if (icon) {
-                icon.textContent = "↻";
-            }
-
-            showToast(
-                "Repost removed"
-            );
-
-        } else {
-
-            await setDoc(
-                repostRef,
-                {
-                    postId,
-
-                    uid:
-                        user.uid,
-
-                    createdAt:
-                        serverTimestamp()
-                }
-            );
-
-            await updateDoc(
-                postRef,
-                {
-                    reposts:
-                        increment(1)
-                }
-            );
-
-            const current =
-                Number(
-                    count?.dataset.value ??
-                    video.reposts ??
-                    0
-                );
-
-            const next =
-                current + 1;
-
-            if (count) {
-
-                count.dataset.value =
-                    String(next);
-
-                count.textContent =
-                    formatCount(next);
-            }
-
-            video.reposts =
-                next;
-
-            button?.classList.add(
-                "reposted"
-            );
-
-            if (icon) {
-                icon.textContent = "⟳";
-            }
-
-            showToast(
-                "Post reposted"
-            );
-
-            const post =
-                postSnap.data() || {};
-
-            const receiverId =
-                post.uid ||
-                post.userId ||
-                post.authorId ||
-                post.createdBy ||
-                "";
-
-            if (
-                receiverId &&
-                receiverId !== user.uid
-            ) {
-
-                const sender =
-                    await getCurrentUserData();
-
-                await createNotification({
-
-                    receiverId,
-
-                    sender,
-
-                    type:
-                        "post_repost",
-
-                    postId,
-
-                    text:
-                        "reposted your post."
-                });
-            }
-        }
-
-    } catch (error) {
-
-        console.error(
-            "VitalStar Reals repost error:",
-            error
-        );
-
-        showToast(
-            "Unable to repost this post."
-        );
-
-    } finally {
-
-        if (button) {
-            button.disabled = false;
-        }
-    }
 }
 
 
@@ -2913,60 +2532,6 @@ async function handleShare(
             );
         }
     }
-}
-
-
-// ============================================================
-// MUTE
-// ============================================================
-
-function toggleMute(
-    video,
-    card
-) {
-
-    const element =
-        card?.querySelector(
-            ".reals-video"
-        );
-
-    if (!element) return;
-
-    element.muted =
-        !element.muted;
-
-    settings.muted =
-        element.muted;
-
-    localStorage.setItem(
-        "vitalstar_reals_muted",
-        String(settings.muted)
-    );
-
-    const icon =
-        card.querySelector(
-            ".mute-icon"
-        );
-
-    if (icon) {
-
-        icon.textContent =
-            element.muted
-                ? "🔇"
-                : "🔊";
-    }
-
-    document
-        .querySelectorAll(
-            ".reals-video"
-        )
-        .forEach(
-            other => {
-
-                other.muted =
-                    settings.muted;
-            }
-        );
 }
 
 
@@ -4050,164 +3615,6 @@ function addStyles() {
 
 
         /* ====================================================
-           HEART
-           ==================================================== */
-
-        .tiktok-heart-icon {
-
-            font-family:
-                Arial,
-                sans-serif;
-
-            font-size:34px;
-
-            font-weight:400;
-
-            transform:
-                translateY(-1px);
-        }
-
-
-        .like-action.liked
-        .tiktok-heart-icon {
-
-            color:#ff315f;
-
-            transform:
-                scale(1.08);
-        }
-
-
-        /* ====================================================
-           COMMENT
-           ==================================================== */
-
-        .tiktok-comment-icon {
-
-            position:relative;
-
-            width:28px;
-
-            height:24px;
-
-            border:2.5px solid #ffffff;
-
-            border-radius:50%;
-
-            box-sizing:border-box;
-        }
-
-
-        .tiktok-comment-icon::after {
-
-            content:"";
-
-            position:absolute;
-
-            left:3px;
-
-            bottom:-6px;
-
-            width:8px;
-
-            height:8px;
-
-            border-left:2.5px solid #ffffff;
-
-            border-bottom:2.5px solid #ffffff;
-
-            transform:
-                skew(-25deg)
-                rotate(-10deg);
-
-            background:transparent;
-        }
-
-
-        .tiktok-comment-icon span {
-
-            width:4px;
-
-            height:4px;
-
-            border-radius:50%;
-
-            background:#ffffff;
-
-            box-shadow:
-                7px 0 0 #ffffff,
-                14px 0 0 #ffffff;
-        }
-
-
-        /* ====================================================
-           REPOST
-           ==================================================== */
-
-        .tiktok-repost-icon {
-
-            font-size:34px;
-
-            font-weight:400;
-        }
-
-
-        .repost-action.reposted
-        .tiktok-repost-icon {
-
-            color:#60a5fa;
-
-            transform:
-                scale(1.08);
-        }
-
-
-        /* ====================================================
-           SHARE
-           ==================================================== */
-
-        .tiktok-share-icon {
-
-            font-size:34px;
-
-            font-weight:500;
-
-            transform:
-                translate(1px,-1px);
-        }
-
-
-        /* ====================================================
-           MORE
-           ==================================================== */
-
-        .tiktok-more-icon {
-
-            font-size:29px;
-
-            letter-spacing:1px;
-
-            font-weight:900;
-        }
-
-
-        /* ====================================================
-           MUTE
-           ==================================================== */
-
-        .mute-icon {
-
-            font-size:21px;
-
-            filter:
-                drop-shadow(
-                    0 2px 4px
-                    rgba(0,0,0,.55)
-                );
-        }
-
-
-        /* ====================================================
            VIDEO INFORMATION
            ==================================================== */
 
@@ -4756,20 +4163,6 @@ function addStyles() {
                 height:30px;
 
                 font-size:27px;
-            }
-
-
-            .tiktok-heart-icon {
-
-                font-size:32px;
-            }
-
-
-            .tiktok-comment-icon {
-
-                width:27px;
-
-                height:23px;
             }
 
 
