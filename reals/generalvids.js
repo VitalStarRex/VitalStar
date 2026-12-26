@@ -3251,13 +3251,18 @@ function activateVideo(video) {
 
 function shortenCaption(caption, text) {
     const words = String(text).trim().split(/\s+/);
-    const long = words.length > 20;
+    // Stop at 20 words or 120 characters, whichever comes first
+    const full = words.join(" ");
+    const chars = Array.from(full); // keeps emoji whole
+    let short = words.slice(0, 20).join(" ");
+    if (Array.from(short).length > 120) short = chars.slice(0, 120).join("");
+    const long = short.length < full.length;
     let open = false;
 
     const paint = () => {
         caption.textContent = long && !open
-            ? `${words.slice(0, 20).join(" ").replace(/[,.;:]+$/, "")}... `
-            : `${words.join(" ")} `;
+            ? `${short.replace(/[,.;:\s]+$/, "")}... `
+            : `${full} `;
 
         if (long) {
             const more = document.createElement("b");
