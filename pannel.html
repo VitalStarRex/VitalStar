@@ -13,6 +13,7 @@
 details{margin-top:10px;border:1px solid var(--line);border-radius:14px;background:#0b1626;padding:0 12px}details[open]{padding-bottom:12px}summary{padding:14px 2px;font-weight:800;cursor:pointer}.refresh{display:flex;margin:0 0 10px auto;padding:6px 10px;font-size:12px}.check{display:flex;gap:8px;align-items:center;margin:10px 0}
 @media(max-width:650px){body{padding:19px 12px 35px}.grid{grid-template-columns:1fr}.nav-btn{padding:10px 12px;font-size:12px}.topline{align-items:flex-start}.panel{border-radius:15px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation:none!important;transition:none!important}}
+#adminNav,#ownerNav{display:none!important}
 </style>
 </head>
 <body>
@@ -359,6 +360,13 @@ $("settingsForm").addEventListener("submit",async e=>{e.preventDefault();if(!isO
   catch(err){setStatus("settingsStatus","Could not save: "+err.message,"error");}});
 [["refreshComments",loadComments],["refreshVideos",loadVideos],["refreshChats",loadChats],["refreshWallet",loadWallet],["refreshSettings",loadSettings]].forEach(([id,fn])=>{$(id).addEventListener("click",fn);$(id).parentElement.addEventListener("toggle",ev=>{if(ev.target.open)fn();});});
 
+// Admin and Owner are not in the button row: open them with #admin or #owner
+function openFromAddress(){
+  const view=location.hash.slice(1);
+  if((view==="admin"&&isAdmin)||(view==="owner"&&isOwner)) document.querySelector(`[data-view="${view}"]`).click();
+}
+window.addEventListener("hashchange",openFromAddress);
+
 onAuthStateChanged(auth, async (user) => {
   currentUser = user; isAdmin = false; isOwner = false;
   $("adminNav").classList.add("hidden"); $("ownerNav").classList.add("hidden");
@@ -379,6 +387,7 @@ onAuthStateChanged(auth, async (user) => {
     if (currentView === "owner" && !isOwner) showView("help");
     if (isAdmin && currentView === "admin") await Promise.all([loadReports(),loadMessages(),loadUsers(),loadPosts(),loadStats()]);
     if (isOwner && currentView === "owner") await Promise.all([loadRoles(),loadAdmins()]);
+    openFromAddress();
     if (!isAdmin) showNotice("Signed in. Your account has standard member access.");
   } catch (error) {
     console.error("Role check failed:", error);
