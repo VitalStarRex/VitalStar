@@ -13,7 +13,8 @@ import {
 const followBtn = document.getElementById("followBtn");
 const followers = document.getElementById("followers");
 
-const profileUid = new URLSearchParams(window.location.search).get("uid");
+const params = new URLSearchParams(window.location.search);
+const profileUid = params.get("uid") || params.get("id"); // same as profile.js
 
 let saved = null;    // what Firebase has (null = still loading)
 let wanted = null;   // what the screen shows after your taps
