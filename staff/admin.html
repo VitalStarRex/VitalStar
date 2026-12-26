@@ -368,7 +368,7 @@ async function commentCard(x,ref,reload,isReply){
   main.append(bubble,...media,foot);row.append(avatar,main);return row;
 }
 // Every comment on a post, oldest first, each followed by its replies. No limit.
-async function allComments(postId,reload){
+async function allComments(postId,reload,post){
   const snap=await getDocs(collection(db,"posts",postId,"comments"));
   const sorted=s=>[...s.docs].sort((a,b)=>millisOf(a.data())-millisOf(b.data()));
   let failed=0;
@@ -378,7 +378,19 @@ async function allComments(postId,reload){
     try{replies=sorted(await getDocs(collection(db,...path,"replies")));}catch(e){console.warn(e);failed++;}
     return Promise.all([commentCard(c.data(),doc(db,...path),reload,false),...replies.map(r=>commentCard(r.data(),doc(db,...path,"replies",r.id),reload,true))]);
   }));
-  return {cards:groups.flat(),failed};
+  let cards=groups.flat();
+  // Some apps keep comments in one top-level "comments" collection instead
+  if(!cards.length){
+    for(const field of ["postId","postID"]){
+      try{const found=sorted(await getDocs(query(collection(db,"comments"),where(field,"==",postId))));
+        if(found.length){cards=await Promise.all(found.map(c=>commentCard(c.data(),doc(db,"comments",c.id),reload,false)));break;}
+      }catch(e){console.warn(e);}
+    }
+  }
+  // ...or as a list inside the post itself (shown without Delete)
+  if(!cards.length&&Array.isArray(post.comments))
+    cards=await Promise.all(post.comments.map(c=>commentCard(typeof c==="string"?{text:c}:c||{},null,reload,false)));
+  return {cards,failed};
 }
 async function postCard(d){
   const x=d.data(),u=await author(x.uid||x.userId),card=element("article","post");
@@ -406,11 +418,12 @@ async function postCard(d){
   const button=label=>{const b=element("button","",label);b.type="button";actions.append(b);return b;};
   const like=button("♡ Like");like.disabled=true;like.title="Liking is not available in the Admin Panel";
   const loadThese=async()=>{list.textContent="Loading comments…";
-    try{const {cards,failed}=await allComments(d.id,loadThese);
-      list.replaceChildren(element("div","comments-title",`Comments on ${name}'s post (${cards.length})`),...cards);
-      if(!cards.length)list.append(element("div","","No comments yet."));
+    try{const {cards,failed}=await allComments(d.id,loadThese,x);
+      const expected=cards.length?null:countOf(x.commentsCount,x.commentCount,x.comments);
+      list.replaceChildren(element("div","comments-title",`Comments on ${name}'s post (${expected||cards.length})`),...cards);
+      if(!cards.length)list.append(element("div",expected?"notice":"",expected?`This post records ${expected} comment(s), but none were found. They may be saved somewhere else, or were deleted without updating the count.`:"No comments yet."));
       if(failed)list.append(element("div","notice","Some replies could not be loaded."));
-      row.firstChild.textContent=`💬 ${cards.length.toLocaleString()} Comments`;}
+      row.firstChild.textContent=`💬 ${(expected||cards.length).toLocaleString()} Comments`;}
     catch(e){fail(list,"comments",e);}};
   const toggle=button("💬 Comment");toggle.setAttribute("aria-expanded","false");
   toggle.addEventListener("click",()=>{const open=!list.classList.toggle("hidden");toggle.setAttribute("aria-expanded",String(open));if(open)loadThese();});
