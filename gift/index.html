@@ -638,9 +638,10 @@ auth.onAuthStateChanged(current => {
 (() => {
   const count = document.getElementById('count');
   const inbox = document.getElementById('inbox');
-  const badge = document.createElement('span');   // unopened gifts
+  const badge = document.createElement('span');   // unopened + bought gifts
   count.after(badge);
-  const update = () => { badge.textContent = inbox.querySelectorAll('.gi:not(.done)').length; };
+  const update = () => { badge.textContent = inbox.querySelectorAll('.gi:not(.done)').length + (Number(count.textContent) || 0); };
+  new MutationObserver(update).observe(count, {childList:true, characterData:true, subtree:true});
   new MutationObserver(update).observe(inbox, {childList:true, subtree:true, attributes:true, attributeFilter:['class']});
   update();
 })();
