@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#080d18">
+<title>VitalStar | Owner Panel</title>
+<style>
+:root{color-scheme:dark;--bg:#080d18;--panel:#101b2b;--panel2:#14243a;--line:#293e59;--text:#f4f7ff;--muted:#a8b7cc;--cyan:#59dce8;--pink:#ff8caa;--blue:#8caaff;--purple:#b49aff;--gold:#e4bb78;--green:#76dfb0;--danger:#ff8997}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;min-height:100vh;padding:25px 16px 50px;color:var(--text);background:radial-gradient(ellipse at 12% -10%,#18344b 0,transparent 38%),radial-gradient(ellipse at 100% 30%,#201b42 0,transparent 32%),var(--bg);font:15px/1.55 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}button,input,select,textarea{font:inherit}main{width:min(1120px,100%);margin:auto}.topline{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}.eyebrow{color:var(--cyan);font-size:11px;font-weight:900;letter-spacing:2px;text-transform:uppercase}h1{margin:0 0 9px;font-size:clamp(32px,6vw,54px);line-height:1.08;letter-spacing:-2px;font-weight:900;background:linear-gradient(95deg,#fff 5%,#8feaf0 48%,#9e9aff 100%);background-clip:text;-webkit-background-clip:text;color:transparent}.intro{color:var(--muted);margin:0 0 22px}.userline{font-size:12px;color:var(--muted);text-align:right}.quick-nav{display:flex;flex-wrap:nowrap;gap:8px;overflow-x:auto;padding:5px 2px 13px;scrollbar-width:thin}.nav-btn,.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap;padding:11px 14px;border:1px solid var(--line);border-radius:12px;background:linear-gradient(180deg,#192a41,#111e30);color:#eaf3ff;font-size:13px;font-weight:800;cursor:pointer;text-decoration:none;transition:transform .18s,border-color .18s}.nav-btn:hover,.nav-btn:focus-visible,.btn:hover{transform:translateY(-1px);border-color:var(--accent,var(--cyan));outline:none}.nav-btn[aria-current="page"]{border-color:var(--accent,var(--cyan));box-shadow:0 0 0 1px var(--accent,var(--cyan)) inset}.help{--accent:var(--cyan)}.report{--accent:var(--pink)}.contact{--accent:var(--blue)}.rules{--accent:var(--purple)}.admin{--accent:#77a9ff}.owner{--accent:var(--gold)}.hidden{display:none!important}.panel{margin-top:15px;padding:clamp(17px,3vw,26px);border:1px solid var(--line);border-radius:19px;background:linear-gradient(145deg,rgba(20,36,58,.96),rgba(12,21,35,.97));box-shadow:0 18px 50px #0003}.panel h2{margin:0 0 7px;font-size:23px}.panel p{color:var(--muted)}.section-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:18px}.tag{display:inline-flex;align-items:center;padding:5px 9px;border:1px solid var(--line);border-radius:99px;color:var(--muted);font-size:11px;font-weight:800}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}.tile{padding:15px;border:1px solid var(--line);border-radius:14px;background:#0b1626}.tile strong{display:block;margin-bottom:5px}.tile p{margin:0;font-size:13px}.field{display:grid;gap:6px;margin:13px 0}.field label{font-size:13px;font-weight:800;color:#dce8fa}.field input,.field select,.field textarea{width:100%;padding:12px 13px;border:1px solid #354c69;border-radius:11px;background:#091423;color:var(--text);outline:none}.field input:focus,.field select:focus,.field textarea:focus{border-color:var(--cyan);box-shadow:0 0 0 3px #59dce81c}.field textarea{min-height:125px;resize:vertical}.btn.primary{background:linear-gradient(100deg,#176d7c,#4a4a9b);border-color:#4e9eaf}.btn:disabled{opacity:.55;cursor:not-allowed;transform:none}.notice{padding:11px 13px;border:1px solid var(--line);border-radius:11px;color:var(--muted);font-size:13px;margin:12px 0}.notice.error{border-color:#8a4050;color:#ffb4be}.notice.success{border-color:#286b58;color:#a8f0d0}.status{font-size:12px;color:var(--muted);min-height:20px;margin-top:9px}.record{padding:14px 0;border-top:1px solid var(--line)}.record:first-child{border-top:0}.record-top{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}.record p{margin:7px 0;white-space:pre-wrap;overflow-wrap:anywhere}.record small{color:var(--muted)}.record select{padding:7px 9px;border-radius:8px;background:#091423;color:var(--text);border:1px solid var(--line)}.list-empty{padding:20px;text-align:center;color:var(--muted);border:1px dashed var(--line);border-radius:12px}.footer{margin-top:24px;text-align:center;color:#75869e;font-size:12px}.spinner{display:inline-block;width:13px;height:13px;border:2px solid #ffffff55;border-top-color:#fff;border-radius:50%;animation:spin .7s linear infinite;vertical-align:-2px}@keyframes spin{to{transform:rotate(360deg)}}
+.status.error{color:#ffb4be}.status.success{color:#a8f0d0}.head{margin:22px 0 10px;align-items:center}.head .btn{padding:7px 11px}.scroll{max-height:380px;overflow-y:auto;overflow-wrap:anywhere}#statsGrid{grid-template-columns:repeat(auto-fit,minmax(88px,1fr));gap:8px}#statsGrid .tile p{font-size:20px;color:var(--text);font-weight:800}#userSearch{width:100%;margin-bottom:8px;padding:11px;border:1px solid var(--line);border-radius:11px;background:#091423;color:var(--text)}.quick-nav{flex-wrap:wrap}
+.quick-nav{flex-wrap:nowrap;gap:5px;overflow:visible;position:sticky;top:0;z-index:5;background:var(--bg);padding:8px 0}.quick-nav .nav-btn{flex:1;min-width:0;flex-direction:column;gap:2px;padding:8px 2px!important;font-size:10.5px!important}.nav-btn b{font-size:17px;line-height:1.2}
+details{margin-top:10px;border:1px solid var(--line);border-radius:14px;background:#0b1626;padding:0 12px}details[open]{padding-bottom:12px}summary{padding:14px 2px;font-weight:800;cursor:pointer}.refresh{display:flex;margin:0 0 10px auto;padding:6px 10px;font-size:12px}.check{display:flex;gap:8px;align-items:center;margin:10px 0}
+@media(max-width:650px){body{padding:19px 12px 35px}.grid{grid-template-columns:1fr}.nav-btn{padding:10px 12px;font-size:12px}.topline{align-items:flex-start}.panel{border-radius:15px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation:none!important;transition:none!important}}
+#adminNav,#ownerNav{display:none!important}
+.quick-nav,[data-panel]:not([data-panel="owner"]),#ownerPanel .section-head h2,#ownerPanel .section-head p{display:none!important}.intro a{color:var(--cyan)}
+</style>
+</head>
+<body>
+<main>
+  <div class="topline"><div class="eyebrow">VitalStar • Community</div><div class="userline" id="userState">Checking sign-in…</div></div>
+  <h1>Owner Panel</h1>
+  <p class="intro"><a href="control-center.html">← Control Center</a> &nbsp; <a href="admin.html">Admin Panel →</a></p>
+  <nav class="quick-nav" aria-label="Control center navigation">
+    <button class="nav-btn help" data-view="help" aria-current="page"><b>❔</b>Help</button>
+    <button class="nav-btn report" data-view="report"><b>⚑</b>Report</button>
+    <button class="nav-btn contact" data-view="contact"><b>✉</b>Contact</button>
+    <button class="nav-btn rules" data-view="rules"><b>▤</b>Rules</button>
+    <button class="nav-btn admin hidden" data-view="admin" id="adminNav"><b>⚙</b>Admin</button>
+    <button class="nav-btn owner hidden" data-view="owner" id="ownerNav"><b>♛</b>Owner</button>
+  </nav>
+  <div id="globalNotice" class="notice hidden" role="status"></div>
+
+  <section class="panel" data-panel="help" id="helpPanel">
+    <div class="section-head"><div><h2>Help Center</h2><p>Quick guidance for using VitalStar.</p></div></div>
+    <div class="grid">
+      <div class="tile"><strong>Account and sign-in</strong><p>Use the account you registered with. If you cannot sign in, use the account recovery option on the VitalStar sign-in page.</p></div>
+      <div class="tile"><strong>Posting and sharing</strong><p>Share content you have the right to post. Respect other members and their privacy.</p></div>
+      <div class="tile"><strong>Games and features</strong><p>Use the relevant game or feature page. If something fails, submit a report with the page name and what happened.</p></div>
+      <div class="tile"><strong>Need more help?</strong><p>Send the support team a message using the Contact section. Do not include your password or verification codes.</p></div>
+    </div>
+  </section>
+
+  <section class="panel hidden" data-panel="report" id="reportPanel">
+    <div class="section-head"><div><h2>Report a problem</h2><p>Tell the team about an issue or inappropriate content.</p></div></div>
+    <form id="reportForm">
+      <div class="field"><label for="reportCategory">Report category</label><select id="reportCategory" required><option value="Technical issue">Technical issue</option><option value="Bug or broken feature">Bug or broken feature</option><option value="Abuse or inappropriate content">Abuse or inappropriate content</option><option value="Account problem">Account problem</option><option value="Other">Other</option></select></div>
+      <div class="field"><label for="reportDetails">Describe the problem</label><textarea id="reportDetails" maxlength="4000" required placeholder="Explain what happened. Please do not include passwords or private codes."></textarea></div>
+      <button class="btn primary" type="submit">Submit report</button><div class="status" id="reportStatus" aria-live="polite"></div>
+    </form>
+  </section>
+
+  <section class="panel hidden" data-panel="contact" id="contactPanel">
+    <div class="section-head"><div><h2>Contact VitalStar</h2><p>Send a message to the support team.</p></div></div>
+    <form id="contactForm">
+      <div class="field"><label for="contactSubject">Subject</label><input id="contactSubject" maxlength="120" required placeholder="How can we help?"></div>
+      <div class="field"><label for="contactMessage">Message</label><textarea id="contactMessage" maxlength="4000" required placeholder="Write your message here…"></textarea></div>
+      <button class="btn primary" type="submit">Send message</button><div class="status" id="contactStatus" aria-live="polite"></div>
+    </form>
+  </section>
+
+  <section class="panel hidden" data-panel="rules" id="rulesPanel">
+    <div class="section-head"><div><h2>Community Rules</h2><p>Basic guidelines for a safe and respectful community.</p></div></div>
+    <ol>
+      <li>Respect other members. Harassment, threats and targeted abuse are not acceptable.</li>
+      <li>Do not share another person's private information without permission.</li>
+      <li>Do not post illegal, deceptive, malicious or harmful content.</li>
+      <li>Only share images, videos and other material you are allowed to use.</li>
+      <li>Do not spam, impersonate others or misuse platform features.</li>
+      <li>Report problems through the Report section instead of escalating disputes.</li>
+      <li>Never share your password, one-time codes or account recovery details.</li>
+    </ol>
+  </section>
+
+  <section class="panel hidden" data-panel="admin" id="adminPanel">
+<div class="section-head"><div><h2>Admin Panel</h2><p>Moderation and community operations.</p></div><span class="tag" id="adminRole">ADMIN</span></div>
+<details open><summary>Overview</summary><button class="btn refresh" type="button" id="refreshStats">↻ Refresh</button><div class="grid stats" id="statsGrid"></div></details>
+<details><summary>Reports</summary><button class="btn refresh" type="button" id="refreshReports">↻ Refresh</button><div id="reportsList" class="scroll"><div class="list-empty">No reports loaded.</div></div></details>
+<details><summary>Support messages</summary><button class="btn refresh" type="button" id="refreshMessages">↻ Refresh</button><div id="messagesList" class="scroll"><div class="list-empty">No messages loaded.</div></div></details>
+<details><summary>Users</summary><button class="btn refresh" type="button" id="refreshUsers">↻ Refresh</button><input id="userSearch" type="search" placeholder="Search name or email" aria-label="Search users"><div id="usersList" class="scroll"><div class="list-empty">No users loaded.</div></div></details>
+<details><summary>Posts</summary><button class="btn refresh" type="button" id="refreshPosts">↻ Refresh</button><div id="postsList" class="scroll"><div class="list-empty">No posts loaded.</div></div></details>
+<details><summary>Comments</summary><button class="btn refresh" type="button" id="refreshComments">↻ Refresh</button><div id="commentsList" class="scroll"><div class="list-empty">Tap Refresh to load.</div></div></details>
+<details><summary>Videos</summary><button class="btn refresh" type="button" id="refreshVideos">↻ Refresh</button><div id="videosList" class="scroll"><div class="list-empty">Tap Refresh to load.</div></div></details>
+<details><summary>Public chats</summary><button class="btn refresh" type="button" id="refreshChats">↻ Refresh</button><div id="chatsList" class="scroll"><div class="list-empty">Tap Refresh to load.</div></div></details>
+</section>
+
+<section class="panel hidden" data-panel="owner" id="ownerPanel">
+<div class="section-head"><div><h2>Owner Panel</h2><p>Manage who can administer VitalStar.</p></div><span class="tag" style="color:var(--gold)">OWNER</span></div>
+<form id="adminRoleForm" class="tile"><div class="field"><label for="adminEmail">User email</label><input id="adminEmail" type="email" required placeholder="name@example.com"></div><button class="btn primary" type="submit">Add administrator</button><div class="status" id="adminRoleStatus" aria-live="polite"></div></form>
+<details><summary>Administrators</summary><button class="btn refresh" type="button" id="refreshAdmins">↻ Refresh</button><div id="adminList" class="scroll"><div class="list-empty">No administrators loaded.</div></div></details>
+<details><summary>Admins and owners</summary><button class="btn refresh" type="button" id="refreshRoles">↻ Refresh</button><div id="rolesList" class="scroll"><div class="list-empty">No roles loaded.</div></div></details>
+<details><summary>Wallet and payments</summary><button class="btn refresh" type="button" id="refreshWallet">↻ Refresh</button><div id="walletList" class="scroll"><div class="list-empty">Tap Refresh to load.</div></div></details>
+<details><summary>Website settings</summary><button class="btn refresh" type="button" id="refreshSettings">↻ Refresh</button><form id="settingsForm"><div class="field"><label for="setAnnouncement">Announcement</label><textarea id="setAnnouncement" maxlength="500"></textarea></div><label class="check"><input type="checkbox" id="setMaintenance"> Maintenance mode</label><button class="btn primary" type="submit" disabled>Save settings</button><div class="status" id="settingsStatus" aria-live="polite"></div></form></details>
+</section>
+  <div class="footer">CONNECT • SHARE • SHINE</div>
+</main>
+
+<script type="module">
+import { auth, db } from "./firebase.js";
+import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { collection, doc, getDoc, getDocs, addDoc, getCountFromServer, updateDoc, deleteDoc, setDoc, serverTimestamp, query, orderBy, limit, where } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+const $ = (id) => document.getElementById(id);
+let currentUser = null;
+let isAdmin = false;
+let isOwner = false;
+let currentView = "help";
+
+function showNotice(message, type = "") {
+  const el = $("globalNotice");
+  el.textContent = message;
+  el.className = `notice ${type}`;
+}
+function clearNotice() { $("globalNotice").classList.add("hidden"); }
+function setStatus(id, message, type = "") {
+  const el = $(id); el.textContent = message; el.className = `status ${type}`;
+}
+function showView(view) {
+  if ((view === "admin" && !isAdmin) || (view === "owner" && !isOwner)) view = "help";
+  currentView = view;
+  document.querySelectorAll("[data-panel]").forEach(panel => panel.classList.toggle("hidden", panel.dataset.panel !== view));
+  document.querySelectorAll("[data-view]").forEach(button => {
+    if (button.dataset.view === view) button.setAttribute("aria-current", "page");
+    else button.removeAttribute("aria-current");
+  });
+  clearNotice();
+}
+document.querySelectorAll("[data-view]").forEach(button => button.addEventListener("click", async () => {
+  const view = button.dataset.view;
+  showView(view);
+  if (view === "admin" && isAdmin) { await Promise.all([loadReports(),loadMessages(),loadUsers(),loadPosts(),loadStats()]); }
+  if (view === "owner" && isOwner) { await Promise.all([loadRoles(),loadAdmins()]); }
+}));
+
+function setBusy(button, busy, label) {
+  if (busy) { button.dataset.originalText = button.textContent; button.disabled = true; button.innerHTML = `<span class="spinner"></span> ${label}`; }
+  else { button.disabled = false; button.textContent = button.dataset.originalText || label; }
+}
+
+async function requireSignedIn(statusId) {
+  if (!currentUser) { setStatus(statusId, "Please sign in to your VitalStar account before submitting.", "error"); return false; }
+  return true;
+}
+
+$("reportForm").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const form = event.currentTarget;
+  if (!await requireSignedIn("reportStatus")) return;
+  const button = form.querySelector('button[type="submit"]');
+  const category = $("reportCategory").value;
+  const details = $("reportDetails").value.trim();
+  if (!details) return setStatus("reportStatus", "Please describe the problem.", "error");
+  setBusy(button, true, "Submitting…"); setStatus("reportStatus", "Sending report…");
+  try {
+    await addDoc(collection(db, "reports"), { uid: currentUser.uid, email: currentUser.email || "", category, details, status: "open", createdAt: serverTimestamp() });
+    form.reset(); setStatus("reportStatus", "Your report was submitted successfully.", "success");
+  } catch (error) {
+    console.error("Report submission failed:", error);
+    setStatus("reportStatus", `Could not submit report: ${error.message}`, "error");
+  } finally { setBusy(button, false, "Submit report"); }
+});
+
+$("contactForm").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const form = event.currentTarget;
+  if (!await requireSignedIn("contactStatus")) return;
+  const button = form.querySelector('button[type="submit"]');
+  const subject = $("contactSubject").value.trim();
+  const message = $("contactMessage").value.trim();
+  if (!subject || !message) return setStatus("contactStatus", "Complete both fields before sending.", "error");
+  setBusy(button, true, "Sending…"); setStatus("contactStatus", "Sending message…");
+  try {
+    await addDoc(collection(db, "supportMessages"), { uid: currentUser.uid, email: currentUser.email || "", subject, message, status: "unread", createdAt: serverTimestamp() });
+    form.reset(); setStatus("contactStatus", "Your message was sent successfully.", "success");
+  } catch (error) {
+    console.error("Contact message failed:", error);
+    setStatus("contactStatus", `Could not send message: ${error.message}`, "error");
+  } finally { setBusy(button, false, "Send message"); }
+});
+
+function safeText(value) { return String(value ?? ""); }
+function dateLabel(value) {
+  if (!value?.toDate) return "Date pending";
+  return value.toDate().toLocaleString();
+}
+async function loadReports() {
+  if (!isAdmin) return;
+  const list = $("reportsList"); list.innerHTML = '<div class="list-empty"><span class="spinner"></span> Loading reports…</div>';
+  try {
+    const result = await getDocs(query(collection(db, "reports"), orderBy("createdAt", "desc"), limit(50)));
+    if (result.empty) { list.innerHTML = '<div class="list-empty">No reports have been submitted yet.</div>'; return; }
+    list.replaceChildren();
+    result.forEach(snapshot => {
+      const data = snapshot.data();
+      const article = document.createElement("article"); article.className = "record";
+      const top = document.createElement("div"); top.className = "record-top";
+      const heading = document.createElement("strong"); heading.textContent = safeText(data.category || "Report");
+      const status = document.createElement("select"); status.setAttribute("aria-label", "Report status");
+      ["open", "reviewing", "resolved", "rejected"].forEach(value => { const option = document.createElement("option"); option.value = value; option.textContent = value; status.append(option); });
+      status.value = ["open", "reviewing", "resolved", "rejected"].includes(data.status) ? data.status : "open";
+      status.addEventListener("change", async () => {
+        status.disabled = true;
+        try { await updateDoc(doc(db, "reports", snapshot.id), { status: status.value, updatedAt: serverTimestamp() }); }
+        catch (error) { console.error(error); showNotice(`Could not update report status: ${error.message}`, "error"); status.value = data.status || "open"; }
+        finally { status.disabled = false; }
+      });
+      top.append(heading, status);
+      const details = document.createElement("p"); details.textContent = safeText(data.details);
+      const meta = document.createElement("small"); meta.textContent = `From: ${tag(data.uid)} • ${dateLabel(data.createdAt)}`; if(!data.uid) meta.textContent=`From: ${safeText(data.email||"Unknown user")} • ${dateLabel(data.createdAt)}`; fill(meta);
+      article.append(top, details, meta); list.append(article);
+    });
+  } catch (error) {
+    console.error("Loading reports failed:", error);
+    list.innerHTML = `<div class="notice error">Could not load reports. Check Firestore rules and the reports collection. ${safeText(error.message)}</div>`;
+  }
+}
+async function loadRoles() {
+  if (!isOwner) return;
+  const list = $("rolesList"); list.innerHTML = '<div class="list-empty"><span class="spinner"></span> Loading role documents…</div>';
+  try {
+    const [admins, owners] = await Promise.all([getDocs(collection(db, "admins")), getDocs(collection(db, "Owner"))]);
+    list.replaceChildren();
+    const groups = [{name:"Administrators",docs:admins},{name:"Owners",docs:owners}];
+    groups.forEach(group => {
+      const section = document.createElement("div"); section.className = "record";
+      const title = document.createElement("strong"); title.textContent = `${group.name} (${group.docs.size})`; section.append(title);
+      if (group.docs.empty) { const p = document.createElement("p"); p.textContent = "No role documents found."; section.append(p); }
+      else group.docs.forEach(item => { const p = document.createElement("p"); p.textContent = tag(item.id); fill(p); p.style.cssText = "font-size:13px;overflow-wrap:anywhere"; section.append(p); });
+      list.append(section);
+    });
+  } catch (error) {
+    console.error("Loading role directory failed:", error);
+    list.innerHTML = `<div class="notice error">Could not load role documents. Check Firestore read permissions. ${safeText(error.message)}</div>`;
+  }
+}
+
+const people=new Map();
+function person(uid){
+  if(!people.has(uid)) people.set(uid,getDoc(doc(db,"users",uid)).then(d=>{const u=d.data()||{};return `${u.fullName||u.username||"Unnamed user"} · ${u.email||"No email"}`;}).catch(()=>{people.delete(uid);return "Name not available";}));
+  return people.get(uid);
+}
+const tag=uid=>uid?`⟦${uid}⟧`:"Unknown user";
+async function fill(el){
+  const text=el.textContent, ids=[...text.matchAll(/⟦([^⟧]+)⟧/g)].map(m=>m[1]);
+  if(!ids.length)return;
+  el.textContent=text.replace(/⟦[^⟧]+⟧/g,"…");
+  const names=await Promise.all(ids.map(person)); let i=0;
+  el.textContent=text.replace(/⟦[^⟧]+⟧/g,()=>names[i++]);
+}
+function makeRecord(title, description, actions=[]) {
+  const article=document.createElement("article"); article.className="record";
+  const top=document.createElement("div"); top.className="record-top";
+  const heading=document.createElement("strong"); heading.textContent=title; top.append(heading);
+  if(actions.length) { const wrap=document.createElement("div"); wrap.style.cssText="display:flex;gap:7px;flex-wrap:wrap"; actions.forEach(a=>wrap.append(a)); top.append(wrap); }
+  const p=document.createElement("p"); p.textContent=description; article.append(top,p); fill(heading); fill(p); return article;
+}
+function actionButton(label, fn, danger=false) { const b=document.createElement("button"); b.type="button"; b.className="btn"; b.textContent=label; if(danger)b.style.borderColor="var(--danger)"; b.addEventListener("click",fn); return b; }
+async function loadUsers(){
+ if(!isAdmin)return; const el=$("usersList"); el.textContent="Loading users…";
+ try { const snap=await getDocs(query(collection(db,"users"),limit(100))); el.replaceChildren();
+  if(snap.empty){el.textContent="No users found.";return;}
+  snap.forEach(d=>{const u=d.data(), banned=u.banned===true, verified=u.verified===true||u.isVerified===true;
+   const actions=[];
+   if(d.id!==currentUser.uid) actions.push(actionButton(banned?"Unban":"Ban",async()=>{if(!confirm(`${banned?"Unban":"Ban"} ${u.fullName||u.username||"this user"}?`))return;try{await updateDoc(doc(db,"users",d.id),{banned:!banned});await loadUsers();}catch(e){showNotice("User update failed: "+e.message,"error");}},!banned));
+   actions.push(actionButton(verified?"Remove verification":"Verify",async()=>{try{await updateDoc(doc(db,"users",d.id),{verified:!verified,isVerified:!verified});await loadUsers();}catch(e){showNotice("Verification update failed: "+e.message,"error");}}));
+   const until=u.suspendedUntil?.toMillis?.()||0, suspended=until>Date.now();
+   if(d.id!==currentUser.uid) actions.push(actionButton(suspended?"Lift suspension":"Suspend 7 days",async()=>{if(!confirm(`${suspended?"Lift suspension for":"Suspend"} ${u.fullName||u.username||"this user"}?`))return;try{await updateDoc(doc(db,"users",d.id),{suspendedUntil:suspended?null:new Date(Date.now()+7*864e5)});await loadUsers();}catch(e){showNotice("Suspension failed: "+e.message,"error");}}));
+   const label=u.fullName||u.username||"Unnamed user";
+   el.append(makeRecord(label,`${u.email||"No email"} · ${banned?"BANNED":suspended?"SUSPENDED":"Active"} · ${verified?"Verified":"Not verified"}`,actions));
+  });
+  filterUsers();
+ }catch(e){el.textContent="Could not load users: "+e.message;}
+}
+function filterUsers(){const q=$("userSearch").value.trim().toLowerCase();$("usersList").querySelectorAll(".record").forEach(r=>{r.classList.toggle("hidden",!r.textContent.toLowerCase().includes(q));});}
+async function loadPosts(){
+ if(!isAdmin)return; const el=$("postsList");el.textContent="Loading posts…";
+ try{let snap=await getDocs(query(collection(db,"posts"),orderBy("createdAt","desc"),limit(50)));if(snap.empty)snap=await getDocs(query(collection(db,"posts"),limit(50)));el.replaceChildren();if(snap.empty){el.textContent="No posts found.";return;}
+ snap.forEach(d=>{const x=d.data();const title=x.text||x.caption||x.description||x.content||"Post without text";const del=actionButton("Delete post",async()=>{if(!confirm("Permanently delete this post document?"))return;try{await deleteDoc(doc(db,"posts",d.id));await loadPosts();}catch(e){showNotice("Delete failed: "+e.message,"error");}},true);el.append(makeRecord(String(title).slice(0,180),`By ${tag(x.uid||x.userId)}`,[del]));});
+ }catch(e){el.textContent="Could not load posts: "+e.message;}
+}
+async function loadStats(){
+  if(!isAdmin)return; const el=$("statsGrid"); el.textContent="Loading…";
+  const names={users:"Users",posts:"Posts",reports:"Reports",supportMessages:"Messages",walletDeposits:"Deposits"};
+  const results=await Promise.allSettled(Object.keys(names).map(n=>getCountFromServer(collection(db,n))));
+  el.replaceChildren(...Object.values(names).map((label,i)=>{
+    const t=document.createElement("div"); t.className="tile";
+    const b=document.createElement("strong"); b.textContent=label;
+    const p=document.createElement("p"), r=results[i];
+    p.textContent=r.status==="fulfilled"?r.value.data().count.toLocaleString():"No access";
+    t.append(b,p); return t;
+  }));
+}
+async function loadMessages(){
+  if(!isAdmin)return; const el=$("messagesList"); el.textContent="Loading messages…";
+  try{
+    const snap=await getDocs(query(collection(db,"supportMessages"),orderBy("createdAt","desc"),limit(50)));
+    el.replaceChildren(); if(snap.empty){el.textContent="No messages yet.";return;}
+    snap.forEach(d=>{const m=d.data(); const actions=[];
+      if(m.status!=="read") actions.push(actionButton("Mark read",async()=>{try{await updateDoc(doc(db,"supportMessages",d.id),{status:"read"});await loadMessages();}catch(e){showNotice("Could not update message: "+e.message,"error");}}));
+      el.append(makeRecord(safeText(m.subject||"Message"),`${safeText(m.message)}\n\nFrom: ${m.uid?tag(m.uid):safeText(m.email||"Unknown user")} • ${dateLabel(m.createdAt)}`,actions));
+    });
+  }catch(e){el.textContent="Could not load messages: "+e.message;}
+}
+async function loadAdmins(){if(!isOwner)return;const el=$("adminList");el.textContent="Loading administrators…";try{const snap=await getDocs(collection(db,"admins"));el.replaceChildren();if(snap.empty){el.textContent="No admin documents.";return;}snap.forEach(d=>{const remove=actionButton("Remove admin",async()=>{if(!confirm("Remove this administrator?"))return;try{await deleteDoc(doc(db,"admins",d.id));await loadAdmins();}catch(e){showNotice("Could not remove admin: "+e.message,"error");}},true);el.append(makeRecord(tag(d.id),"Administrator",d.id===currentUser.uid?[]:[remove]));});}catch(e){el.textContent="Could not load admins: "+e.message;}}
+$("adminRoleForm").addEventListener("submit",async e=>{e.preventDefault();if(!isOwner)return;
+  const email=$("adminEmail").value.trim();if(!email)return;
+  try{
+    let found=await getDocs(query(collection(db,"users"),where("email","==",email),limit(2)));
+    if(found.empty)found=await getDocs(query(collection(db,"users"),where("email","==",email.toLowerCase()),limit(2)));
+    if(found.size!==1)return setStatus("adminRoleStatus",found.empty?"No user has that email.":"More than one account has that email.","error");
+    const user=found.docs[0],name=user.data().fullName||user.data().username||email;
+    if(!confirm(`Make ${name} (${email}) an administrator?`))return;
+    await setDoc(doc(db,"admins",user.id),{grantedAt:serverTimestamp(),grantedBy:currentUser.uid});
+    $("adminEmail").value="";setStatus("adminRoleStatus",`${name} is now an administrator.`,"success");await loadAdmins();
+  }catch(err){setStatus("adminRoleStatus","Could not add admin: "+err.message,"error");}});
+$("userSearch").addEventListener("input",filterUsers);$("refreshMessages").addEventListener("click",loadMessages);$("refreshUsers").addEventListener("click",loadUsers);$("refreshPosts").addEventListener("click",loadPosts);$("refreshStats").addEventListener("click",loadStats);$("refreshAdmins").addEventListener("click",loadAdmins);
+
+$("refreshReports").addEventListener("click", loadReports);
+$("refreshRoles").addEventListener("click", loadRoles);
+
+
+// ---- Extra tools ----
+const fail=(el,what,e)=>{el.textContent=`Could not load ${what}: ${e.message}`;};
+function removeButton(label,ref,reload){return actionButton(label,async()=>{if(!confirm(label+" permanently?"))return;try{await deleteDoc(ref);await reload();}catch(e){showNotice("Delete failed: "+e.message,"error");}},true);}
+async function loadComments(){if(!isAdmin)return;const el=$("commentsList");el.textContent="Loading comments…";
+  try{const posts=await getDocs(query(collection(db,"posts"),limit(30)));
+    const sets=await Promise.all(posts.docs.map(async p=>({id:p.id,snap:await getDocs(query(collection(db,"posts",p.id,"comments"),limit(20)))})));
+    el.replaceChildren();
+    sets.forEach(({id,snap})=>snap.forEach(c=>{const x=c.data();el.append(makeRecord(safeText(x.text||x.comment||x.content||"Comment"),`By ${x.uid||x.userId?tag(x.uid||x.userId):safeText(x.userName||x.username||"Unknown user")}`,[removeButton("Delete comment",doc(db,"posts",id,"comments",c.id),loadComments)]));}));
+    if(!el.children.length)el.textContent="No comments found.";
+  }catch(e){fail(el,"comments",e);}}
+const videoOf=x=>x.videoUrl||x.videoURL||x.video||(String(x.mediaType||x.type||"").startsWith("video")?x.mediaUrl||x.mediaURL||x.url:"");
+async function loadVideos(){if(!isAdmin)return;const el=$("videosList");el.textContent="Loading videos…";
+  try{const found=[];
+    for(const name of ["posts","videos"]){try{(await getDocs(query(collection(db,name),limit(100)))).forEach(d=>{const x=d.data();if(name==="videos"||videoOf(x))found.push({name,id:d.id,x});});}catch(e){console.warn(name,e);if(name==="posts")throw e;}}
+    el.replaceChildren();if(!found.length){el.textContent="No videos found.";return;}
+    found.forEach(({name,id,x})=>{const record=makeRecord(safeText(x.title||x.caption||x.text||"Video"),`By ${tag(x.uid||x.userId)}`,[removeButton("Delete video",doc(db,name,id),loadVideos)]);
+      const src=String(videoOf(x)||x.url||"");if(src.startsWith("https://")){const v=document.createElement("video");v.src=src;v.controls=true;v.preload="none";v.style.cssText="width:100%;max-height:220px";record.append(v);}el.append(record);});
+  }catch(e){fail(el,"videos",e);}}
+async function loadChats(){if(!isAdmin)return;const el=$("chatsList");el.textContent="Loading public groups…";
+  try{const groups=await getDocs(query(collection(db,"groups"),limit(100)));el.replaceChildren();
+    groups.forEach(g=>{const x=g.data();if(x.private===true||x.isPrivate===true||x.privacy==="private"||x.visibility==="private")return;
+      const view=actionButton("View messages",async()=>{box.textContent="Loading…";try{const m=await getDocs(query(collection(db,"groups",g.id,"messages"),orderBy("createdAt","desc"),limit(30)));box.replaceChildren();if(m.empty)box.textContent="No messages.";m.forEach(d=>{const y=d.data();box.append(makeRecord(y.senderId||y.uid?tag(y.senderId||y.uid):safeText(y.senderName||"Member"),safeText(y.text||y.message||"(media)"),[removeButton("Delete message",doc(db,"groups",g.id,"messages",d.id),async()=>view.click())]));});}catch(e){fail(box,"messages",e);}});
+      const record=makeRecord(safeText(x.name||"Unnamed group"),"Public group",[view]),box=document.createElement("div");record.append(box);el.append(record);});
+    if(!el.children.length)el.textContent="No public groups found.";
+  }catch(e){fail(el,"chats",e);}}
+async function loadWallet(){if(!isOwner)return;const el=$("walletList");el.textContent="Loading wallet records…";
+  try{const [users,deposits]=await Promise.all([getDocs(query(collection(db,"users"),limit(200))),getDocs(query(collection(db,"walletDeposits"),limit(100)))]);el.replaceChildren();
+    const naira=n=>"₦"+Number(n||0).toLocaleString("en-NG",{minimumFractionDigits:2});
+    users.forEach(d=>{const u=d.data(),bal=u.walletBalanceKobo!=null?u.walletBalanceKobo/100:Number(u.walletBalance||0);if(bal)el.append(makeRecord(safeText(u.fullName||u.username||"Unnamed user"),`${safeText(u.email||"No email")} • Balance: ${naira(bal)}`));});
+    deposits.forEach(d=>{const x=d.data();el.append(makeRecord("Deposit",`${x.amountKobo!=null?naira(x.amountKobo/100):naira(x.amount)} • ${safeText(x.status||"no status")} • ${tag(x.uid||x.userId)}`));});
+    if(!el.children.length)el.textContent="No balances or deposits.";
+  }catch(e){fail(el,"wallet records",e);}}
+const settingsButton=$("settingsForm").querySelector("button");
+async function loadSettings(){if(!isOwner)return;settingsButton.disabled=true;
+  try{const x=(await getDoc(doc(db,"settings","site"))).data()||{};$("setAnnouncement").value=x.announcement||"";$("setMaintenance").checked=x.maintenance===true;settingsButton.disabled=false;setStatus("settingsStatus","");}
+  catch(e){setStatus("settingsStatus","Could not load settings: "+e.message,"error");}}
+$("settingsForm").addEventListener("submit",async e=>{e.preventDefault();if(!isOwner)return;
+  try{await setDoc(doc(db,"settings","site"),{announcement:$("setAnnouncement").value.trim(),maintenance:$("setMaintenance").checked,updatedAt:serverTimestamp(),updatedBy:currentUser.uid},{merge:true});setStatus("settingsStatus","Settings saved.","success");}
+  catch(err){setStatus("settingsStatus","Could not save: "+err.message,"error");}});
+[["refreshComments",loadComments],["refreshVideos",loadVideos],["refreshChats",loadChats],["refreshWallet",loadWallet],["refreshSettings",loadSettings]].forEach(([id,fn])=>{$(id).addEventListener("click",fn);$(id).parentElement.addEventListener("toggle",ev=>{if(ev.target.open)fn();});});
+
+// Admin and Owner are not in the button row: open them with #admin or #owner
+function openFromAddress(){
+  const view="owner";
+  if((view==="admin"&&isAdmin)||(view==="owner"&&isOwner)) document.querySelector(`[data-view="${view}"]`).click();
+}
+window.addEventListener("hashchange",openFromAddress);
+
+onAuthStateChanged(auth, async (user) => {
+  currentUser = user; isAdmin = false; isOwner = false;
+  $("adminNav").classList.add("hidden"); $("ownerNav").classList.add("hidden");
+  $("userState").textContent = user ? (user.email || "Signed in") : "Not signed in";
+  if (!user) {
+    showView("help");
+    showNotice("Sign in with your owner account to use this page.","error");
+    return;
+  }
+  try {
+    const [adminDoc, ownerDoc] = await Promise.all([getDoc(doc(db, "admins", user.uid)), getDoc(doc(db, "Owner", user.uid))]);
+    isOwner = ownerDoc.exists();
+    isAdmin = adminDoc.exists() || isOwner;
+    if (isAdmin) $("adminNav").classList.remove("hidden");
+    if (isOwner) $("ownerNav").classList.remove("hidden");
+    if (isOwner) $("adminRole").textContent = "OWNER • ADMIN";
+    if (currentView === "admin" && !isAdmin) showView("help");
+    if (currentView === "owner" && !isOwner) showView("help");
+    if (isAdmin && currentView === "admin") await Promise.all([loadReports(),loadMessages(),loadUsers(),loadPosts(),loadStats()]);
+    if (isOwner && currentView === "owner") await Promise.all([loadRoles(),loadAdmins()]);
+    openFromAddress();
+    if (!isOwner) showNotice("This account does not have owner access.","error");
+  } catch (error) {
+    console.error("Role check failed:", error);
+    showView("help");
+    showNotice(`Signed in, but role verification failed. Check that Firestore allows users to read their own role documents. ${error.message}`, "error");
+  }
+});
+</script>
+</body>
+</html>
