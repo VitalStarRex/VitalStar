@@ -2490,7 +2490,9 @@ document.querySelector('.tabs [data-tab="status"]')?.addEventListener("click", a
         if (!stillOpen())
             return;
 
-        const email = currentUser.emailVerified === true;
+        // Not verified if either the sign-in or the user record says so
+        const email = currentUser.emailVerified === true &&
+            snap.data()?.emailVerified !== false;
         const phone = !!currentUser.phoneNumber;
         const admin = snap.data()?.adminVerified === true;
 
