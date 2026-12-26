@@ -2162,119 +2162,44 @@ if("serviceWorker" in navigator){
 }
 
 // ############################################################
-// FEED BUTTONS (Posts, Videos, Communities)
+// FEED BUTTONS (Posts, Videos, Groups)
 // ############################################################
 
 {
 
-const icons = {
-    Posts: '<rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8 8h8M8 12h8M8 16h5"/>',
-    Videos: '<rect x="3" y="5" width="18" height="14" rx="4"/><path d="M10 9l5 3-5 3z"/>',
-    Communities: '<circle cx="12" cy="8" r="3"/><path d="M6.5 19a5.5 5.5 0 0 1 11 0"/><circle cx="4.8" cy="10.5" r="2"/><circle cx="19.2" cy="10.5" r="2"/>'
-};
+const row = document.querySelector(".quick-row");
+const postsButton = row?.querySelector('a[href="#feed"]');
+const groupsButton = row?.querySelector('a[href="groups.html"]');
 
-const colors = {
-    Posts: "#4d8dff",
-    Videos: "#ff4d7d",
-    Communities: "#32df72"
-};
-
-// Find the row by its labels, so the buttons keep their current actions
-const labelled = (root, label) =>
-    [...root.querySelectorAll("button, a, [role='tab'], [onclick]")]
-        .find(element => element.textContent.trim() === label);
-
-const last = labelled(document, "VitalAds");
-
-let row = last?.parentElement;
-
-while(row && row !== document.body && !labelled(row, "Posts")){
-    row = row.parentElement;
-}
-
-if(row && row !== document.body){
+if(postsButton && groupsButton){
 
     const css = document.createElement("style");
-
-    css.textContent = `
-        .vs-tabs{
-            display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;
-            gap:8px!important;overflow:visible!important;
-        }
-        .vs-tab{
-            position:relative!important;box-sizing:border-box!important;
-            display:flex!important;flex-direction:column!important;
-            align-items:center!important;justify-content:center!important;gap:6px!important;
-            width:100%!important;min-width:0!important;height:72px!important;
-            margin:0!important;padding:8px 2px!important;
-            border:1px solid rgba(90,130,255,.3)!important;border-radius:18px!important;
-            background:var(--vs-card,#fff)!important;
-            color:var(--vs-text,#141a33)!important;font-size:11.5px!important;font-weight:800!important;
-            text-decoration:none!important;cursor:pointer;
-            transition:transform .15s,box-shadow .2s,border-color .2s;
-        }
-        .vs-tab svg{
-            width:30px;height:30px;padding:5px;box-sizing:border-box;border-radius:10px;
-            fill:none;stroke:var(--tab);stroke-width:2;
-            stroke-linecap:round;stroke-linejoin:round;
-            background:color-mix(in srgb,var(--tab) 18%,transparent);
-        }
-        .vs-tab:active{transform:scale(.94)}
-        .vs-tab.is-active{
-            border-color:var(--tab)!important;color:var(--vs-text,#141a33)!important;
-            box-shadow:0 0 16px color-mix(in srgb,var(--tab) 45%,transparent)!important;
-            background:color-mix(in srgb,var(--tab) 10%,var(--vs-card,#fff))!important;
-        }
-        .vs-tab.is-active svg{background:var(--tab);stroke:#fff}
-        .vs-tab.is-active::after{
-            content:"";position:absolute;bottom:4px;width:20px;height:3px;
-            border-radius:3px;background:var(--tab);
-        }
-    `;
-
+    css.textContent = `.quick-row a[aria-current="true"]{outline:2px solid var(--vs-cyan,#19c8ff);outline-offset:1px}`;
     document.head.appendChild(css);
 
-    // Remove the VitalAds button from the row
-    let adsButton = last;
+    // Highlight the button and tell the feed (and home-community.js)
+    const select = (button, name) => {
+        postsButton.removeAttribute("aria-current");
+        groupsButton.removeAttribute("aria-current");
+        button.setAttribute("aria-current", "true");
+        window.dispatchEvent(new CustomEvent("vs:tab", { detail: name }));
+    };
 
-    while(adsButton.parentElement !== row){
-        adsButton = adsButton.parentElement;
-    }
-
-    adsButton.remove();
-
-    row.classList.add("vs-tabs");
-
-    const tabs = Object.keys(icons)
-        .map(label => ({ label, element: labelled(row, label) }))
-        .filter(tab => tab.element);
-
-    const select = chosen => tabs.forEach(tab => {
-
-        const active = tab.element === chosen;
-
-        tab.element.classList.toggle("is-active", active);
-
-        // Tell the feed which button is highlighted
-        if(active){
-            window.dispatchEvent(new CustomEvent("vs:tab", { detail: tab.label }));
-        }
+    postsButton.addEventListener("click", event => {
+        event.preventDefault();
+        select(postsButton, "Posts");
     });
 
-    tabs.forEach(({ label, element }) => {
-        element.classList.add("vs-tab");
-        element.style.setProperty("--tab", colors[label]);
-        element.insertAdjacentHTML(
-            "afterbegin",
-            `<svg viewBox="0 0 24 24" aria-hidden="true">${icons[label]}</svg>`
-        );
-        // Videos has no content yet, so it goes back to Posts
-        element.addEventListener("click", () =>
-            select(label === "Videos" ? tabs[0].element : element)
-        );
+    // Stay on the home page instead of opening groups.html.
+    // home-community.js knows this tab as "Communities".
+    groupsButton.addEventListener("click", event => {
+        event.preventDefault();
+        select(groupsButton, "Communities");
     });
 
-    select(tabs[0]?.element);
+    postsButton.setAttribute("aria-current", "true");
+
+    // Videos opens its own screen (the code for it is in home.html)
 }
 
 }
