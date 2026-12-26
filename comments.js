@@ -36,359 +36,121 @@ import {
 const VS_THEME = `
 <style>
 
-:root {
-    --vs-navy: #020817;
-    --vs-navy-2: #06152b;
-    --vs-blue: #1683ff;
-    --vs-blue-light: #42adff;
-    --vs-glow: rgba(20, 130, 255, .55);
-    --vs-border: rgba(40, 150, 255, .28);
-    --vs-text: #f3f8ff;
-    --vs-muted: #91a8c5;
-}
+/* Colours come from the site theme; the second value is a light backup */
 
-body {
-    background:
-        radial-gradient(
-            circle at 50% -10%,
-            rgba(0, 115, 255, .22),
-            transparent 42%
-        ),
-        linear-gradient(
-            145deg,
-            #010611,
-            #031126 48%,
-            #020817
-        ) !important;
-
-    color: var(--vs-text) !important;
-    min-height: 100vh;
-}
-
-#postContainer,
-#commentList {
+#postContainer, #commentList {
     width: min(700px, 94%);
     margin-left: auto;
     margin-right: auto;
 }
 
-.comment,
-.post-preview {
-    background:
-        linear-gradient(
-            145deg,
-            rgba(7, 25, 49, .97),
-            rgba(2, 12, 28, .99)
-        ) !important;
-
-    color: var(--vs-text) !important;
-
-    border: 1px solid var(--vs-border) !important;
-
-    border-radius: 18px !important;
-
-    box-shadow:
-        0 0 18px rgba(0, 100, 255, .12),
-        inset 0 0 20px rgba(0, 120, 255, .025) !important;
-
-    transition:
-        border-color .25s ease,
-        box-shadow .25s ease,
-        transform .25s ease;
+.comment, .post-preview, .reply, #commentingIndicator {
+    background: var(--vs-card, #fff) !important;
+    color: var(--vs-text, #141a33) !important;
+    border: 1px solid var(--vs-line, rgba(90,130,255,.2)) !important;
+    border-radius: 16px !important;
+    box-shadow: none !important;
 }
 
-.comment:hover {
-    border-color: rgba(45, 155, 255, .5) !important;
-
-    box-shadow:
-        0 0 25px rgba(20, 125, 255, .20),
-        inset 0 0 25px rgba(20, 125, 255, .035) !important;
+.comment-header, .comment-header b, .comment a, .comment-text,
+.reply b, .reply p {
+    color: var(--vs-text, #141a33) !important;
 }
 
-.comment-header,
-.comment-header b {
-    color: #fff !important;
-}
-
-.comment-header small {
-    color: var(--vs-muted) !important;
+.comment-header small, .reply small {
+    color: var(--vs-dim, #65708f) !important;
 }
 
 .comment-avatar {
-    background:
-        linear-gradient(
-            135deg,
-            #061a35,
-            #0b5ec4
-        ) !important;
-
-    border: 2px solid rgba(35, 150, 255, .55);
-
-    box-shadow:
-        0 0 12px rgba(20, 130, 255, .35);
-
-    color: #70c4ff !important;
+    background: var(--vs-chip, #eef1fa) !important;
+    border: 2px solid var(--vs-purple, #4d8dff);
 }
 
-.comment a {
-    color: #fff !important;
-}
+.comment-text { line-height: 1.55; }
 
-.comment a:hover {
-    color: var(--vs-blue-light) !important;
-}
+.comment-photo { max-width: 100%; border-radius: 14px; }
 
-.comment-text {
-    color: #e7f1ff !important;
-    line-height: 1.55;
-}
-
-.comment-photo {
-    border-radius: 14px !important;
-
-    border: 1px solid rgba(50, 155, 255, .25);
-
-    box-shadow:
-        0 0 18px rgba(20, 110, 255, .12);
-
-    max-width: 100%;
-}
-
-.comment-actions,
-.post-actions {
-    border-top: 1px solid rgba(50, 145, 255, .12);
-
+.comment-actions, .post-actions {
+    border-top: 1px solid var(--vs-line, rgba(90,130,255,.2));
     margin-top: 12px;
-
     padding-top: 8px;
 }
 
-.comment-actions button,
-.post-actions button {
-    color: #9ecbff !important;
-
-    border-radius: 12px !important;
-
-    transition:
-        background .2s ease,
-        color .2s ease,
-        box-shadow .2s ease,
-        transform .2s ease;
-}
-
-.comment-actions button:hover,
-.post-actions button:hover {
-    color: #fff !important;
-
-    background:
-        rgba(20, 125, 255, .13) !important;
-
-    box-shadow:
-        0 0 14px rgba(20, 130, 255, .25);
-
-    transform: translateY(-1px);
-}
-
-.comment-like-btn,
-.post-like-btn {
-    color: #72bdff !important;
-}
-
-.comment-like-btn:hover,
-.post-like-btn:hover {
-    color: #fff !important;
-
-    text-shadow:
-        0 0 10px #1683ff;
-}
-
-.comment-reply-btn,
-.post-share-btn {
-    color: #72bdff !important;
+.comment-actions button, .post-actions button {
+    background: transparent !important;
+    border: 0;
+    color: var(--vs-dim, #65708f) !important;
+    cursor: pointer;
 }
 
 .reply {
-    margin-left: 35px;
-
-    margin-top: 8px;
-
+    margin: 8px 0 0 35px;
     padding: 10px;
-
-    border-left:
-        3px solid #168cff !important;
-
-    border-radius: 0 12px 12px 0;
-
-    background:
-        rgba(4, 20, 42, .72) !important;
-
-    box-shadow:
-        -5px 0 15px rgba(20, 130, 255, .08);
+    border-left: 3px solid var(--vs-purple, #4d8dff) !important;
 }
 
-.reply b {
-    color: #fff !important;
-}
+[id^="replyBox-"] { margin-top: 8px; }
 
-.reply small {
-    color: #7894b3 !important;
-}
-
-.reply p {
-    color: #dceaff !important;
-}
-
-[id^="replyBox-"] {
-    margin-top: 8px;
-}
-
-[id^="replyBox-"] input {
-    background:
-        rgba(2, 15, 34, .96) !important;
-
-    color: #fff !important;
-
-    border:
-        1px solid rgba(35, 145, 255, .35) !important;
-
-    border-radius: 20px !important;
-
-    box-shadow:
-        inset 0 0 10px rgba(0, 100, 255, .08);
-
-    outline: none;
-}
-
-[id^="replyBox-"] input::placeholder {
-    color: #7892af !important;
-}
-
-[id^="replyBox-"] input:focus {
-    border-color: #1683ff !important;
-
-    box-shadow:
-        0 0 12px rgba(20, 130, 255, .35),
-        inset 0 0 10px rgba(0, 100, 255, .08);
-}
-
-[id^="replyBox-"] button {
-    background:
-        linear-gradient(
-            135deg,
-            #075bc7,
-            #168cff
-        ) !important;
-
-    color: #fff !important;
-
-    border:
-        1px solid rgba(90, 190, 255, .5) !important;
-
-    box-shadow:
-        0 0 12px rgba(20, 130, 255, .35);
-}
-
-[id^="replyBox-"] button:hover {
-    box-shadow:
-        0 0 20px rgba(20, 140, 255, .65);
-}
-
-#commentText {
-    background:
-        rgba(2, 15, 34, .96) !important;
-
-    color: #fff !important;
-
-    border:
-        1px solid rgba(40, 150, 255, .35) !important;
-
+[id^="replyBox-"] input, #commentText {
+    background: var(--vs-input, #fff) !important;
+    color: var(--vs-text, #141a33) !important;
+    border: 1px solid var(--vs-line, rgba(90,130,255,.35)) !important;
     border-radius: 18px !important;
-
-    box-shadow:
-        inset 0 0 15px rgba(0, 100, 255, .07);
 }
 
-#commentText::placeholder {
-    color: #7189a6 !important;
-}
-
-#commentText:focus {
-    border-color: #168cff !important;
-
-    box-shadow:
-        0 0 15px rgba(20, 130, 255, .35),
-        inset 0 0 15px rgba(0, 100, 255, .08);
-}
-
-#sendCommentBtn {
-    background:
-        linear-gradient(
-            135deg,
-            #075bc7,
-            #168cff
-        ) !important;
-
+[id^="replyBox-"] button, #sendCommentBtn {
+    background: #2563eb !important;
     color: #fff !important;
-
-    border:
-        1px solid rgba(80, 185, 255, .55) !important;
-
-    box-shadow:
-        0 0 14px rgba(20, 130, 255, .4);
-
+    border: 0 !important;
     border-radius: 14px !important;
 }
 
-#sendCommentBtn:hover {
-    box-shadow:
-        0 0 24px rgba(20, 140, 255, .7);
+#commentingIndicator { text-align: center; padding: 10px 14px; }
+
+.post-preview { position: relative; }
+.post-preview .comment-header { padding-right: 42px; }
+
+#postMenuBtn {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    width: 40px;
+    height: 36px;
+    border: 0;
+    background: transparent;
+    color: var(--vs-dim, #65708f);
+    font-size: 24px;
+    cursor: pointer;
 }
 
-#commentingIndicator {
-    background:
-        linear-gradient(
-            135deg,
-            rgba(2, 20, 45, .98),
-            rgba(4, 45, 85, .98)
-        ) !important;
-
-    color: #75c5ff !important;
-
-    border:
-        1px solid rgba(40, 155, 255, .45);
-
+.post-options {
+    position: absolute;
+    top: 46px;
+    right: 10px;
+    z-index: 5;
+    min-width: 170px;
+    padding: 6px;
     border-radius: 14px;
-
-    box-shadow:
-        0 0 20px rgba(20, 130, 255, .3);
-
-    text-align: center;
-
-    padding: 10px 14px;
+    background: var(--vs-card, #fff);
+    border: 1px solid var(--vs-line, rgba(90,130,255,.2));
+    box-shadow: 0 10px 28px rgba(0,0,0,.2);
 }
 
-.comment video {
-    background: #010712;
-
-    border-radius: 14px;
-
-    border:
-        1px solid rgba(40, 150, 255, .25);
+.post-options button {
+    display: block;
+    width: 100%;
+    padding: 11px 12px;
+    border: 0;
+    border-radius: 10px;
+    background: transparent;
+    color: var(--vs-text, #141a33);
+    font-size: 14px;
+    font-weight: 700;
+    text-align: left;
+    cursor: pointer;
 }
 
-@media (max-width: 600px) {
-
-    #postContainer,
-    #commentList {
-        width: 94%;
-    }
-
-    .comment,
-    .post-preview {
-        border-radius: 16px !important;
-    }
-
-}
+.post-options button.danger { color: #e0294a; }
 
 </style>
 `;
@@ -664,6 +426,12 @@ async function loadPost() {
 
             <div class="comment post-preview">
 
+                <button
+                    type="button"
+                    id="postMenuBtn"
+                    aria-label="Post options"
+                >⋯</button>
+
                 <div class="comment-header">
 
                     <div class="comment-avatar">
@@ -811,6 +579,11 @@ async function loadPost() {
 
         `;
 
+        document.getElementById("postMenuBtn")?.addEventListener(
+            "click",
+            () => togglePostMenu(post.uid)
+        );
+
         const likeButton =
             document.getElementById(
                 "postLikeBtn"
@@ -892,6 +665,9 @@ function watchPostCounts() {
 
                 const element = document.getElementById(id);
 
+                // Leave a like that is still being saved
+                if (id === "postLikeCount" && likesInFlight.has("post")) return;
+
                 if (element) {
                     element.textContent = Math.max(0, value || 0);
                 }
@@ -955,6 +731,38 @@ function toggleLikeRecord(targetRef, likeRef, likeData, oldRef = null) {
 }
 
 
+// Shows a like at once. Call finish() with the saved result,
+// or with nothing if saving failed, to correct the screen.
+function previewLike(button, countElement) {
+
+    const wasLiked = button?.getAttribute("aria-pressed") === "true";
+    const before = Number(countElement?.textContent) || 0;
+    const after = Math.max(0, before + (wasLiked ? -1 : 1));
+
+    setLikedLook(button, !wasLiked);
+    if (countElement) countElement.textContent = after;
+
+    return (result) => {
+
+        if (!result) {
+            setLikedLook(button, wasLiked);
+            if (countElement) countElement.textContent = before;
+            return;
+        }
+
+        setLikedLook(button, result.liked);
+
+        // The first guess was wrong: use the saved total instead
+        if (result.liked === wasLiked && countElement) {
+            countElement.textContent =
+                Math.max(0, (result.data.likes || 0) + (result.liked ? 1 : -1));
+        }
+
+    };
+
+}
+
+
 // ============================================================
 // UPDATE POST LIKE STATE
 // ============================================================
@@ -988,6 +796,9 @@ async function updatePostLikeState() {
     // Older likes made on the home page
     const oldSnap = await getDoc(doc(db, "likes", likeId));
 
+    // Don't overwrite a tap that is still being saved
+    if (likesInFlight.has("post")) return;
+
     setLikedLook(button, likeSnap.exists() || oldSnap.exists());
 
 }
@@ -1011,6 +822,13 @@ async function() {
 
     likesInFlight.add("post");
 
+    const finish = previewLike(
+        document.getElementById("postLikeBtn"),
+        document.getElementById("postLikeCount")
+    );
+
+    let saved = false;
+
     try {
 
         const result = await toggleLikeRecord(
@@ -1020,12 +838,13 @@ async function() {
             doc(db, "likes", `${postId}_${user.uid}`)
         );
 
-        if (!result) return;
+        if (!result) {
+            finish();
+            return;
+        }
 
-        setLikedLook(
-            document.getElementById("postLikeBtn"),
-            result.liked
-        );
+        saved = true;
+        finish(result);
 
         if (result.liked) {
 
@@ -1042,6 +861,7 @@ async function() {
     } catch (error) {
 
         console.error("Post like error:", error);
+        if (!saved) finish();
 
     } finally {
 
@@ -1050,6 +870,149 @@ async function() {
     }
 
 };
+
+
+// ============================================================
+// POST OPTIONS (report and delete)
+// ============================================================
+
+// Admins have a document in "admins", the owner has one in "Owner"
+async function isStaff(uid) {
+
+    const exists = async (name) => {
+        try {
+            return (await getDoc(doc(db, name, uid))).exists();
+        } catch (error) {
+            return false;
+        }
+    };
+
+    const results = await Promise.all([exists("admins"), exists("Owner")]);
+
+    return results.includes(true);
+
+}
+
+
+function closePostMenu() {
+    document.querySelector(".post-options")?.remove();
+}
+
+
+function menuItem(label, action, danger = false) {
+
+    const button = document.createElement("button");
+
+    button.type = "button";
+    button.textContent = label;
+    button.className = danger ? "danger" : "";
+
+    button.addEventListener("click", () => {
+        closePostMenu();
+        action();
+    });
+
+    return button;
+
+}
+
+
+async function togglePostMenu(authorId) {
+
+    // Tapping the dots again closes the menu
+    if (document.querySelector(".post-options")) {
+        closePostMenu();
+        return;
+    }
+
+    const menu = document.createElement("div");
+    menu.className = "post-options";
+    menu.appendChild(menuItem("Report post", reportPost));
+    document.querySelector(".post-preview")?.appendChild(menu);
+
+    const user = auth.currentUser;
+
+    if (!user) return;
+
+    // Delete shows only for the creator, an admin or the owner
+    if (authorId === user.uid || await isStaff(user.uid)) {
+        menu.appendChild(menuItem("Delete post", deletePost, true));
+    }
+
+}
+
+
+// Tapping anywhere else closes the menu
+document.addEventListener("click", (event) => {
+
+    if (!event.target.closest("#postMenuBtn, .post-options")) {
+        closePostMenu();
+    }
+
+});
+
+
+// Shows in the Admin Panel under Reports
+async function reportPost() {
+
+    const user = auth.currentUser;
+
+    if (!user) {
+        window.location.href = "login.html";
+        return;
+    }
+
+    const reason = prompt("Why are you reporting this post?")?.trim();
+
+    if (!reason) return;
+
+    try {
+
+        const details = `${reason}\n\nPost ID: ${postId}\n` +
+            `${window.location.origin}/comments.html?postId=${encodeURIComponent(postId)}`;
+
+        await addDoc(collection(db, "reports"), {
+            uid: user.uid,
+            email: user.email || "",
+            category: "Abuse or inappropriate content",
+            details: details.slice(0, 4000),
+            status: "open",
+            createdAt: serverTimestamp()
+        });
+
+        alert("Report sent. Thank you.");
+
+    } catch (error) {
+
+        console.error("Report post error:", error);
+
+        alert("Unable to send report.");
+
+    }
+
+}
+
+
+// The database rules must also allow this
+async function deletePost() {
+
+    if (!confirm("Delete this post?")) return;
+
+    try {
+
+        await deleteDoc(doc(db, "posts", postId));
+
+        window.location.href = "home.html";
+
+    } catch (error) {
+
+        console.error("Delete post error:", error);
+
+        alert("Unable to delete post.");
+
+    }
+
+}
 
 
 // ============================================================
@@ -1166,7 +1129,9 @@ function updateComment(element, comment) {
 
     const count = element.querySelector("[data-comment-like] .like-count");
 
-    if (count) count.textContent = comment.likes || 0;
+    if (count && !likesInFlight.has(element.dataset.commentId)) {
+        count.textContent = comment.likes || 0;
+    }
 
     const time = element.querySelector(".comment-header small");
 
@@ -1191,6 +1156,8 @@ async function updateCommentLikeState(commentId, button) {
         const like = await getDoc(
             doc(db, "commentLikes", `${commentId}_${user.uid}`)
         );
+
+        if (likesInFlight.has(commentId)) return;
 
         setLikedLook(button, like.exists());
 
@@ -1237,6 +1204,8 @@ function renderComment(
 
     element.className =
         "comment";
+
+    element.dataset.commentId = commentId;
 
     element.innerHTML = `
 
@@ -1743,6 +1712,14 @@ async function(commentId) {
 
     likesInFlight.add(commentId);
 
+    const button = commentElements
+        .get(commentId)
+        ?.querySelector("[data-comment-like]");
+
+    const finish = previewLike(button, button?.querySelector(".like-count"));
+
+    let saved = false;
+
     try {
 
         const result = await toggleLikeRecord(
@@ -1751,14 +1728,13 @@ async function(commentId) {
             { commentId, uid: user.uid }
         );
 
-        if (!result) return;
+        if (!result) {
+            finish();
+            return;
+        }
 
-        setLikedLook(
-            commentElements
-                .get(commentId)
-                ?.querySelector("[data-comment-like]"),
-            result.liked
-        );
+        saved = true;
+        finish(result);
 
         if (result.liked) {
 
@@ -1776,6 +1752,7 @@ async function(commentId) {
     } catch (error) {
 
         console.error("Comment like error:", error);
+        if (!saved) finish();
 
     } finally {
 
