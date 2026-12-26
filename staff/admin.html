@@ -19,7 +19,7 @@ main{width:min(760px,100%);margin:auto}
 h1{margin:0;font-size:clamp(28px,6vw,40px);line-height:1.15;letter-spacing:-1px;background:linear-gradient(95deg,#fff,#8feaf0 55%,#a7a3ff);-webkit-background-clip:text;background-clip:text;color:transparent}
 .tag{padding:3px 10px;border-radius:99px;border:1px solid #4a5f86;background:#ffffff0a;color:var(--gold);font-size:10.5px;font-weight:900;letter-spacing:.5px}
 .intro{margin:0 0 10px;font-size:13px}.intro a{color:var(--muted);text-decoration:none}.intro a:hover{color:var(--cyan)}
-.toolbar{position:sticky;top:0;z-index:5;margin:0 -12px;padding:8px 12px 10px;background:#070c16f2;border-bottom:1px solid var(--line)}
+.toolbar{position:sticky;top:0;z-index:5;margin:0 -12px;padding:8px 12px 10px;background:var(--bg);border-bottom:1px solid var(--line)}
 .tabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
 .tabs button{position:relative;display:flex;flex-direction:column;align-items:center;gap:1px;min-width:0;padding:9px 2px 8px;border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--muted);font-size:11px;font-weight:700;cursor:pointer;transition:border-color .15s,color .15s}
 .tabs button b{font-size:18px;line-height:1.25}
@@ -67,6 +67,14 @@ details>summary{display:none}details:not([open]){display:none}
 .comment .media{max-height:190px;margin-top:6px}
 .comment-foot{display:flex;gap:14px;align-items:center;margin-top:2px;font-size:11px;color:var(--muted)}
 .comment-foot button{border:0;background:none;color:var(--danger);font-weight:800;font-size:11px;padding:4px 0;cursor:pointer}
+.user-top{display:flex;align-items:center;gap:12px;min-width:0}
+.user-info{flex:1;min-width:0;overflow-wrap:anywhere}.user-info strong{display:block;line-height:1.3}.user-info p{margin:0;color:var(--muted);font-size:12.5px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.chip{padding:2px 10px;border-radius:99px;font-size:11px;font-weight:800;background:#ffffff0d;color:var(--muted)}
+.chip.good{background:#76dfb01f;color:#76dfb0}.chip.bad{background:#ff7d901f;color:var(--danger)}
+.profile-link{color:inherit;text-decoration:none}a.profile-link:hover{text-decoration:underline}.bubble a.profile-link{color:var(--cyan)}
+.user-actions{display:flex;flex-wrap:nowrap;gap:6px;margin-top:12px}
+.user-actions .btn{flex:1 1 0;min-width:0;padding:9px 1px;white-space:nowrap;font-size:clamp(9.5px,3.3vw,12.5px)}
 .footer{margin-top:28px;text-align:center;color:#5d6f8d;font-size:11px;letter-spacing:2px}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
@@ -341,18 +349,29 @@ function makeRecord(title, description, actions=[]) {
   const p=document.createElement("p"); p.textContent=description; article.append(top,p); fill(heading); fill(p); return article;
 }
 function actionButton(label, fn, danger=false) { const b=document.createElement("button"); b.type="button"; b.className="btn"; b.textContent=label; if(danger)b.style.borderColor="var(--danger)"; b.addEventListener("click",fn); return b; }
+// Every user card has the same layout, however long the name is
+function userCard(uid,u,name,banned,suspended,verified,actions,isMe){
+  const make=(tagName,cls="",text="")=>Object.assign(document.createElement(tagName),{className:cls,textContent:text});
+  const card=make("article","record user"),top=make("div","user-top"),info=make("div","user-info"),chips=make("div","chips"),row=make("div","user-actions");
+  const title=make("strong");title.append(profileName(uid,name));if(isMe)title.append(" (you)");
+  info.append(title,make("p","",u.email||"No email"));top.append(avatarOf(u,name),info);
+  chips.append(make("span",banned||suspended?"chip bad":"chip good",banned?"Banned":suspended?"Suspended":"Active"),make("span",verified?"chip good":"chip",verified?"✔ Admin verified":"No admin badge"));
+  // Email verification is a separate thing: shown only if your sign-up code saves it, never changed here
+  if(typeof u.emailVerified==="boolean") chips.append(make("span","chip",u.emailVerified?"Email confirmed":"Email not confirmed"));
+  row.append(...actions);card.append(top,chips,row);return card;
+}
 async function loadUsers(){
  if(!isAdmin)return; const el=$("usersList"); el.textContent="Loading users…";
  try { const snap=await getDocs(query(collection(db,"users"),limit(100))); el.replaceChildren();
   if(snap.empty){el.textContent="No users found.";return;}
-  snap.forEach(d=>{const u=d.data(), banned=u.banned===true, verified=u.verified===true||u.isVerified===true;
+  snap.forEach(d=>{const u=d.data(), banned=u.banned===true, verified=u.adminVerified===true;
    const actions=[];
    if(d.id!==currentUser.uid) actions.push(actionButton(banned?"Unban":"Ban",async()=>{if(!confirm(`${banned?"Unban":"Ban"} ${u.fullName||u.username||"this user"}?`))return;try{await updateDoc(doc(db,"users",d.id),{banned:!banned});await loadUsers();}catch(e){showNotice("User update failed: "+e.message,"error");}},!banned));
-   actions.push(actionButton(verified?"Remove verification":"Verify",async()=>{try{await updateDoc(doc(db,"users",d.id),{verified:!verified,isVerified:!verified});await loadUsers();}catch(e){showNotice("Verification update failed: "+e.message,"error");}}));
+   actions.push(actionButton(verified?"Remove badge":"Give badge",async()=>{try{await updateDoc(doc(db,"users",d.id),{adminVerified:!verified,adminVerifiedAt:serverTimestamp(),adminVerifiedBy:currentUser.uid});await loadUsers();}catch(e){showNotice("Badge update failed: "+e.message,"error");}}));
    const until=u.suspendedUntil?.toMillis?.()||0, suspended=until>Date.now();
-   if(d.id!==currentUser.uid) actions.push(actionButton(suspended?"Lift suspension":"Suspend 7 days",async()=>{if(!confirm(`${suspended?"Lift suspension for":"Suspend"} ${u.fullName||u.username||"this user"}?`))return;try{await updateDoc(doc(db,"users",d.id),{suspendedUntil:suspended?null:new Date(Date.now()+7*864e5)});await loadUsers();}catch(e){showNotice("Suspension failed: "+e.message,"error");}}));
+   if(d.id!==currentUser.uid) actions.push(actionButton(suspended?"Unsuspend":"Suspend 7d",async()=>{if(!confirm(`${suspended?"Lift suspension for":"Suspend"} ${u.fullName||u.username||"this user"}?`))return;try{await updateDoc(doc(db,"users",d.id),{suspendedUntil:suspended?null:new Date(Date.now()+7*864e5)});await loadUsers();}catch(e){showNotice("Suspension failed: "+e.message,"error");}}));
    const label=u.fullName||u.username||"Unnamed user";
-   el.append(makeRecord(label,`${u.email||"No email"} · ${banned?"BANNED":suspended?"SUSPENDED":"Active"} · ${verified?"Verified":"Not verified"}`,actions));
+   el.append(userCard(d.id,u,label,banned,suspended,verified,actions,d.id===currentUser.uid));
   });
   filterUsers();
  }catch(e){el.textContent="Could not load users: "+e.message;}
@@ -363,7 +382,7 @@ function filterUsers(){
   const q=$("panelSearch").value.trim().toLowerCase(),items=[...open.querySelectorAll(".scroll>.record, .scroll>.post")];
   let shown=0;
   items.forEach(item=>{
-    const parts=item.querySelectorAll(item.classList.contains("post")?".post-who, .post-text":":scope>.record-top>strong, :scope>p, :scope>small");
+    const parts=item.querySelectorAll(item.classList.contains("post")?".post-who, .post-text":":scope>.record-top>strong, :scope>p, :scope>small, .user-info");
     const match=[...parts].some(e=>e.textContent.toLowerCase().includes(q));
     item.classList.toggle("hidden",!match);if(match)shown++;
   });
@@ -401,12 +420,27 @@ function author(uid){
 }
 // The person's full name first; username only if no full name is saved
 const nameOf=(u,x)=>safeText(u.fullName||[u.firstName,u.lastName].filter(Boolean).join(" ")||x.fullName||x.userName||u.username||x.username||"Unknown user");
+// Change this if your profile page has a different address
+const PROFILE_PAGE="../profile.html?uid=";
+function profileName(uid,name){
+  const el=document.createElement(uid?"a":"span");el.className="profile-link";el.textContent=name;
+  if(uid)el.href=PROFILE_PAGE+encodeURIComponent(uid);
+  return el;
+}
+// Profile picture, or the first letter of the name when there is none or it fails to load
+function avatarOf(u,name,extra=""){
+  const letter=()=>Object.assign(document.createElement("span"),{className:"avatar",textContent:(Array.from(String(name).trim())[0]||"?").toUpperCase()});
+  const src=[u.profilePicture,u.photoURL,u.profilePic,u.profileImage,u.avatarUrl,u.avatar,u.photoUrl,u.photo,extra].find(v=>typeof v==="string"&&/^(https:\/\/|data:image\/)/i.test(v));
+  if(!src)return letter();
+  const img=Object.assign(document.createElement("img"),{className:"avatar",alt:""});
+  img.addEventListener("error",()=>img.replaceWith(letter()));img.src=src;return img;
+}
 const millisOf=x=>x.createdAt?.toMillis?.()??0;
 async function commentCard(x,ref,reload,isReply){
-  const u=await author(x.uid||x.userId),row=element("div",isReply?"comment reply":"comment"),photo=u.profilePicture||u.photoURL||x.userPhoto||"";
-  const avatar=String(photo).startsWith("https://")?Object.assign(element("img","avatar"),{src:photo,alt:""}):element("span","avatar","👤");
+  const u=await author(x.uid||x.userId),row=element("div",isReply?"comment reply":"comment");
+  const avatar=avatarOf(u,nameOf(u,x),x.userPhoto);
   const main=element("div","comment-main"),bubble=element("div","bubble"),media=mediaOf(x),text=safeText(x.text||x.comment||x.content||"");
-  bubble.append(element("strong","",nameOf(u,x)));
+  const who=element("strong");who.append(profileName(x.uid||x.userId,nameOf(u,x)));bubble.append(who);
   if(text)bubble.append(text);
   const foot=element("div","comment-foot");foot.append(element("span","",ago(x.createdAt)));
   if(ref){const del=element("button","","Delete");del.type="button";
@@ -441,9 +475,8 @@ async function allComments(postId,reload,post){
 async function postCard(d){
   const x=d.data(),u=await author(x.uid||x.userId),card=element("article","post");
   const name=nameOf(u,x),handle=u.username||x.username;
-  const head=element("div","post-head"),photo=u.profilePicture||u.photoURL||"";
-  const avatar=String(photo).startsWith("https://")?Object.assign(element("img","avatar"),{src:photo,alt:""}):element("span","avatar","👤");
-  const who=element("div","post-who");who.append(element("strong","",name),element("small","",`${handle?"@"+String(handle).replace(/^@/,"")+" · ":""}${ago(x.createdAt)}`));
+  const head=element("div","post-head"),avatar=avatarOf(u,name,x.userPhoto);
+  const who=element("div","post-who");const title=element("strong");title.append(profileName(x.uid||x.userId,name));who.append(title,element("small","",`${handle?"@"+String(handle).replace(/^@/,"")+" · ":""}${ago(x.createdAt)}`));
   const menu=element("div","post-menu hidden"),dots=element("button","dots","⋮");dots.type="button";dots.setAttribute("aria-label","Post options");
   dots.addEventListener("click",()=>menu.classList.toggle("hidden"));
   menu.append(actionButton("Delete post",async()=>{if(!confirm("Permanently delete this post document?"))return;try{await deleteDoc(doc(db,"posts",d.id));await loadPosts();}catch(e){showNotice("Delete failed: "+e.message,"error");}},true));
