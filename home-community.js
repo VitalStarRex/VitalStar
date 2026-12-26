@@ -202,8 +202,8 @@ async function loadGroups() {
     showState("Groups could not load. Check your connection or Firebase access, then try again.", "error", true);
   }
 }
-// Which of the four home buttons was tapped?
-const TABS = ["Posts", "Videos", "Communities", "VitalAds"];
+// Which of the three home buttons was tapped?
+const TABS = ["Posts", "Videos", "Communities"];
 
 function showCommunities(show) {
   panel.hidden = !show;
@@ -217,10 +217,10 @@ window.addEventListener("click", event => {
   const label = tab?.textContent.trim();
   if (!TABS.includes(label)) return;
 
-  // The top menu also has a "Communities" tile. Only handle the row with Posts and VitalAds.
+  // The top menu also has a "Communities" tile. Only handle the row with Posts and Videos.
   let row = tab.parentElement;
   while (row && row !== document.body &&
-         !(row.textContent.includes("Posts") && row.textContent.includes("VitalAds"))) {
+         !(row.textContent.includes("Posts") && row.textContent.includes("Videos"))) {
     row = row.parentElement;
   }
   if (!row || row === document.body || row.textContent.includes("Friends")) return;
@@ -234,6 +234,8 @@ window.addEventListener("click", event => {
   event.stopImmediatePropagation();
   row.querySelectorAll(".vs-tab").forEach(item => item.classList.toggle("is-active", item === tab));
   showCommunities(true);
+  // Tell home.js to stop loading posts
+  window.dispatchEvent(new CustomEvent("vs:tab", { detail: label }));
 }, true);
 
 }
