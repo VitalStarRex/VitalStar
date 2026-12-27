@@ -879,6 +879,8 @@ body{padding-bottom:calc(102px + env(safe-area-inset-bottom))}
 .coin-pill:active{translate:0 2px;box-shadow:0 1px 0 #8a5200}
 /* Softer background logo */
 .logo-css.vs-watermark{opacity:.07;box-shadow:none}
+/* No background logo in dark mode */
+:root[data-theme="dark"] .vs-watermark{display:none}
 </style>
 </head>
 <body>
