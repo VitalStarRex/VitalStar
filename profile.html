@@ -202,7 +202,9 @@ body{padding-bottom:calc(102px + env(safe-area-inset-bottom))}
 .buttons button{flex:1 1 0;min-width:0;padding:8px 4px;font-size:12px;white-space:nowrap}
 #followBtn::before{display:none}
 
-/* Already friends: hide the friend button (Remove friend) */
+/* The friend button stays hidden until we know it is Add, Pending or Accept.
+   So it never appears for friends, not even for a moment. */
+#friendBtn:not(.friend-add):not(.friend-pending):not(.friend-accept),
 #friendBtn.friend-remove{display:none!important}
 </style>
 </head>
