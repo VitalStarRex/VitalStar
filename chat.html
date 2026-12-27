@@ -3,6 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#001f4d">
 <title>VitalStar Chat</title>
 
 <link rel="stylesheet" href="chat.css">
@@ -14,164 +15,43 @@
 
     <div class="chat-header">
 
-        <button id="backBtn">⬅</button>
+        <button id="backBtn" type="button" aria-label="Back"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button>
 
+        <!-- Blank until chat.js adds the real picture -->
         <img
             id="chatAvatar"
-            src="https://via.placeholder.com/50"
+            src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"
+            alt=""
             class="avatar">
 
         <div class="chat-user">
-
-            <h3 id="chatName">Loading...</h3>
-
-            <p id="chatStatus">Offline</p>
-
+            <h3 id="chatName"></h3>
+            <p id="chatStatus"></p>
         </div>
 
     </div>
 
     <div id="messages" class="messages"></div>
 
-                         
-<form id="messageForm" class="message-form">
+    <form id="messageForm" class="message-form">
 
-    <input
-        type="text"
-        id="messageInput"
-        placeholder="Type a message..."
-        autocomplete="off">
+        <input type="text" id="messageInput" placeholder="Type a message..." autocomplete="off">
 
+        <input type="file" id="imageInput" accept="image/*" hidden>
+        <input type="file" id="videoInput" accept="video/*" hidden>
 
-    <input 
-        type="file"
-        id="imageInput"
-        accept="image/*"
-        hidden>
+        <button type="button" id="imageBtn">Image</button>
+        <button type="button" id="videoBtn">Video</button>
+        <button type="button" id="recordBtn">Voice note</button>
+        <button type="submit">Send</button>
 
-
-    <input 
-        type="file"
-        id="videoInput"
-        accept="video/*"
-        hidden>
-
-
-    <button type="button" id="imageBtn">
-        📷
-    </button>
-
-
-    <button type="button" id="videoBtn">
-        🎥
-    </button>
-
-
-    <button type="button" id="recordBtn">
-        🎤
-    </button>
-
-
-    <button type="submit">
-        Send
-    </button>
-
-</form>
-
-
+    </form>
 
 </div>
 
 <script type="module" src="chat.js"></script>
-
-
 <script type="module" src="auth-guard.js"></script>
-
 <script type="module" src="presence.js"></script>
-
 
 </body>
 </html>
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-<!-- Bottom Navigation -->
-<div style="
-position:fixed;
-bottom:0;
-left:0;
-width:100%;
-height:65px;
-background:#e5e5e5;
-border-top:1px solid #ccc;
-display:flex;
-justify-content:space-around;
-align-items:center;
-box-shadow:0 -2px 8px rgba(0,0,0,0.1);
-z-index:1000;
-">
-
-    <a href="home.html" style="text-decoration:none;color:#333;display:flex;flex-direction:column;align-items:center;font-size:22px;">
-        <span>🏠</span>
-        <small style="font-size:12px;">Home</small>
-    </a>
-
-    <a href="users.html" style="text-decoration:none;color:#333;display:flex;flex-direction:column;align-items:center;font-size:22px;">
-        <span>👥</span>
-        <small style="font-size:12px;">Friends</small>
-    </a>
-
-    <a href="create-post.html" style="
-    width:55px;
-    height:55px;
-    background:#1877f2;
-    color:white;
-    border-radius:50%;
-    display:flex;
-    justify-content:center;
-    align-items:center;
-    text-decoration:none;
-    font-size:30px;
-    margin-top:-25px;
-    box-shadow:0 4px 10px rgba(0,0,0,0.2);
-    ">
-        ➕
-    </a>
-
-    <a href="general-room.html" style="text-decoration:none;color:#333;display:flex;flex-direction:column;align-items:center;font-size:22px;">
-        <span>💬</span>
-        <small style="font-size:12px;">Chat</small>
-    </a>
-
-    <a href="profile.html" style="text-decoration:none;color:#333;display:flex;flex-direction:column;align-items:center;font-size:22px;">
-        <span>👤</span>
-        <small style="font-size:12px;">Profile</small>
-    </a>
-
-</div>
