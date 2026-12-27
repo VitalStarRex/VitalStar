@@ -912,6 +912,29 @@ button{cursor:pointer}
   html{scroll-behavior:auto}
 }
 </style>
+<!-- VitalStar main theme (after the page styles so it wins) -->
+<link rel="stylesheet" href="theme.css">
+<script src="theme.js"></script>
+<style>
+:root,:root[data-theme]{
+  --bg:var(--vs-bg);--text:var(--vs-text);--muted:var(--vs-muted);
+  --panel:var(--vs-card-solid,var(--vs-card));--line:var(--vs-line);
+  --blue:var(--vs-purple);--cyan:var(--vs-cyan);
+  --green:var(--vs-green);--gold:var(--vs-gold);
+}
+:root[data-theme="light"]{color-scheme:light}
+.topbar.scrolled{background:var(--vs-header-bg)}
+.balance,.primary,.logo{background-image:var(--vs-brand-grad)}
+.primary{color:#fff}
+.action,.action.deposit,.stat,.history,.modal,.toast,.fchip,.back{
+  background:var(--vs-card);color:var(--vs-text)}
+.input-wrap,.quick button{background:var(--vs-input);color:var(--vs-text)}
+.input,.close,.empty b,.fchip.active{color:var(--vs-text)}
+.close{background:var(--vs-chip)}
+.fchip.active,.quick button.active{border-color:var(--vs-cyan)}
+.notice{color:var(--vs-text);border-color:var(--vs-gold)}
+.banner[data-type]{background:var(--vs-card-solid,var(--vs-card))}
+</style>
 </head>
 
 <body>
@@ -1161,6 +1184,10 @@ button{cursor:pointer}
 
 <div class="toast" id="toast" role="status"></div>
 
+<script type="module" src="auth-guard.js"></script>
+<script type="module" src="presence.js"></script>
+<script type="module" src="activity.js"></script>
+<script type="module" src="gift-popup.js"></script>
 <script type="module" src="./wallet.js"></script>
 
 </body>
