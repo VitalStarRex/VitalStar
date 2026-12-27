@@ -201,6 +201,9 @@ body{padding-bottom:calc(102px + env(safe-area-inset-bottom))}
 .buttons{flex-wrap:nowrap;gap:6px}
 .buttons button{flex:1 1 0;min-width:0;padding:8px 4px;font-size:12px;white-space:nowrap}
 #followBtn::before{display:none}
+
+/* Already friends: hide the friend button (Remove friend) */
+#friendBtn.friend-remove{display:none!important}
 </style>
 </head>
 
@@ -290,7 +293,7 @@ body{padding-bottom:calc(102px + env(safe-area-inset-bottom))}
 
         <section class="a-card">
             <h3>Basic info</h3>
-            <div class="a-row"><span class="a-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c0-4 3.6-6 8-6s8 2 8 6"/></svg></span><div><small>Full name</small><strong data-about="fullName" class="na">Not added</strong></div></div>
+            <div class="a-row"><span class="a-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c0-4 3.6-6 8-6s8 2 8 6"/></svg></span><div><small>Nick Name</small><strong data-about="fullName" class="na">Not added</strong></div></div>
             <div class="a-row"><span class="a-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21V8h7v13M11 21V3h9v18M3 21h18M14 7h3M14 11h3M14 15h3"/></svg></span><div><small>City</small><strong data-about="city" class="na">Not added</strong></div></div>
             <div class="a-row"><span class="a-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11l8-7 8 7M6 10v10h12V10"/></svg></span><div><small>Hometown</small><strong data-about="hometown" class="na">Not added</strong></div></div>
             <div class="a-row"><span class="a-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H10l-6 4zM8 9h8M8 12h5"/></svg></span><div><small>Languages</small><strong data-about="languages" class="na">Not added</strong></div></div>
