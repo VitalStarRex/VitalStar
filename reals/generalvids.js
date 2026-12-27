@@ -2654,14 +2654,67 @@ async function reportVideo(video) {
 }
 
 
+// Progress box in the middle of the screen while a video downloads
+let downloading = false;
+
 async function downloadVideo(video) {
-    showToast("Downloading...");
+    if (downloading) return;
+    downloading = true;
+
+    const controller = new AbortController();
+    const box = document.createElement("div");
+    box.className = "vs-download";
+    box.innerHTML = `
+        <div class="vs-download-box">
+            <div class="vs-download-ring"><span></span></div>
+            <p role="status">Downloading</p>
+            <button type="button">Cancel</button>
+        </div>`;
+    document.body.appendChild(box);
+
+    const ring = box.querySelector(".vs-download-ring");
+    const percent = ring.querySelector("span");
+    const label = box.querySelector("p");
+    const cancel = box.querySelector("button");
+    cancel.addEventListener("click", () => controller.abort());
+
+    const show = value => {
+        ring.style.setProperty("--progress", `${value}%`);
+        percent.textContent = `${value}%`;
+    };
+
+    let delay = 0;
 
     try {
-        const response = await fetch(video.video);
+        ring.classList.add("waiting");
+        const response = await fetch(video.video, { signal: controller.signal });
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
 
-        const url = URL.createObjectURL(await response.blob());
+        const total = Number(response.headers.get("content-length")) || 0;
+        let blob;
+
+        // Without a file size there is no percentage, so the ring just spins
+        if (total && response.body) {
+            ring.classList.remove("waiting");
+            show(0);
+            const reader = response.body.getReader();
+            const chunks = [];
+            let received = 0;
+
+            while (true) {
+                const { done, value } = await reader.read();
+                if (done) break;
+                chunks.push(value);
+                received += value.length;
+                show(Math.min(100, Math.floor((received / total) * 100)));
+            }
+
+            blob = new Blob(chunks, { type: "video/mp4" });
+        } else {
+            blob = await response.blob();
+        }
+
+        const url = URL.createObjectURL(blob);
         const link = document.createElement("a");
         link.href = url;
         link.download = `vitalstar-${video.originalId}.mp4`;
@@ -2669,9 +2722,23 @@ async function downloadVideo(video) {
         link.click();
         link.remove();
         setTimeout(() => URL.revokeObjectURL(url), 60000);
+
+        ring.classList.remove("waiting");
+        show(100);
+        percent.textContent = "✓";
+        label.textContent = "Download complete";
+        cancel.hidden = true;
+        delay = 1500;
     } catch (error) {
-        console.error("VitalStar Reals download error:", error);
-        showToast("Unable to download this video.");
+        if (error?.name !== "AbortError") {
+            console.error("VitalStar Reals download error:", error);
+            showToast("Unable to download this video.");
+        }
+    } finally {
+        setTimeout(() => {
+            box.remove();
+            downloading = false;
+        }, delay);
     }
 }
 
@@ -4381,6 +4448,24 @@ function addStyles() {
         .reals-video-card, .reals-video-card * { -webkit-tap-highlight-color:transparent; }
         .reals-video-card button, .reals-video, .video-caption { touch-action:manipulation; }
         .reals-video-card button:active { opacity:.5; }
+
+        /* Download progress box */
+        .vs-download { position:fixed; inset:0; z-index:99999; display:flex; align-items:center; justify-content:center; background:rgba(0,0,0,.35); }
+        .vs-download-box { min-width:170px; padding:20px 22px 14px; border-radius:16px; background:rgba(20,20,24,.94); color:#fff; text-align:center; font-size:14px; }
+        .vs-download-ring {
+            position:relative; width:72px; height:72px; margin:0 auto; border-radius:50%;
+            display:flex; align-items:center; justify-content:center; font-weight:700; font-size:15px;
+        }
+        .vs-download-ring::before {
+            content:""; position:absolute; inset:0; border-radius:50%;
+            background:conic-gradient(#fff var(--progress,0%), rgba(255,255,255,.2) 0);
+            -webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 5px),#000 calc(100% - 4px));
+            mask:radial-gradient(farthest-side,transparent calc(100% - 5px),#000 calc(100% - 4px));
+        }
+        .vs-download-ring.waiting::before { --progress:25%; animation:vitalstarSpin .8s linear infinite; }
+        .vs-download-box p { margin:12px 0 6px; font-weight:600; }
+        .vs-download-box button { border:0; background:transparent; color:rgba(255,255,255,.65); font-size:13px; padding:6px 14px; }
+        .vs-download-box button[hidden] { display:none; }
 `;
 
     document.head.appendChild(
