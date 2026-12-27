@@ -916,7 +916,7 @@ function createPostCard(postId, post, author) {
     const text = post.text || post.content ? formatPostText(post.text || post.content) : "";
     const date = formatPostDate(post.createdAt);
     const privacy = getPrivacy(post);
-    const avatar = createAvatar(author.profilePicture || post.profilePicture || "", fullName);
+    const avatar = createAvatar(author.hidePhoto ? "" : author.profilePicture || post.profilePicture || "", fullName);
     const media = createMedia(post);
     const likes = Number(post.likes) || 0, comments = Number(post.comments) || 0;
     const holder = document.createElement("template");
@@ -1182,7 +1182,7 @@ function createFriendButton() {
         button.id = "friendBtn";
         button.type = "button";
         button.className = "friend-add";
-        button.innerHTML = "👥 Add Friend";
+        button.innerHTML = "Add Friend";
 
         // The Add Friend button was removed from the page, so this
         // element stays detached (it is never shown).
@@ -1252,7 +1252,7 @@ function showPrivateProfileMessage() {
 
         gallery.innerHTML = `
             <div class="vs-private">
-                <div class="lock">🔒</div>
+                <div class="lock"><svg viewBox="0 0 24 24" width="48" height="48" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M6 11h12v10H6zM8 11V7a4 4 0 0 1 8 0v4"/></svg></div>
                 <h2>Private Profile</h2>
                 <p>This profile is visible only to friends.</p>
                 <p class="small">Send a friend request to connect.</p>
@@ -1535,13 +1535,13 @@ async function updateFriendButton() {
         await checkFriendRequestStatus(currentUser.uid, profileUid);
 
     if (isFriend)
-        setFriendState(button, "remove", "❌ Remove Friend");
+        setFriendState(button, "remove", "Remove Friend");
     else if (requestSent)
-        setFriendState(button, "pending", "⏳ Cancel Request");
+        setFriendState(button, "pending", "Cancel Request");
     else if (requestReceived)
-        setFriendState(button, "accept", "✅ Accept Friend");
+        setFriendState(button, "accept", "Accept Friend");
     else
-        setFriendState(button, "add", "👥 Add Friend");
+        setFriendState(button, "add", "Add Friend");
 }
 
 async function sendFriendRequest() {
@@ -1552,7 +1552,7 @@ async function sendFriendRequest() {
     const button = createFriendButton();
 
     button.disabled = true;
-    button.innerHTML = "⏳ Sending...";
+    button.innerHTML = "Sending...";
 
     try {
 
@@ -1600,7 +1600,7 @@ async function cancelFriendRequest() {
     const button = createFriendButton();
 
     button.disabled = true;
-    button.innerHTML = "⏳ Cancelling...";
+    button.innerHTML = "Cancelling...";
 
     try {
 
@@ -1685,7 +1685,7 @@ async function removeFriend() {
     const button = createFriendButton();
 
     button.disabled = true;
-    button.innerHTML = "⏳ Removing...";
+    button.innerHTML = "Removing...";
 
     try {
 
@@ -2080,6 +2080,29 @@ async function loadProfile() {
             return;
         }
 
+        // Privacy switches: hide details from people who aren't friends
+        const seesAll =
+            viewingOwnProfile ||
+            await checkViewerIsAdmin(currentUser.uid) ||
+            await checkIfFriends(currentUser.uid, profileUid);
+
+        if (!seesAll) {
+
+            const hide = (setting, fields) => {
+                if (data[setting] === "friends")
+                    fields.forEach(field => delete data[field]);
+            };
+
+            data.hidePhoto = data.photoPrivacy === "friends";
+
+            hide("photoPrivacy", ["profilePicture", "photoURL", "profileImage", "avatar", "photo"]);
+            hide("coverPrivacy", ["coverPicture", "coverPhoto", "coverImage", "coverURL"]);
+            hide("birthdayPrivacy", ["dob", "dateOfBirth", "zodiac", "zodiacSign"]);
+            hide("interestsPrivacy", ["interests", "hobbies"]);
+            hide("contactPrivacy", ["website", "site", "instagram", "youtube",
+                "tiktok", "twitter", "x", "email"]);
+        }
+
         showProfileElements();
 
         // Start the posts now instead of after everything else
@@ -2099,18 +2122,18 @@ async function loadProfile() {
 
         if (country)
             country.textContent =
-                data.country ? `🌍 ${data.country}` : "🌍 Country";
+                data.country ? data.country : "Country";
 
         if (dob) {
 
             const birthday = data.dob || data.dateOfBirth || "";
 
-            dob.textContent = birthday ? `🎂 ${birthday}` : "🎂 Birthday";
+            dob.textContent = birthday ? birthday : "Birthday";
         }
 
         if (gender)
             gender.textContent =
-                data.gender ? `🚻 ${data.gender}` : "🚻 Gender";
+                data.gender ? data.gender : "Gender";
 
         if (profileImage) {
 
@@ -2208,7 +2231,7 @@ async function loadProfile() {
 
                 if (status && status.online === true) {
 
-                    lastSeen.textContent = "🟢 Online";
+                    lastSeen.textContent = "Online";
                     lastSeen.style.color = "var(--vs-green)";
 
                 } else if (status && status.lastSeen) {
@@ -2218,7 +2241,7 @@ async function loadProfile() {
 
                 } else {
 
-                    lastSeen.textContent = "⚪ Offline";
+                    lastSeen.textContent = "Offline";
                     lastSeen.style.color = "var(--vs-dim)";
                 }
             });
@@ -2253,7 +2276,7 @@ function formatLastSeen(timestamp) {
     const time = toMillis(timestamp);
 
     if (!time)
-        return "⚪ Offline";
+        return "Offline";
 
     const seconds = Math.floor((Date.now() - time) / 1000);
     const minutes = Math.floor(seconds / 60);
@@ -2261,12 +2284,12 @@ function formatLastSeen(timestamp) {
     const days = Math.floor(hours / 24);
     const weeks = Math.floor(days / 7);
 
-    if (seconds < 60) return "🟢 Last seen just now";
-    if (minutes < 60) return `⚪ Last seen ${minutes}m ago`;
-    if (hours < 24) return `⚪ Last seen ${hours}h ago`;
-    if (days < 7) return `⚪ Last seen ${days}d ago`;
+    if (seconds < 60) return "Last seen just now";
+    if (minutes < 60) return `Last seen ${minutes}m ago`;
+    if (hours < 24) return `Last seen ${hours}h ago`;
+    if (days < 7) return `Last seen ${days}d ago`;
 
-    return `⚪ Last seen ${weeks}w ago`;
+    return `Last seen ${weeks}w ago`;
 }
 
 
