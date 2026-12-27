@@ -196,6 +196,11 @@ body{padding-bottom:calc(102px + env(safe-area-inset-bottom))}
 .plus::before,.plus::after{content:"";position:absolute;left:50%;top:50%;background:#fff;border-radius:3px;transform:translate(-50%,-50%)}
 .plus::before{width:24px;height:3.5px}
 .plus::after{width:3.5px;height:24px}
+
+/* Follow, friend and message buttons in one line */
+.buttons{flex-wrap:nowrap;gap:6px}
+.buttons button{flex:1 1 0;min-width:0;padding:8px 4px;font-size:12px;white-space:nowrap}
+#followBtn::before{display:none}
 </style>
 </head>
 
