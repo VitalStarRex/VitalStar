@@ -174,6 +174,8 @@ button[type="submit"].submitting::before{display:none}
 #emailPassword{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27%238a90a8%27%20stroke-width%3D%271.8%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M14%2010a5%205%200%201%200-4%204l1-1h2v-2h2v-2zM7%208v.1%27/%3E%3C/svg%3E")}
 #oldPassword{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27%238a90a8%27%20stroke-width%3D%271.8%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M6%2011h12v10H6zM8%2011V7a4%204%200%200%201%208%200v4%27/%3E%3C/svg%3E")}
 #password{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27%238a90a8%27%20stroke-width%3D%271.8%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M14%2010a5%205%200%201%200-4%204l1-1h2v-2h2v-2zM7%208v.1%27/%3E%3C/svg%3E")}
+.switch-row:has(#photoPrivacy){--i:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%271.8%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M12%203a9%209%200%201%200%200%2018%209%209%200%200%200%200-18zM12%2013a3.5%203.5%200%201%200%200-7%203.5%203.5%200%200%200%200%207zM6%2018c1-2%203-3%206-3s5%201%206%203%27/%3E%3C/svg%3E")}
+.switch-row:has(#coverPrivacy){--i:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%271.8%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M3%205h18v14H3zM3%2016l5-5%204%204%203-3%206%206M15%209v.1%27/%3E%3C/svg%3E")}
 </style>
 </head>
 <body>
@@ -328,6 +330,14 @@ button[type="submit"].submitting::before{display:none}
             <input type="checkbox" role="switch" id="profilePrivacy">
         </label>
         <h2 class="group-title" data-panel="privacy" hidden>Who can see your details</h2>
+        <label class="panel switch-row" data-panel="privacy" hidden>
+            <span><b>Profile picture</b><small class="state"></small></span>
+            <input type="checkbox" role="switch" id="photoPrivacy">
+        </label>
+        <label class="panel switch-row" data-panel="privacy" hidden>
+            <span><b>Cover photo</b><small class="state"></small></span>
+            <input type="checkbox" role="switch" id="coverPrivacy">
+        </label>
         <label class="panel switch-row" data-panel="privacy" hidden>
             <span><b>Interests</b><small class="state"></small></span>
             <input type="checkbox" role="switch" id="interestsPrivacy">
