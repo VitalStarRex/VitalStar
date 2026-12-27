@@ -4466,6 +4466,11 @@ function addStyles() {
         .vs-download-box p { margin:12px 0 6px; font-weight:600; }
         .vs-download-box button { border:0; background:transparent; color:rgba(255,255,255,.65); font-size:13px; padding:6px 14px; }
         .vs-download-box button[hidden] { display:none; }
+
+        /* No eye at the top: hide and show from the three dot menu */
+        .actions-toggle { display:none; }
+        .hide-actions .video-actions { display:flex; }
+        .hide-actions .video-actions > :not(.more-action) { display:none; }
 `;
 
     document.head.appendChild(
