@@ -21,7 +21,7 @@ noRed.textContent = `
 .pill.fail,.hint.bad{color:#f5c65b!important}
 .pill.fail{background:rgba(245,198,91,.14)!important;border-color:rgba(245,198,91,.35)!important}
 #amountWrap.invalid{border-color:#f5c65b!important;box-shadow:none!important}
-#payBanner[data-type="error"]{color:inherit!important;background:var(--panel)!important;border-color:#f5c65b!important}
+#payBanner[data-type="error"]{color:inherit!important;background:#1d1a10!important;border-color:#f5c65b!important}
 #payBanner[data-type="error"] #payBannerIcon{color:#161200!important;background:#f5c65b!important}
 #statusDot[data-state="bad"]{background:#f5c65b!important;box-shadow:0 0 8px #f5c65b!important}
 `;
@@ -530,6 +530,9 @@ function renderTransactions(snapshot) {
 function renderHistory() {
   const box = $("history");
 
+  // Signed out: keep the "Please log in" message on screen
+  if (!currentUser) return;
+
   if (!allTransactions.length) {
     box.innerHTML =
       '<div class="empty">No transactions yet.<b>Your deposits and task earnings will appear here.</b></div>';
@@ -848,7 +851,9 @@ async function verifyReturnedPayment() {
           showBanner(
             "error",
             "Payment not completed",
-            lastError + " You have not been charged for an incomplete payment.",
+            result.status === "reversed"
+              ? "This payment was reversed. Check your bank statement for the refund, and contact support if you do not see it."
+              : lastError + " You have not been charged for an incomplete payment.",
             false
           );
 
@@ -1055,6 +1060,11 @@ auth.onAuthStateChanged(async user => {
     stopTransactionsListener?.();
 
     hideBanner();
+
+    // Remove the previous user's data from the page and from memory
+    allTransactions = [];
+    $("earned").textContent = money(0);
+    $("withdrawn").textContent = money(0);
 
     setBalanceMessage("Sign in");
     $("walletStatus").textContent =
