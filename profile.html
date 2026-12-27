@@ -183,6 +183,19 @@ body{background:var(--vs-bg);color:var(--vs-text);min-height:100dvh;overflow-x:h
 #gender{--i:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M10%2019a5%205%200%201%200%200-10%205%205%200%200%200%200%2010zM14%2010l6-6M15%204h5v5%27/%3E%3C/svg%3E")}
 #rank{--i:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M12%2014a5%205%200%201%200%200-10%205%205%200%200%200%200%2010zM9%2013l-2%208%205-3%205%203-2-8%27/%3E%3C/svg%3E")}
 #lastSeen::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:7px;background:currentColor;vertical-align:1px}
+
+/* BOTTOM NAV (same as home) */
+body{padding-bottom:calc(102px + env(safe-area-inset-bottom))}
+.bottom-nav{position:fixed;left:0;right:0;bottom:0;z-index:1000;width:100%;height:calc(72px + env(safe-area-inset-bottom));padding:5px 8px env(safe-area-inset-bottom);display:flex;align-items:center;justify-content:space-around;background:var(--vs-nav-bg);border-top:1px solid var(--vs-card-border)}
+.bottom-nav a{flex:1;min-width:0;padding:5px 2px;color:var(--vs-dim);text-decoration:none;text-align:center}
+.bottom-nav a .ic{display:block;width:31px;height:31px;margin:0 auto;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.bottom-nav small{display:block;margin-top:3px;font-size:11px;font-weight:700}
+.bottom-nav a.active{color:var(--vs-cyan)}
+.bottom-nav a.create-btn{flex:0 0 56px;width:56px;height:56px;margin-top:-34px;padding:0;display:flex;align-items:center;justify-content:center;border-radius:50%;border:4px solid var(--vs-ring-gap);background:linear-gradient(135deg,#1a5dff,#7a3cff)}
+.plus{position:relative;display:block;width:24px;height:24px;transform:scale(.85)}
+.plus::before,.plus::after{content:"";position:absolute;left:50%;top:50%;background:#fff;border-radius:3px;transform:translate(-50%,-50%)}
+.plus::before{width:24px;height:3.5px}
+.plus::after{width:3.5px;height:24px}
 </style>
 </head>
 
@@ -395,5 +408,34 @@ document.addEventListener('click',function(e){
     check();
 })();
 </script>
+<!-- BOTTOM NAV -->
+<nav class="bottom-nav" aria-label="Main">
+
+    <a href="home.html">
+        <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v9.5h13V10"/><path d="M10 19.5v-5h4v5"/></svg>
+        <small>Home</small>
+    </a>
+
+    <a href="users.html">
+        <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z"/></svg>
+        <small>Explore</small>
+    </a>
+
+    <!-- Create Post (+) : goes to home, where the post creator is -->
+    <a href="home.html" class="create-btn" aria-label="Create Post"><span class="plus" aria-hidden="true"></span></a>
+
+    <!-- Coins (same route as before: wallet.html) -->
+    <a href="wallet.html" class="coin-link">
+        <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 7V5.5A1.5 1.5 0 0 0 15.200 4L5 5.800A2.500 2.500 0 0 0 3 8.200"/><rect x="3" y="7" width="18" height="13" rx="3"/><path d="M21 11h-4.500a2.500 2.500 0 0 0 0 5H21"/><path d="M16.8 13.500h.01"/></svg>
+        <small>Wallet</small>
+    </a>
+
+    <a href="profile.html" class="active" aria-current="page">
+        <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.5" r="3.7"/><path d="M4.5 20c.8-4 3.7-6 7.5-6s6.7 2 7.5 6"/></svg>
+        <small>Profile</small>
+    </a>
+
+</nav>
+
 </body>
 </html>
