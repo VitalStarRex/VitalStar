@@ -1251,11 +1251,6 @@ function showPrivateProfileMessage() {
     if (posts)
         posts.style.display = "";
 
-    const friendBtn = createFriendButton();
-
-    friendBtn.style.display =
-        currentUser && currentUser.uid !== profileUid ? "" : "none";
-
     if (gallery) {
 
         gallery.innerHTML = `
@@ -1534,9 +1529,6 @@ async function updateFriendButton() {
         return;
     }
 
-    button.style.display = "";
-    button.disabled = false;
-
     isFriend = await checkIfFriends(currentUser.uid, profileUid);
 
     if (!isFriend)
@@ -1550,6 +1542,10 @@ async function updateFriendButton() {
         setFriendState(button, "accept", "Accept Friend");
     else
         setFriendState(button, "add", "Add Friend");
+
+    // Show the button only now that we know. Friends never see it.
+    button.disabled = false;
+    button.style.display = isFriend ? "none" : "";
 }
 
 // True while a request is being sent, so extra taps are ignored
