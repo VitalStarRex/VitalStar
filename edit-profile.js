@@ -34,6 +34,18 @@ const IMAGE_MAX_BYTES = IMAGE_MAX_MB * 1024 * 1024;
 const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
 const IMAGE_EXTENSIONS = /\.(jpe?g|png|webp)$/i;
 
+// Extra "About" fields: the input id is also the Firestore field name
+const ABOUT_FIELDS = ["city", "hometown", "languages", "relationship", "interests", "favMusic", "favMovies", "favSports", "favGames", "website", "instagram", "youtube", "tiktok", "twitter"];
+
+function zodiacSign(dobValue) {
+    const [, month, day] = (dobValue || "").split("-").map(Number);
+    if (!month || !day) return "";
+    const signs = ["Capricorn", "Aquarius", "Pisces", "Aries", "Taurus", "Gemini",
+        "Cancer", "Leo", "Virgo", "Libra", "Scorpio", "Sagittarius"];
+    const nextStarts = [20, 19, 21, 20, 21, 21, 23, 23, 23, 23, 22, 22];
+    return signs[(day < nextStarts[month - 1] ? month - 1 : month) % 12];
+}
+
 // ============================================================
 // ELEMENTS
 // ============================================================
@@ -52,6 +64,24 @@ const country = document.getElementById("country");
 const bio = document.getElementById("bio");
 const password = document.getElementById("password");
 const profilePrivacy = document.getElementById("profilePrivacy");
+const sectionPrivacy = ["interestsPrivacy", "contactPrivacy", "birthdayPrivacy"]
+    .map((id) => document.getElementById(id));
+
+// Lock Profile turns the other switches on and greys them out.
+// Each one remembers your own choice and returns to it on unlock.
+function syncLock() {
+    sectionPrivacy.forEach((el) => {
+        if (profilePrivacy.checked) {
+            if (!el.disabled) el.dataset.own = el.checked ? "1" : "";
+            el.checked = true;
+            el.disabled = true;
+        } else if (el.disabled) {
+            el.checked = el.dataset.own === "1";
+            el.disabled = false;
+        }
+    });
+}
+profilePrivacy.addEventListener("change", syncLock);
 
 const form = document.getElementById("editProfileForm");
 const submitButton = document.getElementById("saveProfileButton");
@@ -70,6 +100,9 @@ let currentProfileUrl = "";   // saved profile picture URL
 let currentCoverUrl = "";     // saved cover photo URL
 let originalName = "";        // name loaded from Firestore
 let nameLocked = false;       // true while the 30-day rule applies
+let savedState = null;        // form as it was loaded
+
+let profileLoaded = false;    // Save is blocked until this is true
 
 // ============================================================
 // SMALL LOADING INDICATORS
@@ -92,6 +125,7 @@ if (isSubmitting) {
     submitButton.disabled = false;
     submitButton.classList.remove("submitting");
     submitButton.innerHTML = "<span id=\"saveButtonText\">Save Changes</span>";
+    refreshSave();
 }
 
 }
@@ -124,8 +158,27 @@ let readingCount = 0;
 function setReading(change) {
 readingCount += change;
 const button = document.getElementById("saveProfileButton");
-if (button) button.disabled = readingCount > 0;
+if (button) refreshSave();
 }
+
+// Save Changes is only active when something is different
+function formState() {
+    const values = ["fullName", "gender", "dob", "country", "bio", ...ABOUT_FIELDS]
+        .map((id) => document.getElementById(id).value.trim());
+    const switches = [profilePrivacy, ...sectionPrivacy].map((el) =>
+        el.disabled ? el.dataset.own === "1" : el.checked);
+    return JSON.stringify([values, switches]);
+}
+
+function refreshSave() {
+    if (!submitButton || submitButton.classList.contains("submitting")) return;
+    const changed = savedState !== null &&
+        (Boolean(imageFile) || Boolean(coverFile) || formState() !== savedState);
+    submitButton.disabled = readingCount > 0 || !changed;
+}
+
+["input", "change", "click"].forEach((type) =>
+    document.addEventListener(type, () => setTimeout(refreshSave, 0)));
 
 function setupImagePicker(input, preview, onPick) {
 
@@ -180,8 +233,8 @@ input.addEventListener("change", async (e) => {
 
 }
 
-setupImagePicker(profileImage, profilePreview, (file) => { imageFile = file; });
-setupImagePicker(coverImage, coverPreview, (file) => { coverFile = file; });
+setupImagePicker(profileImage, profilePreview, (file) => { imageFile = file; refreshSave(); });
+setupImagePicker(coverImage, coverPreview, (file) => { coverFile = file; refreshSave(); });
 
 // ============================================================
 // DATE OF BIRTH — MODERN CALENDAR
@@ -230,7 +283,7 @@ if (p) {
     dobText.textContent = p.d + " " + MONTHS[p.m] + " " + p.y;
     dobText.classList.remove("placeholder");
 } else {
-    dobText.textContent = "Select your date of birth";
+    dobText.textContent = "Select date";
     dobText.classList.add("placeholder");
 }
 
@@ -389,7 +442,7 @@ if (changedAt) {
         fullName.disabled = true;
         nameHint.classList.add("locked");
         nameHint.textContent =
-            "🔒 You changed your nick name recently. You can change it again on " +
+            "You changed your nick name recently. You can change it again on " +
             formatDate(unlockAt) + ".";
         return;
     }
@@ -445,13 +498,20 @@ try {
     const g = (data.gender || "").trim().toLowerCase();
     gender.value = g === "male" ? "Male" : g === "female" ? "Female" : "";
 
-    email.value = user.email || "";
+    document.getElementById("currentEmail").textContent = user.email || "";
     setDob(data.dob || "");
     country.value = data.country || "";
     bio.value = data.bio || "";
 
     // Profile privacy
-    profilePrivacy.value = data.profilePrivacy || "public";
+    profilePrivacy.checked = data.profilePrivacy === "friends";
+    sectionPrivacy.forEach((el) => { el.checked = data[el.id] === "friends"; });
+    syncLock();
+
+    ABOUT_FIELDS.forEach((id) => {
+        const value = data[id] || "";
+        document.getElementById(id).value = Array.isArray(value) ? value.join(", ") : value;
+    });
 
     // Images
     if (data.profilePicture) {
@@ -463,6 +523,10 @@ try {
         currentCoverUrl = data.coverPhoto;
         coverPreview.src = data.coverPhoto;
     }
+
+    profileLoaded = true;
+    savedState = formState();
+    refreshSave();
 
 } catch (err) {
 
@@ -543,6 +607,12 @@ form.addEventListener("submit", async (e) => {
 
     e.preventDefault();
 
+    // Never save over a profile that hasn't loaded
+    if (!profileLoaded) {
+        alert("Your profile hasn't loaded yet. Please wait or refresh.");
+        return;
+    }
+
     const user = auth.currentUser;
 
     if (!user) {
@@ -555,14 +625,15 @@ form.addEventListener("submit", async (e) => {
     setSubmitting(true, "Saving...");
 
     let emailVerificationSent = false;
+    let passwordFailed = false;
 
     try {
 
         await reload(user);
 
         // Current image URLs
-        let profilePicture = currentProfileUrl || profilePreview?.src || "";
-        let coverPhoto = currentCoverUrl || "";
+        let profilePicture = currentProfileUrl;
+        let coverPhoto = currentCoverUrl;
 
         // Upload new images (small badge on each image while uploading)
         if (imageFile || coverFile) {
@@ -581,7 +652,7 @@ form.addEventListener("submit", async (e) => {
 
         // Profile privacy
         const profilePrivacyValue =
-            profilePrivacy?.value === "friends" ? "friends" : "public";
+            profilePrivacy?.checked ? "friends" : "public";
 
         // Build the update
         const updates = {
@@ -589,13 +660,30 @@ form.addEventListener("submit", async (e) => {
             dob: dob?.value || "",
             country: country?.value.trim() || "",
             bio: bio?.value.trim() || "",
-            profilePicture,
-            coverPhoto,
             profilePrivacy: profilePrivacyValue
         };
 
+        sectionPrivacy.forEach((el) => {
+            const on = el.disabled ? el.dataset.own === "1" : el.checked;
+            updates[el.id] = on ? "friends" : "public";
+        });
+
+        ABOUT_FIELDS.forEach((id) => {
+            updates[id] = document.getElementById(id).value.trim();
+        });
+        updates.interests = updates.interests.split(",").map((t) => t.trim()).filter(Boolean);
+        updates.zodiac = zodiacSign(updates.dob);
+
+        // Only write image fields when there is a real image
+        if (profilePicture) updates.profilePicture = profilePicture;
+        if (coverPhoto) updates.coverPhoto = coverPhoto;
+
         // Nick name: only when changed AND not locked (once per 30 days)
         const newName = fullName?.value.trim() || "";
+
+        if (!newName && originalName) {
+            throw new Error("Nick name can't be empty.");
+        }
 
         if (newName.length > NAME_MAX_LENGTH) {
             throw new Error("Nick name can't be more than " + NAME_MAX_LENGTH + " characters.");
@@ -616,107 +704,18 @@ form.addEventListener("submit", async (e) => {
 
         await updateDoc(userRef, updates);
 
-        // Change email — verified
-        const newEmail = email?.value.trim() || "";
-        const currentEmail = user.email || "";
+        // Remember what was saved, in case the user stays on this page and retries
+        currentProfileUrl = profilePicture;
+        currentCoverUrl = coverPhoto;
+        imageFile = null;
+        coverFile = null;
 
-        if (
-            newEmail &&
-            newEmail.toLowerCase() !== currentEmail.toLowerCase()
-        ) {
-
-            const currentPassword = prompt(
-                "Enter your current password to change your email:"
-            );
-
-            if (!currentPassword) {
-
-                alert("Email change cancelled. Your other profile changes were saved.");
-
-            } else {
-
-                try {
-
-                    const credential = EmailAuthProvider.credential(
-                        currentEmail,
-                        currentPassword
-                    );
-
-                    await reauthenticateWithCredential(user, credential);
-
-                    // Save pending email first; do NOT replace the active email yet
-                    await updateDoc(userRef, { pendingEmail: newEmail });
-
-                    await verifyBeforeUpdateEmail(user, newEmail);
-
-                    emailVerificationSent = true;
-
-                } catch (err) {
-
-                    console.error("Email Update Error:", err);
-
-                    if (!emailVerificationSent) {
-                        try {
-                            await updateDoc(userRef, { pendingEmail: deleteField() });
-                        } catch (cleanupError) {
-                            console.error("Pending Email Cleanup Error:", cleanupError);
-                        }
-                    }
-
-                    if (
-                        err.code === "auth/wrong-password" ||
-                        err.code === "auth/invalid-credential"
-                    ) {
-                        alert("Your current password is incorrect. Your email was not changed.");
-                    } else if (err.code === "auth/invalid-email") {
-                        alert("The new email address is invalid.");
-                    } else if (err.code === "auth/email-already-in-use") {
-                        alert("That email is already being used by another account.");
-                    } else if (err.code === "auth/requires-recent-login") {
-                        alert("Please log out and log in again before changing your email.");
-                    } else {
-                        alert(err.message || "Email change failed.");
-                    }
-
-                }
-
-            }
-
+        if (updates.nameChangedAt) {
+            originalName = updates.fullName;
+            applyNameRule(updates.nameChangedAt);
         }
 
-        // Change password
-        if (password?.value) {
-
-            try {
-
-                await updatePassword(user, password.value);
-                password.value = "";
-
-            } catch (err) {
-
-                console.error("Password Update Error:", err);
-
-                if (err.code === "auth/requires-recent-login") {
-                    alert("Your password could not be changed. Please log out and log in again, then try again.");
-                } else if (err.code === "auth/weak-password") {
-                    alert("Your new password is too weak. Please choose a stronger password.");
-                } else {
-                    alert(err.message || "Password could not be updated.");
-                }
-
-            }
-
-        }
-
-        // Success message
-        if (emailVerificationSent) {
-            alert(
-                "Profile saved! A verification link has been sent to your new email. After verifying, log in with your username and password. VitalStar will synchronize your email automatically."
-            );
-        } else {
-            alert("Profile updated successfully!");
-        }
-
+        alert("Profile updated successfully!");
         window.location.href = "profile.html";
 
     } catch (err) {
@@ -733,3 +732,76 @@ form.addEventListener("submit", async (e) => {
 });
 
 }
+
+// ============================================================
+// ACCOUNT BUTTONS — each one saves by itself
+// ============================================================
+
+function accountError(err) {
+    const messages = {
+        "auth/wrong-password": "That password is incorrect.",
+        "auth/invalid-credential": "That password is incorrect.",
+        "auth/invalid-email": "That email address is invalid.",
+        "auth/email-already-in-use": "That email is already used by another account.",
+        "auth/weak-password": "Your new password is too weak.",
+        "auth/too-many-requests": "Too many tries. Please wait and try again."
+    };
+    return messages[err.code] || err.message || "Something went wrong.";
+}
+
+function accountAction(buttonId, inputIds, work) {
+    const button = document.getElementById(buttonId);
+    const inputs = inputIds.map((id) => document.getElementById(id));
+
+    async function run() {
+        if (button.disabled) return;
+        const user = auth.currentUser;
+        if (!user) return alert("Please log in first.");
+        const [first, second] = inputs.map((el) => el.value);
+        if (!first || !second) return alert("Please fill in both boxes.");
+
+        const label = button.textContent;
+        button.disabled = true;
+        button.textContent = "Please wait...";
+        try {
+            await work(user, first, second);
+            inputs.forEach((el) => { el.value = ""; });
+        } catch (err) {
+            console.error("Account Error:", err);
+            alert(accountError(err));
+        } finally {
+            button.disabled = false;
+            button.textContent = label;
+        }
+    }
+
+    button.addEventListener("click", run);
+    // Enter should not submit the profile form
+    inputs.forEach((el) => el.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") { e.preventDefault(); run(); }
+    }));
+}
+
+function confirmPassword(user, currentPassword) {
+    return reauthenticateWithCredential(
+        user, EmailAuthProvider.credential(user.email, currentPassword));
+}
+
+accountAction("changeEmailBtn", ["email", "emailPassword"], async (user, newEmail, currentPassword) => {
+    const userRef = doc(db, "users", user.uid);
+    await confirmPassword(user, currentPassword);
+    await updateDoc(userRef, { pendingEmail: newEmail.trim() });
+    try {
+        await verifyBeforeUpdateEmail(user, newEmail.trim());
+    } catch (err) {
+        await updateDoc(userRef, { pendingEmail: deleteField() }).catch(console.error);
+        throw err;
+    }
+    alert("A verification link has been sent to your new email. Open it to finish the change.");
+});
+
+accountAction("changePasswordBtn", ["oldPassword", "password"], async (user, oldPassword, newPassword) => {
+    await confirmPassword(user, oldPassword);
+    await updatePassword(user, newPassword);
+    alert("Password changed.");
+});
