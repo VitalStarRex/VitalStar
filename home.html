@@ -777,31 +777,18 @@ body:has(#videoView:not([hidden])) .bottom-nav{z-index:2001}
 .quick-row a:active{transform:scale(.95)}
 .quick-row a:focus-visible{outline:2px solid var(--vs-cyan);outline-offset:2px}
 
-/* Bigger bottom navigation */
-body{padding-bottom:calc(116px + env(safe-area-inset-bottom))}
-.bottom-nav{height:78px}
-.bottom-nav a .ic{width:29px;height:29px}
-.bottom-nav small{font-size:12px}
-.bottom-nav a.create-btn{flex:0 0 66px;width:66px;height:66px;margin-top:-34px}
-.bottom-nav a.create-btn .plus{transform:scale(1.1)}
-#videoFeed{height:calc(100% - 94px - env(safe-area-inset-bottom))}
-
-/* Bottom navigation style: a colour for each button */
-.bottom-nav a:not(.create-btn){border-radius:18px;padding:8px 2px;margin:0 2px}
-.bottom-nav a:nth-child(1){--nav:var(--vs-cyan)}
-.bottom-nav a:nth-child(2){--nav:var(--vs-green)}
-.bottom-nav a:nth-child(4){--nav:var(--vs-gold)}
-.bottom-nav a:nth-child(5){--nav:var(--vs-pink)}
-.bottom-nav a:not(.create-btn) .ic{color:var(--nav);stroke-width:2.3}
-.bottom-nav a:not(.create-btn):hover,
-.bottom-nav a.active{color:var(--vs-text)}
-.bottom-nav a.active{background:color-mix(in srgb,var(--nav) 18%,transparent)}
+/* Slim, calm bottom navigation */
+.bottom-nav{left:0;right:0;bottom:0;transform:none;width:100%;height:calc(72px + env(safe-area-inset-bottom));padding:5px 8px env(safe-area-inset-bottom);border-radius:0;border-width:1px 0 0}
+body{padding-bottom:calc(102px + env(safe-area-inset-bottom))}
+#videoFeed{height:calc(100% - 72px - env(safe-area-inset-bottom))}
+.bottom-nav a .ic{width:31px;height:31px;stroke-width:2.4}
+.bottom-nav small{font-size:11px;font-weight:700}
+.bottom-nav a.active{color:var(--vs-cyan)}
 .bottom-nav a.active::after{display:none}
-
-/* Footer links as pill buttons */
-.vs-footer nav{gap:8px}
-.vs-footer nav a{padding:12px 18px;border-radius:999px;background:var(--vs-chip);border:1px solid var(--vs-card-border);color:var(--vs-text-soft);font-weight:800}
-.vs-footer nav a:active{transform:scale(.95)}
+.bottom-nav .coin-link .ic{color:currentColor}
+.bottom-nav a.create-btn{flex:0 0 56px;width:56px;height:56px;margin-top:-34px;border-width:4px;box-shadow:none!important}
+.bottom-nav a.create-btn .plus{transform:scale(.85)}
+.vs-footer nav a{font-size:12px;font-weight:600;padding:8px 10px}
 </style>
 </head>
 <body>
@@ -1029,7 +1016,7 @@ document.addEventListener("click", function(event){
 
     <!-- Coins (same route as before: wallet.html) -->
     <a href="wallet.html" class="coin-link">
-        <img class="ic vsc" src="vsc-coin.svg" alt="">
+        <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 7V5.5A1.5 1.5 0 0 0 15.200 4L5 5.800A2.500 2.500 0 0 0 3 8.200"/><rect x="3" y="7" width="18" height="13" rx="3"/><path d="M21 11h-4.500a2.500 2.500 0 0 0 0 5H21"/><path d="M16.8 13.500h.01"/></svg>
         <small>Wallet</small>
     </a>
 
