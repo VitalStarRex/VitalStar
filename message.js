@@ -5,10 +5,7 @@ import {
     query,
     where,
     getDoc,
-    getDocs,
-    doc,
-    deleteDoc,
-    writeBatch
+    doc
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import {
     onAuthStateChanged
@@ -97,13 +94,6 @@ body { padding-bottom: 90px !important; }
     color: #001b10 !important; font-size: 11px; font-weight: 900;
     box-shadow: 0 0 9px rgba(0,255,136,.5);
 }
-.delete-chat-btn {
-    color: #ff6575 !important; background: rgba(255,70,90,.07) !important;
-    border: 1px solid rgba(255,70,90,.12) !important; border-radius: 10px;
-    cursor: pointer; transition: .2s ease;
-}
-.delete-chat-btn:hover { background: rgba(255,70,90,.15) !important; box-shadow: 0 0 12px rgba(255,70,90,.15); }
-
 .empty-state { color: #ffffff !important; background: radial-gradient(circle at center, rgba(0,102,255,.08), transparent 65%); }
 .empty-state h2 { color: #ffffff !important; }
 .empty-state p { color: #7f94ad !important; }
@@ -164,7 +154,6 @@ vitalStarMessagesThemeStyle.textContent = `
         background: linear-gradient(135deg, #6a11cb, #2575fc) !important; color: #ffffff !important;
         box-shadow: 0 3px 8px rgba(75,60,200,.20) !important;
     }
-    html[data-theme="light"] .delete-chat-btn { background: #fff1f3 !important; color: #e63950 !important; border-color: #ffe0e5 !important; }
     html[data-theme="light"] .empty-state {
         background: rgba(255,255,255,.86) !important; color: #20263a !important;
         box-shadow: 0 5px 20px rgba(40,55,100,.06) !important;
@@ -487,7 +476,6 @@ function createChatCard(chat) {
                 ${unreadBadge}
             </div>
         </div>
-        <button class="delete-chat-btn" type="button" title="Delete chat" aria-label="Delete chat">🗑️</button>
     `;
 
     const image = card.querySelector(".profile-picture");
@@ -504,12 +492,6 @@ function createChatCard(chat) {
 
     card.addEventListener("click", () => {
         window.location.href = `chat.html?uid=${encodeURIComponent(chat.otherUserId)}`;
-    });
-
-    card.querySelector(".delete-chat-btn")?.addEventListener("click", event => {
-        event.preventDefault();
-        event.stopPropagation();
-        deleteChat(chat.id, card);
     });
 
     return card;
@@ -637,52 +619,6 @@ window.addEventListener("pagehide", stopAllListeners);
 window.addEventListener("pageshow", event => {
     if (event.persisted) window.location.reload();
 });
-
-/* ==========================================================
-   DELETE CHAT
-   ========================================================== */
-async function deleteChat(chatId, card) {
-    if (!currentUser) return; // still signing in
-
-    const confirmed = confirm("Delete this conversation?\n\nAll messages in this chat will be deleted.");
-    if (!confirmed) return;
-
-    try {
-        card.style.opacity = "0.45";
-        card.style.pointerEvents = "none";
-
-        // Stop the unread listener first so it doesn't error while docs disappear
-        stopListeningToChat(chatId);
-
-        const snapshot = await getDocs(collection(db, "chats", chatId, "messages"));
-
-        let batch = writeBatch(db);
-        let count = 0;
-
-        for (const messageDoc of snapshot.docs) {
-            batch.delete(messageDoc.ref);
-            count++;
-            if (count === 500) {
-                await batch.commit();
-                batch = writeBatch(db);
-                count = 0;
-            }
-        }
-        if (count > 0) await batch.commit();
-
-        await deleteDoc(doc(db, "chats", chatId));
-
-        unreadCounts.delete(chatId);
-        allChats = allChats.filter(chat => chat.id !== chatId);
-        renderChats();
-    } catch (error) {
-        console.error("Delete chat error:", error);
-        card.style.opacity = "1";
-        card.style.pointerEvents = "auto";
-        listenToChat(chatId); // restore listener after a failed delete
-        alert("Unable to delete this conversation.");
-    }
-}
 
 /* ==========================================================
    LOAD PROFILES
