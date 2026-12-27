@@ -881,6 +881,22 @@ body{padding-bottom:calc(102px + env(safe-area-inset-bottom))}
 .logo-css.vs-watermark{opacity:.07;box-shadow:none}
 /* No background logo in dark mode */
 :root[data-theme="dark"] .vs-watermark{display:none}
+
+/* Skeleton loading: soft grey shapes with a moving shine */
+.vs-sk,#feed .vs-loading{background-color:var(--vs-hover);
+    background-image:linear-gradient(100deg,transparent 30%,rgba(160,185,255,.16) 50%,transparent 70%);
+    background-size:200% 100%;animation:vs-shine 1.4s linear infinite}
+@keyframes vs-shine{from{background-position:150% 0}to{background-position:-50% 0}}
+#feed img.vs-loading,#feed video.vs-loading{min-height:260px;width:calc(100% - 16px);color:transparent}
+#feed img,#feed video{transition:opacity .3s}
+.vs-ghost{background:var(--vs-card);border:1px solid var(--vs-card-border);border-radius:18px;margin-top:12px;padding:12px}
+.vs-ghost-head{display:flex;align-items:center;gap:10px}
+.vs-ghost .vs-sk{display:block;height:10px;border-radius:6px}
+.vs-ghost .vs-face{width:44px;height:44px;border-radius:50%}
+.vs-ghost .vs-media{height:220px;border-radius:12px;margin:12px 0}
+.vs-ghost-foot{display:flex;justify-content:space-around}
+.vs-ghost-foot .vs-sk{width:22%}
+@media(prefers-reduced-motion:reduce){.vs-sk,#feed .vs-loading{animation:none}}
 </style>
 </head>
 <body>
@@ -1055,6 +1071,7 @@ document.addEventListener("click", function(event){
     </div>
 
     <!-- 3. FEED -->
+    <div id="vsGhost" aria-hidden="true"><div class="vs-ghost"><div class="vs-ghost-head"><span class="vs-sk vs-face"></span><div style="flex:1"><span class="vs-sk" style="width:45%"></span><span class="vs-sk" style="width:28%;margin-top:8px"></span></div></div><span class="vs-sk" style="width:92%;margin-top:14px"></span><span class="vs-sk" style="width:64%;margin-top:8px"></span><span class="vs-sk vs-media"></span><div class="vs-ghost-foot"><span class="vs-sk"></span><span class="vs-sk"></span><span class="vs-sk"></span></div></div><div class="vs-ghost"><div class="vs-ghost-head"><span class="vs-sk vs-face"></span><div style="flex:1"><span class="vs-sk" style="width:45%"></span><span class="vs-sk" style="width:28%;margin-top:8px"></span></div></div><span class="vs-sk" style="width:92%;margin-top:14px"></span><span class="vs-sk" style="width:64%;margin-top:8px"></span><span class="vs-sk vs-media"></span><div class="vs-ghost-foot"><span class="vs-sk"></span><span class="vs-sk"></span><span class="vs-sk"></span></div></div></div>
     <div id="feed"></div>
 
     <!-- DISCOVER GROUPS (filled by home-groups.js) -->
@@ -1119,6 +1136,63 @@ document.addEventListener("click", function(event){
 
 
 </main>
+
+<script>
+/* Faster feed: show post outlines first, then load each photo/video inside its post */
+(function(){
+    var feed = document.getElementById("feed"), ghost = document.getElementById("vsGhost"), photos = 0;
+
+    function prepare(el){
+        if (el.dataset.vsReady || el.classList.contains("avatar")) return;
+        el.dataset.vsReady = "1";
+        if (el.tagName === "VIDEO") {
+            el.preload = "metadata";
+            if (el.readyState >= 1) return;
+        } else {
+            el.decoding = "async";
+            if (++photos > 2) el.loading = "lazy";   /* first two load right away */
+            if (el.complete && el.naturalWidth) return;
+        }
+        el.classList.add("vs-loading");
+    }
+
+    function done(e){
+        if (e.target.classList) e.target.classList.remove("vs-loading");
+    }
+    feed.addEventListener("load", done, true);
+    feed.addEventListener("loadedmetadata", done, true);
+
+    /* If media fails, keep the grey shape and quietly try again (up to 3 times) */
+    feed.addEventListener("error", function(e){
+        var el = e.target.tagName === "SOURCE" ? e.target.parentNode : e.target;
+        if (!el.classList || !el.classList.contains("vs-loading")) return;
+        var tries = (+el.dataset.vsTries || 0) + 1;
+        el.dataset.vsTries = tries;
+        if (!el.hasAttribute("alt")) el.alt = "";   /* no broken-picture icon */
+        if (tries > 3) return;
+        setTimeout(function(){
+            if (el.tagName === "VIDEO") el.load(); else el.src = el.getAttribute("src");
+        }, tries * 3000);
+    }, true);
+
+    function scan(node){
+        if (node.nodeType !== 1) return;
+        if (node.matches("img,video")) prepare(node);
+        node.querySelectorAll("img,video").forEach(prepare);
+    }
+    function clearGhost(){
+        if (ghost && feed.querySelector(".post-card")) { ghost.remove(); ghost = null; }
+    }
+    new MutationObserver(function(list){
+        list.forEach(function(m){ m.addedNodes.forEach(scan); });
+        clearGhost();
+    }).observe(feed, {childList:true, subtree:true});
+    scan(feed);
+    clearGhost();
+    /* Don't leave outlines forever if there are no posts */
+    setTimeout(function(){ if (ghost) { ghost.remove(); ghost = null; } }, 15000);
+})();
+</script>
 
 <!-- ======================= BOTTOM NAV ======================= -->
 <nav class="bottom-nav" aria-label="Main">
