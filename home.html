@@ -888,7 +888,6 @@ body{padding-bottom:calc(102px + env(safe-area-inset-bottom))}
     background-size:200% 100%;animation:vs-shine 1.4s linear infinite}
 @keyframes vs-shine{from{background-position:150% 0}to{background-position:-50% 0}}
 #feed img.vs-loading,#feed video.vs-loading{min-height:260px;width:calc(100% - 16px);color:transparent}
-#feed img,#feed video{transition:opacity .3s}
 .vs-ghost{background:var(--vs-card);border:1px solid var(--vs-card-border);border-radius:18px;margin-top:12px;padding:12px}
 .vs-ghost-head{display:flex;align-items:center;gap:10px}
 .vs-ghost .vs-sk{display:block;height:10px;border-radius:6px}
@@ -897,6 +896,8 @@ body{padding-bottom:calc(102px + env(safe-area-inset-bottom))}
 .vs-ghost-foot{display:flex;justify-content:space-around}
 .vs-ghost-foot .vs-sk{width:22%}
 @media(prefers-reduced-motion:reduce){.vs-sk,#feed .vs-loading{animation:none}}
+/* Still grey outlines: no moving shine or fading */
+.vs-sk,#feed .vs-loading{animation:none!important;background-image:none!important}
 </style>
 </head>
 <body>
