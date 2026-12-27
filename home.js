@@ -1716,11 +1716,11 @@ auth.onAuthStateChanged(user => {
 
 const cardsContainer = document.getElementById("stories");
 
+/* Every friend is listed here, so the "See all" link is not needed */
+document.querySelector(".friends-head a")?.remove();
+
 /* A friend counts as online if their status says so, or they were seen in the last 2 minutes */
 const ONLINE_WINDOW_MS = 2 * 60 * 1000;
-
-/* How many friend cards to show before the "More" card */
-const MAX_FRIEND_CARDS = 5;
 
 /* Default profile picture */
 const DEFAULT_AVATAR =
@@ -1982,38 +1982,6 @@ function createFriendCard(profile){
     return card;
 }
 
-/* "More" card → opens the full friends list */
-function createMoreCard(){
-
-    const card = document.createElement("div");
-    card.className = "fcard fcard-more";
-
-    const link = document.createElement("a");
-    link.className = "fcard-link";
-    link.href = "myfriends.html";
-    link.setAttribute("aria-label", "More friends");
-
-    const avatar = document.createElement("div");
-    avatar.className = "fcard-avatar";
-    avatar.textContent = "›";
-
-    const name = document.createElement("span");
-    name.className = "fcard-name";
-    name.textContent = "More";
-
-    const status = document.createElement("span");
-    status.className = "fcard-status";
-    status.textContent = "All friends";
-
-    link.appendChild(avatar);
-    link.appendChild(name);
-    link.appendChild(status);
-
-    card.appendChild(link);
-
-    return card;
-}
-
 /* Render the cards */
 async function loadFriendCards(user){
 
@@ -2055,11 +2023,9 @@ async function loadFriendCards(user){
         return b.lastActive - a.lastActive;
     });
 
-    friends.slice(0, MAX_FRIEND_CARDS).forEach(friend => {
+    friends.forEach(friend => {
         cardsContainer.appendChild(createFriendCard(friend));
     });
-
-    cardsContainer.appendChild(createMoreCard());
 }
 
 auth.onAuthStateChanged(async user => {
