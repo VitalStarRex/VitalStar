@@ -21,7 +21,7 @@ noRed.textContent = `
 .pill.fail,.hint.bad{color:#f5c65b!important}
 .pill.fail{background:rgba(245,198,91,.14)!important;border-color:rgba(245,198,91,.35)!important}
 #amountWrap.invalid{border-color:#f5c65b!important;box-shadow:none!important}
-#payBanner[data-type="error"]{color:inherit!important;background:#1d1a10!important;border-color:#f5c65b!important}
+#payBanner[data-type="error"]{color:inherit!important;background:var(--panel)!important;border-color:#f5c65b!important}
 #payBanner[data-type="error"] #payBannerIcon{color:#161200!important;background:#f5c65b!important}
 #statusDot[data-state="bad"]{background:#f5c65b!important;box-shadow:0 0 8px #f5c65b!important}
 `;
