@@ -776,6 +776,32 @@ body:has(#videoView:not([hidden])) .bottom-nav{z-index:2001}
 .quick-row a:hover{filter:brightness(1.15)}
 .quick-row a:active{transform:scale(.95)}
 .quick-row a:focus-visible{outline:2px solid var(--vs-cyan);outline-offset:2px}
+
+/* Bigger bottom navigation */
+body{padding-bottom:calc(116px + env(safe-area-inset-bottom))}
+.bottom-nav{height:78px}
+.bottom-nav a .ic{width:29px;height:29px}
+.bottom-nav small{font-size:12px}
+.bottom-nav a.create-btn{flex:0 0 66px;width:66px;height:66px;margin-top:-34px}
+.bottom-nav a.create-btn .plus{transform:scale(1.1)}
+#videoFeed{height:calc(100% - 94px - env(safe-area-inset-bottom))}
+
+/* Bottom navigation style: a colour for each button */
+.bottom-nav a:not(.create-btn){border-radius:18px;padding:8px 2px;margin:0 2px}
+.bottom-nav a:nth-child(1){--nav:var(--vs-cyan)}
+.bottom-nav a:nth-child(2){--nav:var(--vs-green)}
+.bottom-nav a:nth-child(4){--nav:var(--vs-gold)}
+.bottom-nav a:nth-child(5){--nav:var(--vs-pink)}
+.bottom-nav a:not(.create-btn) .ic{color:var(--nav);stroke-width:2.3}
+.bottom-nav a:not(.create-btn):hover,
+.bottom-nav a.active{color:var(--vs-text)}
+.bottom-nav a.active{background:color-mix(in srgb,var(--nav) 18%,transparent)}
+.bottom-nav a.active::after{display:none}
+
+/* Footer links as pill buttons */
+.vs-footer nav{gap:8px}
+.vs-footer nav a{padding:12px 18px;border-radius:999px;background:var(--vs-chip);border:1px solid var(--vs-card-border);color:var(--vs-text-soft);font-weight:800}
+.vs-footer nav a:active{transform:scale(.95)}
 </style>
 </head>
 <body>
@@ -801,12 +827,12 @@ body:has(#videoView:not([hidden])) .bottom-nav{z-index:2001}
         </a>
 
         <div style="position:relative">
-            <a href="message.html" class="header-circle" aria-label="Messages"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg></a>
+            <a href="message.html" class="header-circle" aria-label="Messages"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width:23px;height:23px;color:var(--vs-cyan)"><path d="M12 3c5 0 9 3.6 9 8.2s-4 8.2-9 8.2c-1.1 0-2.2-.2-3.2-.5L4 20.8l1.3-3.8C3.9 15.5 3 13.5 3 11.2 3 6.6 7 3 12 3z"/><path d="M8 11.2h.01M12 11.2h.01M16 11.2h.01" stroke-width="2.7"/></svg></a>
             <span id="messageBadge" class="badge">0</span>
         </div>
 
         <div style="position:relative">
-            <a href="notifications.html" class="header-circle" aria-label="Notifications"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10 20a2 2 0 0 0 4 0"/></svg></a>
+            <a href="notifications.html" class="header-circle" aria-label="Notifications"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width:23px;height:23px;color:var(--vs-cyan)"><path d="M12 4.5a6 6 0 0 0-6 6c0 4-1.3 5.6-2.2 6.4-.4.4-.1 1.1.5 1.1h15.4c.6 0 .9-.7.5-1.1-.9-.8-2.2-2.4-2.2-6.4a6 6 0 0 0-6-6z"/><path d="M12 4.5V2.8M9.8 20.6a2.4 2.4 0 0 0 4.4 0"/></svg></a>
             <span id="notificationBadge" class="badge">0</span>
         </div>
 
