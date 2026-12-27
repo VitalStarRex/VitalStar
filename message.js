@@ -109,93 +109,14 @@ body { padding-bottom: 90px !important; }
 .empty-state p { color: #7f94ad !important; }
 .empty-icon { filter: drop-shadow(0 0 12px rgba(0,102,255,.25)); }
 
-/* BOTTOM NAV */
-.vitalstar-bottom-nav {
-    position: fixed; left: 0; right: 0; bottom: 0; width: 100%; height: 70px; z-index: 99990;
-    display: flex; align-items: center; justify-content: space-around;
-    background: rgba(5,9,20,.98);
-    border-top: 1px solid rgba(0,102,255,.32);
-    box-shadow: 0 -5px 25px rgba(0,0,0,.45), 0 -1px 12px rgba(0,102,255,.08);
-    backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
-    padding: 0 8px; box-sizing: border-box;
-}
-.vitalstar-bottom-nav a {
-    position: relative; width: 20%; height: 100%;
-    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
-    text-decoration: none; color: #b8c7dc; font-size: 12px;
-    transition: color .2s ease, transform .2s ease;
-}
-.vitalstar-bottom-nav a:hover, .vitalstar-bottom-nav a.active { color: #ffffff; }
-.vitalstar-bottom-nav a.active::before {
-    content: ""; position: absolute; top: 0; width: 32px; height: 3px; border-radius: 0 0 6px 6px;
-    background: linear-gradient(90deg, #1683ff, #ffd700); box-shadow: 0 0 10px rgba(0,102,255,.7);
-}
-.vitalstar-bottom-nav .nav-icon { font-size: 21px; line-height: 1; display: flex; align-items: center; justify-content: center; }
-.vitalstar-bottom-nav small { font-size: 10px; font-weight: 700; letter-spacing: .15px; }
-.vitalstar-bottom-nav .create-btn {
-    width: 58px; height: 58px; margin-top: -28px; border-radius: 50%;
-    background: linear-gradient(135deg, #1683ff, #6b35ff);
-    color: #ffffff; border: 3px solid #050914;
-    box-shadow: 0 0 18px rgba(0,102,255,.55), 0 7px 22px rgba(0,0,0,.4);
-    display: flex; align-items: center; justify-content: center; font-size: 28px;
-    transition: transform .2s ease, box-shadow .2s ease;
-}
-.vitalstar-bottom-nav .create-btn:hover {
-    transform: translateY(-3px) scale(1.04);
-    box-shadow: 0 0 24px rgba(0,102,255,.7), 0 9px 25px rgba(0,0,0,.5);
-}
-.vitalstar-bottom-nav .create-btn small { display: none; }
-
-@media (max-width: 600px) {
-    body { padding-bottom: 78px !important; }
-    .vitalstar-bottom-nav { height: 65px; padding: 0 4px; }
-    .vitalstar-bottom-nav .create-btn { width: 56px; height: 56px; margin-top: -26px; }
-    .vitalstar-bottom-nav .nav-icon { font-size: 20px; }
-    .vitalstar-bottom-nav small { font-size: 9px; }
-}
-
 * { scrollbar-width: thin; scrollbar-color: #17385e #030712; }
 ::-webkit-scrollbar { width: 6px; }
 ::-webkit-scrollbar-track { background: #030712; }
 ::-webkit-scrollbar-thumb { background: #17385e; border-radius: 10px; }
 ::-webkit-scrollbar-thumb:hover { background: #245989; }
 
-/* ==========================================================
-   SMALL NEON LOADER (replaces fullscreen loader)
-   ========================================================== */
-@keyframes vsNeonSpin { to { transform: rotate(360deg); } }
-@keyframes vsNeonPulse {
-    0%, 100% { box-shadow: 0 0 10px rgba(0,255,136,.25), 0 0 22px rgba(22,131,255,.18); }
-    50%      { box-shadow: 0 0 16px rgba(0,255,136,.5),  0 0 34px rgba(22,131,255,.32); }
-}
-@keyframes vsNeonDots { 0%, 80%, 100% { opacity: .25; } 40% { opacity: 1; } }
-.vs-neon-loader {
-    position: fixed; left: 50%; bottom: 88px; z-index: 99980;
-    transform: translateX(-50%) translateY(0);
-    display: inline-flex; align-items: center; gap: 10px;
-    padding: 8px 16px 8px 10px; border-radius: 999px;
-    background: rgba(5,12,24,.92);
-    border: 1px solid rgba(0,255,136,.35);
-    color: #eafff5; font-size: 12px; font-weight: 700; letter-spacing: .3px;
-    backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
-    animation: vsNeonPulse 1.8s ease-in-out infinite;
-    transition: opacity .25s ease, transform .25s ease, visibility .25s ease;
-    pointer-events: none;
-}
-.vs-neon-loader.hide { opacity: 0; visibility: hidden; transform: translateX(-50%) translateY(8px); }
-.vs-neon-ring {
-    width: 22px; height: 22px; border-radius: 50%; box-sizing: border-box;
-    border: 2.5px solid transparent;
-    border-top-color: #00ff88; border-right-color: #1683ff; border-bottom-color: #a855f7;
-    filter: drop-shadow(0 0 4px rgba(0,255,136,.9));
-    animation: vsNeonSpin .8s linear infinite;
-}
-.vs-neon-dots span { animation: vsNeonDots 1.2s infinite; }
-.vs-neon-dots span:nth-child(2) { animation-delay: .2s; }
-.vs-neon-dots span:nth-child(3) { animation-delay: .4s; }
-@media (prefers-reduced-motion: reduce) {
-    .vs-neon-ring, .vs-neon-loader, .vs-neon-dots span { animation-duration: 3s; }
-}
+/* No entry animation, so refreshed cards do not flash */
+.message-card { animation: none !important; }
 `;
 document.head.appendChild(vitalStarThemeStyle);
 
@@ -242,17 +163,6 @@ vitalStarMessagesThemeStyle.textContent = `
     }
     html[data-theme="light"] .empty-state h2 { color: #351477 !important; }
     html[data-theme="light"] .empty-state p { color: #778198 !important; }
-    html[data-theme="light"] .vitalstar-bottom-nav {
-        background: rgba(255,255,255,.97) !important;
-        border-top: 1px solid rgba(40,50,90,.10) !important;
-        box-shadow: 0 -5px 20px rgba(30,40,80,.08) !important;
-    }
-    html[data-theme="light"] .vitalstar-bottom-nav a { color: #727b91 !important; }
-    html[data-theme="light"] .vitalstar-bottom-nav a.active { color: #5c32bb !important; }
-    html[data-theme="light"] .vitalstar-bottom-nav .create-btn { border-color: #ffffff !important; color: #ffffff !important; }
-    html[data-theme="light"] .vs-neon-loader {
-        background: rgba(255,255,255,.96); color: #26304a; border-color: rgba(106,17,203,.28);
-    }
 `;
 document.head.appendChild(vitalStarMessagesThemeStyle);
 
@@ -311,61 +221,6 @@ new MutationObserver(() => {
 }).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
 
 /* ==========================================================
-   BOTTOM NAV
-   ========================================================== */
-function createHomeFooter() {
-    document.querySelector(".bottom-nav")?.remove();
-    document.querySelector(".vitalstar-bottom-nav")?.remove();
-
-    const footer = document.createElement("nav");
-    footer.className = "vitalstar-bottom-nav";
-    footer.setAttribute("aria-label", "VitalStar navigation");
-    footer.innerHTML = `
-        <a href="home.html" class="home-nav" aria-label="Home">
-            <span class="nav-icon">🏠</span><small>Home</small>
-        </a>
-        <a href="users.html" class="explore-nav" aria-label="Explore">
-            <span class="nav-icon">👥</span><small>Explore</small>
-        </a>
-        <a href="create-post.html" class="create-btn" aria-label="Create post">
-            <span class="nav-icon">+</span>
-        </a>
-        <a href="wallet.html" class="finance-nav" aria-label="Finance">
-            <span class="nav-icon">💰</span><small>Finance</small>
-        </a>
-        <a href="profile.html" class="profile-nav" aria-label="Profile">
-            <span class="nav-icon">👤</span><small>Profile</small>
-        </a>
-    `;
-    document.body.appendChild(footer);
-}
-createHomeFooter();
-
-/* ==========================================================
-   SMALL NEON LOADER
-   ========================================================== */
-const neonLoader = document.createElement("div");
-neonLoader.id = "vitalStarLoader";
-neonLoader.className = "vs-neon-loader";
-neonLoader.setAttribute("role", "status");
-neonLoader.setAttribute("aria-live", "polite");
-neonLoader.innerHTML = `
-    <div class="vs-neon-ring"></div>
-    <div>Loading<span class="vs-neon-dots"><span>.</span><span>.</span><span>.</span></span></div>
-`;
-document.body.appendChild(neonLoader);
-
-let loaderHidden = false;
-function hideVitalStarLoader() {
-    if (loaderHidden) return;
-    loaderHidden = true;
-    neonLoader.classList.add("hide");
-    setTimeout(() => neonLoader.remove(), 300);
-}
-// Safety net: never leave the indicator spinning forever
-setTimeout(hideVitalStarLoader, 10000);
-
-/* ==========================================================
    STATE
    ========================================================== */
 const messageList = document.getElementById("messageList");
@@ -381,6 +236,76 @@ let snapshotVersion = 0;
 const chatListeners = new Map();
 const unreadCounts = new Map();
 const profileCache = new Map(); // uid -> { profile, at }
+
+/* ==========================================================
+   PHONE CACHE (show saved chats first, like WhatsApp)
+   ========================================================== */
+const DATA_KEY = "vs_messages_data";   // chat data for message.js
+const PAINT_KEY = "vs_messages_paint"; // ready-made screen for the HTML page
+
+let cacheUid = null;
+let chatsLoaded = false;
+
+function loadCache() {
+    try {
+        const saved = JSON.parse(localStorage.getItem(DATA_KEY));
+        if (!saved?.uid || !Array.isArray(saved.chats)) return;
+
+        cacheUid = saved.uid;
+        allChats = saved.chats;
+
+        for (const chat of allChats) {
+            unreadCounts.set(chat.id, chat.unread || 0);
+            if (chat.fullName !== "Loading...") {
+                // at: 0 means "use it now, but fetch a fresh copy soon"
+                profileCache.set(chat.otherUserId, {
+                    profile: { fullName: chat.fullName, profilePic: chat.profilePic },
+                    at: 0
+                });
+            }
+        }
+    } catch (_) {}
+}
+
+function saveCache() {
+    if (!cacheUid) return;
+    try {
+        const chats = allChats.map(chat => ({
+            id: chat.id,
+            otherUserId: chat.otherUserId,
+            fullName: chat.fullName,
+            profilePic: chat.profilePic,
+            lastMessage: chat.lastMessage || "",
+            lastImage: !!chat.lastImage,
+            lastVideo: !!chat.lastVideo,
+            lastAudio: !!chat.lastAudio,
+            lastTimestamp: getTimestampValue(chat.lastTimestamp),
+            unread: unreadCounts.get(chat.id) || 0
+        }));
+        localStorage.setItem(DATA_KEY, JSON.stringify({ uid: cacheUid, chats }));
+
+        // Don't save a filtered (searched) screen
+        if (!searchInput?.value) {
+            localStorage.setItem(PAINT_KEY, JSON.stringify({
+                css: vitalStarThemeStyle.textContent + vitalStarMessagesThemeStyle.textContent,
+                html: messageList.innerHTML
+            }));
+        }
+    } catch (_) {} // storage full or blocked: the page still works
+}
+
+function clearCache() {
+    try {
+        localStorage.removeItem(DATA_KEY);
+        localStorage.removeItem(PAINT_KEY);
+    } catch (_) {}
+    cacheUid = null;
+    chatsLoaded = false;
+    allChats = [];
+    unreadCounts.clear();
+    profileCache.clear();
+    if (messageList) messageList.innerHTML = "";
+}
 
 /* ==========================================================
    HELPERS
@@ -424,7 +349,12 @@ function formatTime(timestamp) {
 }
 
 function getLastMessageHtml(chat) {
-    if (chat.lastMessage) return escapeHtml(chat.lastMessage);
+    if (chat.lastMessage) {
+        // Show at most 25 characters (Array.from keeps emojis whole)
+        const chars = Array.from(String(chat.lastMessage));
+        const short = chars.length > 25 ? chars.slice(0, 25).join("") + "..." : chars.join("");
+        return escapeHtml(short);
+    }
     if (chat.lastImage) return "🖼️ Photo";
     if (chat.lastVideo) return "🎥 Video";
     if (chat.lastAudio) return "🎤 Voice message";
@@ -562,6 +492,8 @@ function renderEmptyState(icon, title, text) {
 
 function renderChats() {
     if (!messageList) return;
+    // Nothing saved and nothing from the server yet: don't say "No conversations"
+    if (!chatsLoaded && !allChats.length) return;
 
     const search = searchInput?.value?.trim().toLowerCase() || "";
     let chats = [...allChats];
@@ -582,6 +514,7 @@ function renderChats() {
             search ? "No results" : "No conversations",
             search ? "No conversations match your search." : "Start chatting with your friends."
         );
+        saveCache();
         return;
     }
 
@@ -590,6 +523,7 @@ function renderChats() {
 
     messageList.innerHTML = "";
     messageList.appendChild(fragment);
+    saveCache();
 }
 
 function updateUnreadBadge(chatId) {
@@ -616,6 +550,7 @@ function updateUnreadBadge(chatId) {
     } else {
         card.classList.remove("unread-card");
     }
+    saveCache();
 }
 
 /* ==========================================================
@@ -659,15 +594,20 @@ function stopAllListeners() {
     }
     for (const unsubscribe of chatListeners.values()) unsubscribe();
     chatListeners.clear();
-    unreadCounts.clear();
 }
 
 window.addEventListener("pagehide", stopAllListeners);
+// Coming back with the Back button: restart the live updates
+window.addEventListener("pageshow", event => {
+    if (event.persisted) window.location.reload();
+});
 
 /* ==========================================================
    DELETE CHAT
    ========================================================== */
 async function deleteChat(chatId, card) {
+    if (!currentUser) return; // still signing in
+
     const confirmed = confirm("Delete this conversation?\n\nAll messages in this chat will be deleted.");
     if (!confirmed) return;
 
@@ -740,11 +680,16 @@ onAuthStateChanged(auth, user => {
     stopAllListeners();
 
     if (!user) {
+        clearCache();
         window.location.href = "login.html";
         return;
     }
 
     currentUser = user;
+
+    // Never show one person's saved chats to another
+    if (cacheUid && cacheUid !== user.uid) clearCache();
+    cacheUid = user.uid;
 
     const chatsQuery = query(
         collection(db, "chats"),
@@ -753,7 +698,12 @@ onAuthStateChanged(auth, user => {
 
     unsubscribeChats = onSnapshot(
         chatsQuery,
+        { includeMetadataChanges: true },
         async snapshot => {
+            // Weak network: an empty offline answer must not wipe saved chats
+            if (snapshot.metadata.fromCache && snapshot.empty) return;
+            chatsLoaded = true;
+
             const version = ++snapshotVersion;
             const chats = [];
             const activeChatIds = new Set();
@@ -779,7 +729,6 @@ onAuthStateChanged(auth, user => {
 
             allChats = chats;
             renderChats();
-            hideVitalStarLoader();
 
             // Drop listeners for chats that no longer exist
             for (const chatId of [...chatListeners.keys()]) {
@@ -812,8 +761,8 @@ onAuthStateChanged(auth, user => {
         },
         error => {
             console.error("Chats error:", error);
+            if (allChats.length) return; // keep showing saved chats
             renderEmptyState("⚠️", "Unable to load messages", "Check your connection and try again.");
-            hideVitalStarLoader();
         }
     );
 });
@@ -822,3 +771,7 @@ onAuthStateChanged(auth, user => {
    SEARCH
    ========================================================== */
 searchInput?.addEventListener("input", renderChats);
+
+/* Show saved chats straight away, before sign-in finishes */
+loadCache();
+if (allChats.length) renderChats();
