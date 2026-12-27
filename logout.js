@@ -14,6 +14,10 @@ if (logoutBtn) {
 
             await signOut(auth);
 
+            // Remove saved chats from this phone
+            localStorage.removeItem("vs_messages_data");
+            localStorage.removeItem("vs_messages_paint");
+
             alert("Logged out successfully.");
 
             window.location.replace("index.html");
