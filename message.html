@@ -688,84 +688,46 @@ body {
      MESSAGES
 ========================= -->
 
-<main
-    id="messageList"
-    class="message-list">
+<main id="messageList" class="message-list"></main>
 
-    <div class="empty-state">
-
-        <div class="empty-icon">
-            💬
-        </div>
-
-        <div class="empty-title">
-            Loading messages...
-        </div>
-
-        <div class="empty-text">
-            Your conversations will appear here.
-        </div>
-
-    </div>
-
-</main>
+<!-- Paint the saved chats instantly, before Firebase downloads -->
+<script>
+try {
+    const saved = JSON.parse(localStorage.getItem("vs_messages_paint"));
+    if (saved) {
+        const style = document.createElement("style");
+        style.textContent = saved.css;
+        document.head.appendChild(style);
+        document.getElementById("messageList").innerHTML = saved.html;
+    }
+} catch (e) {}
+</script>
 
 
 <!-- =========================
      BOTTOM NAV
 ========================= -->
 
-<nav class="bottom-nav">
+<style>
+.vs-foot { position: fixed; left: 0; right: 0; bottom: 0; height: 72px; z-index: 99990;
+    display: flex; background: #0e1736; border-top: 1px solid #26468f; }
+.vs-foot a { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 4px; text-decoration: none; color: #8494c4; font-size: 12px; font-weight: 700; }
+.vs-foot svg { width: 27px; height: 27px; }
+.vs-foot a.on { color: #1ec8ff; }
+.vs-foot .vs-plus span { width: 58px; height: 58px; margin-top: -34px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center; color: #fff;
+    background: linear-gradient(135deg, #2563ff, #7c3aed); border: 4px solid #0a1026; }
+html[data-theme="light"] .vs-foot { background: #fff; border-top-color: #dde3f3; }
+html[data-theme="light"] .vs-foot .vs-plus span { border-color: #fff; }
+</style>
 
-    <a
-        href="home.html"
-        class="nav-item">
-
-        <span>🏠</span>
-        <small>Home</small>
-
-    </a>
-
-
-    <a
-        href="users.html"
-        class="nav-item">
-
-        <span>👥</span>
-        <small>Friends</small>
-
-    </a>
-
-
-    <a
-        href="create-post.html"
-        class="create-btn"
-        aria-label="Create post">
-
-        +
-
-    </a>
-
-
-    <a
-        href="general-room.html"
-        class="nav-item active">
-
-        <span>💬</span>
-        <small>Chat</small>
-
-    </a>
-
-
-    <a
-        href="profile.html"
-        class="nav-item">
-
-        <span>👤</span>
-        <small>Profile</small>
-
-    </a>
-
+<nav class="vs-foot" aria-label="VitalStar navigation">
+    <a href="home.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v11h5v-6h4v6h5V10"/></svg>Home</a>
+    <a href="users.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg>Explore</a>
+    <a href="create-post.html" class="vs-plus" aria-label="Create post"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span></a>
+    <a href="wallet.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h15a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V7a3 3 0 013-3h11v3M16 14h1"/></svg>Wallet</a>
+    <a href="profile.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>Profile</a>
 </nav>
 
 
@@ -775,6 +737,10 @@ body {
 
 
 
+  <script type="module" src="./auth-guard.js"></script>
+  <script type="module" src="./presence.js"></script>
+  <script type="module" src="./activity.js"></script>
+  <script type="module" src="./gift-popup.js"></script>
   <script type="module" src="./message.js"></script>
 </body>
 </html>
