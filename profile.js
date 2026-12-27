@@ -1184,8 +1184,9 @@ function createFriendButton() {
         button.className = "friend-add";
         button.innerHTML = "Add Friend";
 
-        // The Add Friend button was removed from the page, so this
-        // element stays detached (it is never shown).
+        // Sits beside Follow and Message, also on private profiles
+        button.style.display = "none";
+        document.querySelector(".buttons")?.insertBefore(button, messageButton);
     }
 
     return button;
@@ -1212,6 +1213,13 @@ function showProfileElements() {
 
     if (tabs)
         tabs.style.display = "";
+
+    // Undo the hiding done for a private profile
+    const open = tabs?.querySelector('[aria-selected="true"]')?.dataset.tab;
+    const about = $("tab-about");
+
+    if (about)
+        about.style.display = open === "about" ? "flex" : "none";
 }
 
 function showPrivateProfileMessage() {
@@ -1736,6 +1744,8 @@ async function removeFriend() {
 
         if (!removed)
             alert("The friendship could not be found.");
+        else
+            await loadProfile();
 
     } catch (error) {
 
@@ -2016,6 +2026,83 @@ function fillAbout(data, viewingOwn) {
 
 
 // ============================================================
+// LOCKS: shown where a friends-only detail is hidden
+// ============================================================
+
+const LOCK_SVG = `<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none;vertical-align:-2px;margin-right:5px"><path d="M6 11h12v10H6zM8 11V7a4 4 0 0 1 8 0v4"/></svg>`;
+
+const LOCKED_ROWS = {
+    interestsPrivacy: ["favMusic", "favMovies", "favSports", "favGames"],
+    contactPrivacy: ["website", "instagram", "youtube", "tiktok", "twitter", "email"]
+};
+
+function lockBadge(box, position){
+
+    if(!box){
+        return;
+    }
+
+    const badge = document.createElement("span");
+    badge.className = "vs-lock-badge";
+    badge.title = "Friends only";
+    badge.innerHTML = LOCK_SVG;
+    badge.style.cssText = "position:absolute;z-index:3;display:grid;place-items:center;" +
+        "width:28px;height:28px;padding-left:5px;border-radius:50%;" +
+        "background:rgba(8,10,30,.82);color:#fff;" + position;
+    box.appendChild(badge);
+}
+
+function clearLocks(){
+
+    document.querySelectorAll(".vs-lock-badge").forEach(badge => badge.remove());
+
+    document.querySelectorAll("[data-locked]").forEach(el => {
+        el.innerHTML = el.dataset.about === "interests"
+            ? `<span class="na">No interests added yet.</span>` : "Not added";
+        delete el.dataset.locked;
+    });
+}
+
+function showLocks(data){
+
+    const lock = el => {
+        if(el){
+            el.innerHTML = `<span class="na">${LOCK_SVG}Friends only</span>`;
+            el.dataset.locked = "true";
+        }
+    };
+
+    Object.entries(LOCKED_ROWS).forEach(([setting, keys]) => {
+        if(data[setting] === "friends"){
+            keys.forEach(key => {
+                const el = document.querySelector(`[data-about="${key}"]`);
+                el?.removeAttribute("href");
+                lock(el);
+            });
+        }
+    });
+
+    if(data.interestsPrivacy === "friends"){
+        const box = $("aboutInterests");
+        lock(box);
+        if(box) box.dataset.about = "interests";
+    }
+
+    if(data.birthdayPrivacy === "friends" && dob){
+        dob.innerHTML = `Birthday ${LOCK_SVG}`;
+    }
+
+    if(data.photoPrivacy === "friends"){
+        lockBadge(profileImage?.parentElement, "right:0;bottom:0");
+    }
+
+    if(data.coverPrivacy === "friends"){
+        lockBadge(coverImage?.parentElement, "right:12px;bottom:12px");
+    }
+}
+
+
+// ============================================================
 // LOAD PROFILE
 // ============================================================
 
@@ -2086,6 +2173,8 @@ async function loadProfile() {
             await checkViewerIsAdmin(currentUser.uid) ||
             await checkIfFriends(currentUser.uid, profileUid);
 
+        clearLocks();
+
         if (!seesAll) {
 
             const hide = (setting, fields) => {
@@ -2098,7 +2187,11 @@ async function loadProfile() {
             hide("photoPrivacy", ["profilePicture", "photoURL", "profileImage", "avatar", "photo"]);
             hide("coverPrivacy", ["coverPicture", "coverPhoto", "coverImage", "coverURL"]);
             hide("birthdayPrivacy", ["dob", "dateOfBirth", "zodiac", "zodiacSign"]);
-            hide("interestsPrivacy", ["interests", "hobbies"]);
+            hide("interestsPrivacy", ["interests", "hobbies",
+                "favMusic", "favoriteMusic", "music",
+                "favMovies", "favoriteMovies", "movies",
+                "favSports", "favoriteSports", "sports",
+                "favGames", "favoriteGames", "games"]);
             hide("contactPrivacy", ["website", "site", "instagram", "youtube",
                 "tiktok", "twitter", "x", "email"]);
         }
@@ -2213,6 +2306,9 @@ async function loadProfile() {
         }
 
         fillAbout(data, viewingOwnProfile);
+
+        if (!seesAll)
+            showLocks(data);
 
         removeLoadingIndicator();
 
