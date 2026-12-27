@@ -1798,47 +1798,28 @@ async function getPresence(uid){
     return result;
 }
 
-/* Accepted friends (both directions) */
+/* Current friends, from the "friends" collection */
 async function getAcceptedFriends(uid){
 
     const friendIds = new Set();
 
     try{
 
-        const sentSnapshot = await getDocs(query(
-            collection(db, "friendRequests"),
-            where("from", "==", uid),
-            where("status", "==", "accepted")
+        const snapshot = await getDocs(query(
+            collection(db, "friends"),
+            where("users", "array-contains", uid)
         ));
 
-        sentSnapshot.forEach(requestDoc => {
-            const data = requestDoc.data();
-            if(data.to){
-                friendIds.add(data.to);
-            }
+        snapshot.forEach(friendDoc => {
+            (friendDoc.data().users || []).forEach(id => {
+                if(id !== uid){
+                    friendIds.add(id);
+                }
+            });
         });
 
     }catch(error){
-        console.warn("Sent friends query failed:", error);
-    }
-
-    try{
-
-        const receivedSnapshot = await getDocs(query(
-            collection(db, "friendRequests"),
-            where("to", "==", uid),
-            where("status", "==", "accepted")
-        ));
-
-        receivedSnapshot.forEach(requestDoc => {
-            const data = requestDoc.data();
-            if(data.from){
-                friendIds.add(data.from);
-            }
-        });
-
-    }catch(error){
-        console.warn("Received friends query failed:", error);
+        console.warn("Friends query failed:", error);
     }
 
     return [...friendIds];
