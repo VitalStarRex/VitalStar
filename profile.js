@@ -1552,10 +1552,15 @@ async function updateFriendButton() {
         setFriendState(button, "add", "Add Friend");
 }
 
+// True while a request is being sent, so extra taps are ignored
+let sendingRequest = false;
+
 async function sendFriendRequest() {
 
-    if (!currentUser || !profileUid || currentUser.uid === profileUid)
+    if (sendingRequest || !currentUser || !profileUid || currentUser.uid === profileUid)
         return;
+
+    sendingRequest = true;
 
     const button = createFriendButton();
 
@@ -1564,16 +1569,21 @@ async function sendFriendRequest() {
 
     try {
 
-        if (await findPendingRequest(currentUser.uid, profileUid)) {
-
-            requestSent = true;
+        // Already friends, or a request is waiting in either direction
+        if (
+            await checkIfFriends(currentUser.uid, profileUid) ||
+            await findPendingRequest(currentUser.uid, profileUid) ||
+            await findPendingRequest(profileUid, currentUser.uid)
+        ) {
 
             await updateFriendButton();
 
             return;
         }
 
-        const requestRef = doc(collection(db, "friendRequests"));
+        // One fixed ID per sender and receiver, so there can't be two copies
+        const requestRef =
+            doc(db, "friendRequests", `${currentUser.uid}_${profileUid}`);
 
         await setDoc(requestRef, {
             from: currentUser.uid,
@@ -1597,6 +1607,10 @@ async function sendFriendRequest() {
         alert("Unable to send friend request.");
 
         await updateFriendButton();
+
+    } finally {
+
+        sendingRequest = false;
     }
 }
 
