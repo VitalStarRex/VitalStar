@@ -2471,18 +2471,13 @@ function renderVisiblePosts() {
         seeMore.type = "button";
         seeMore.id = "seeMorePostsBtn";
         seeMore.className = "view-more-btn";
-        seeMore.innerHTML = "View More Posts";
+        seeMore.innerHTML = "View All";
 
+        // Shows the rest of the posts here, without leaving the profile
         seeMore.addEventListener("click", () => {
-
-            if (!profileUid)
-                return;
-
-            seeMore.disabled = true;
-            seeMore.innerHTML = "Opening...";
-
-            window.location.href =
-                `user-posts.html?uid=${encodeURIComponent(profileUid)}`;
+            seeMore.remove();
+            allProfilePosts.slice(10).forEach(renderPostCard);
+            showMyLikes();
         });
 
         gallery.appendChild(seeMore);
