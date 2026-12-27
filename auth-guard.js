@@ -96,6 +96,14 @@ async function loadHidden() {
     }
   }));
 
+  // Never hide your own picture, even if another record has the same link
+  const me = auth.currentUser?.uid;
+  if (me) {
+    const mine = (await getDoc(doc(db, "users", me))).data();
+    hidden.delete(mine?.profilePicture);
+    hidden.delete(mine?.photoURL);
+  }
+
   if (!hidden.size) return;
 
   // Pictures already on the page, then any added or changed later
@@ -125,7 +133,8 @@ let started = false;
 
 onAuthStateChanged(auth, (user) => {
 
-  if (!user) {
+  // Add data-no-redirect to a page's <body> to let visitors stay on it
+  if (!user && !document.body.hasAttribute("data-no-redirect")) {
     window.location.href = "login.html";
     return;
   }
