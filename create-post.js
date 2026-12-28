@@ -11,6 +11,7 @@
 // ============================================================
 
 import { auth, db } from "./firebase.js";
+import { hasEdits, makeVideo, stopPreview, showProgress, hideProgress } from "./post-editor.js";
 
 import {
     onAuthStateChanged
@@ -59,32 +60,6 @@ const postButton =
 
 
 // ============================================================
-// POSTING STATUS
-// ============================================================
-
-const postStatus =
-    document.createElement("div");
-
-postStatus.id = "postStatus";
-
-postStatus.style.display = "none";
-postStatus.style.textAlign = "center";
-postStatus.style.marginTop = "10px";
-postStatus.style.padding = "8px";
-postStatus.style.fontSize = "14px";
-postStatus.style.fontWeight = "bold";
-postStatus.style.color = "#1877f2";
-
-if (postButton) {
-
-    postButton.parentNode.appendChild(
-        postStatus
-    );
-
-}
-
-
-// ============================================================
 // POSTING STATE
 // ============================================================
 
@@ -96,29 +71,12 @@ function setPostingState(isPosting) {
 
     postButton.disabled = isPosting;
 
-    if (isPosting) {
+    // Shows the thin progress line under the header
+    document.body.classList.toggle("posting", isPosting);
 
-        postButton.textContent =
-            "⏳ Posting...";
-
-        postStatus.style.display =
-            "block";
-
-        postStatus.textContent =
-            "Uploading your post, please wait...";
-
-    } else {
-
-        postButton.textContent =
-            "🚀 Post";
-
-        postStatus.style.display =
-            "none";
-
-        postStatus.textContent =
-            "";
-
-    }
+    postButton.innerHTML = isPosting
+        ? '<span class="spinner"></span>Posting...'
+        : "🚀 Post";
 
 }
 
@@ -274,6 +232,14 @@ async function uploadToCloudinary(file) {
             : "image";
 
 
+    // Last check before uploading: images 4 MB, videos 20 MB
+    const limit = type === "video" ? 20 : 4;
+
+    if (file.size > limit * 1024 * 1024) {
+        throw new Error(`Your ${type} is too big. The maximum is ${limit} MB.`);
+    }
+
+
     const formData =
         new FormData();
 
@@ -286,40 +252,40 @@ async function uploadToCloudinary(file) {
 
     formData.append(
         "upload_preset",
-        "vitalstar_upload"
+        "Vitalstar-post"
     );
 
 
-    const response =
-        await fetch(
-            `https://api.cloudinary.com/v1_1/m0scmqqv/${type}/upload`,
-            {
-                method: "POST",
-                body: formData
+    // XMLHttpRequest (not fetch) because it reports upload progress
+    return new Promise((resolve, reject) => {
+
+        const request = new XMLHttpRequest();
+
+        request.open("POST", `https://api.cloudinary.com/v1_1/xwsjw3eb/${type}/upload`);
+
+        request.responseType = "json";
+
+        request.upload.onprogress = (event) => {
+            if (event.lengthComputable) {
+                showProgress("Uploading...", event.loaded / event.total * 100);
             }
-        );
+        };
 
+        request.onload = () => {
+            const data = request.response;
+            if (request.status === 200 && data?.secure_url) {
+                resolve(data.secure_url);
+            } else {
+                console.error("Cloudinary upload error:", data);
+                reject(new Error(data?.error?.message || "Media upload failed."));
+            }
+        };
 
-    const data =
-        await response.json();
+        request.onerror = () => reject(new Error("Network problem. Please try again."));
 
+        request.send(formData);
 
-    if (!response.ok || !data.secure_url) {
-
-        console.error(
-            "Cloudinary upload error:",
-            data
-        );
-
-        throw new Error(
-            data?.error?.message ||
-            "Media upload failed."
-        );
-
-    }
-
-
-    return data.secure_url;
+    });
 
 }
 
@@ -389,9 +355,16 @@ window.createPost = async function () {
     // --------------------------------------------------------
 
     setPostingState(true);
+    stopPreview();
 
 
     try {
+
+        // Make the edited video first (needs the tap for sound)
+        const edited =
+            (imageFile || videoFile) && hasEdits()
+                ? await makeVideo()
+                : null;
 
         // ====================================================
         // GET USER PROFILE
@@ -431,7 +404,17 @@ window.createPost = async function () {
         let videoUrl = "";
 
 
-        if (imageFile) {
+        if (edited) {
+
+            // Cloudinary serves it as MP4 so every phone can play it
+            videoUrl =
+                (await uploadToCloudinary(edited))
+                    .replace(/\.\w+$/, ".mp4");
+
+        }
+
+
+        if (imageFile && !edited) {
 
             imageUrl =
                 await uploadToCloudinary(
@@ -441,7 +424,7 @@ window.createPost = async function () {
         }
 
 
-        if (videoFile) {
+        if (videoFile && !edited) {
 
             videoUrl =
                 await uploadToCloudinary(
@@ -564,8 +547,7 @@ window.createPost = async function () {
 
 
         // Redirect to home
-        window.location.href =
-            "home.html";
+        window.location.replace("home.html");
 
 
     } catch (error) {
@@ -581,10 +563,8 @@ window.createPost = async function () {
             "Something went wrong. Please try again."
         );
 
-
-    } finally {
-
-        // Stop posting state
+        // Turn the button back on only if posting failed
+        hideProgress();
         setPostingState(false);
 
     }
