@@ -35,7 +35,7 @@ const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
 const IMAGE_EXTENSIONS = /\.(jpe?g|png|webp)$/i;
 
 // Extra "About" fields: the input id is also the Firestore field name
-const ABOUT_FIELDS = ["city", "hometown", "languages", "relationship", "interests", "favMusic", "favMovies", "favSports", "favGames", "website", "instagram", "youtube", "tiktok", "twitter"];
+const ABOUT_FIELDS = ["city", "hometown", "languages", "relationship", "interests", "favMusic", "favMovies", "favSports", "favGames", "website", "facebook", "instagram", "youtube", "tiktok", "twitter"];
 
 function zodiacSign(dobValue) {
     const [, month, day] = (dobValue || "").split("-").map(Number);
@@ -64,7 +64,7 @@ const country = document.getElementById("country");
 const bio = document.getElementById("bio");
 const password = document.getElementById("password");
 const profilePrivacy = document.getElementById("profilePrivacy");
-const sectionPrivacy = ["photoPrivacy", "coverPrivacy", "interestsPrivacy", "contactPrivacy", "birthdayPrivacy"]
+const sectionPrivacy = ["aboutPrivacy", "postsPrivacy", "groupsPrivacy", "statusPrivacy"]
     .map((id) => document.getElementById(id));
 
 // Lock Profile turns the other switches on and greys them out.
