@@ -268,6 +268,12 @@ if (videoInput) {
 // CLOUDINARY UPLOAD
 // ============================================================
 
+// The copy made when the file was picked, or the file itself if there is none
+function keptFile(input, file) {
+    return input.copy ? input.copy.catch(() => file) : file;
+}
+
+
 // Weak networks drop uploads, so try up to 3 times before giving up
 async function uploadToCloudinary(picked) {
 
@@ -504,7 +510,7 @@ window.createPost = async function () {
 
             imageUrl =
                 await uploadToCloudinary(
-                    imageFile
+                    await keptFile(imageInput, imageFile)
                 );
 
         }
@@ -514,7 +520,7 @@ window.createPost = async function () {
 
             videoUrl =
                 await uploadToCloudinary(
-                    videoFile
+                    await keptFile(videoInput, videoFile)
                 );
 
             if (changes) {
