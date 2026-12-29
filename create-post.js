@@ -268,7 +268,31 @@ if (videoInput) {
 // CLOUDINARY UPLOAD
 // ============================================================
 
-async function uploadToCloudinary(file) {
+// Weak networks drop uploads, so try up to 3 times before giving up
+async function uploadToCloudinary(picked) {
+
+    // Copy the file into memory first. Android can lose access to a picked
+    // file, which looks exactly like a network error during upload.
+    let file;
+    try {
+        file = new File([await picked.arrayBuffer()], picked.name, { type: picked.type });
+    } catch (error) {
+        throw new Error("Your phone could not read this file. Pick it again, from your Gallery or Files app.");
+    }
+
+    for (let attempt = 1; ; attempt++) {
+        try {
+            return await sendToCloudinary(file);
+        } catch (error) {
+            if (!error.network || attempt === 3) throw error;
+            showProgress(`Connection lost. Trying again (${attempt + 1} of 3)...`);
+            await new Promise((done) => setTimeout(done, 3000));
+        }
+    }
+}
+
+
+async function sendToCloudinary(file) {
 
     const type =
         file.type.startsWith("video")
@@ -311,8 +335,11 @@ async function uploadToCloudinary(file) {
 
         request.responseType = "json";
 
+        let sent = 0;
+
         request.upload.onprogress = (event) => {
             if (event.lengthComputable) {
+                sent = Math.round(event.loaded / event.total * 100);
                 showProgress("Uploading...", event.loaded / event.total * 100);
             }
         };
@@ -327,7 +354,10 @@ async function uploadToCloudinary(file) {
             }
         };
 
-        request.onerror = () => reject(new Error("Network problem. Please try again."));
+        request.onerror = () => reject(Object.assign(
+            new Error("The upload was blocked before it reached the server. (" + file.type + ", " + (file.size / 1048576).toFixed(1) + " MB, sent " + sent + "%)"),
+            { network: true }
+        ));
 
         request.send(formData);
 
