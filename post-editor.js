@@ -82,7 +82,7 @@ document.head.insertAdjacentHTML("beforeend", `<style>
 .vx-rail{width:62px;overflow-y:auto;display:flex;flex-direction:column;gap:6px}
 .vx .vx-rail button{padding:6px 0;font-size:10px}.vx-rail b{display:block;font-size:18px}
 .vx-time{display:flex;gap:8px;align-items:center;padding:6px 8px;font-size:12px}.vx-time input{flex:1;min-width:0}
-.vx-strip{display:flex;gap:3px;overflow-x:auto;padding:0 8px 6px;min-height:46px}
+.vx-strip{display:none!important}.vx-strip{display:flex;gap:3px;overflow-x:auto;padding:0 8px 6px;min-height:46px}
 .vx .vx-strip button{height:40px;min-width:76px;overflow:hidden;white-space:nowrap;border:2px solid transparent}
 .vx .vx-strip button.on{border-color:#fff}
 .vx-panel{height:28dvh;overflow-y:auto;padding:8px;background:#111;display:flex;flex-wrap:wrap;gap:8px;align-content:flex-start}
@@ -91,17 +91,33 @@ document.head.insertAdjacentHTML("beforeend", `<style>
 .vx-panel input[type=text],.vx-panel textarea{width:100%;padding:8px;border-radius:8px;border:1px solid #444;background:#1c1c1c;color:#fff;font-size:15px}
 .vx-panel small{width:100%;color:#aaa}
 .vx-msg{position:absolute;left:0;right:0;top:52px;text-align:center;pointer-events:none;font-size:13px;text-shadow:0 0 4px #000}
+.vx-load{position:fixed;inset:0;z-index:3000;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.7)}
+.vx-load[hidden]{display:none}
+.vx-card{width:210px;padding:24px 16px;border-radius:24px;background:#16161c;border:1px solid #2c2c38;color:#fff;text-align:center;font-weight:700;font-size:14px}
+.vx-ring{position:relative;width:96px;height:96px;margin:0 auto 14px}
+.vx-ring i{position:absolute;inset:0;border-radius:50%;background:conic-gradient(#19c8ff,#a23bff calc(var(--p)*1%),#2c2c38 0);-webkit-mask:radial-gradient(farthest-side,transparent 80%,#000 81%);mask:radial-gradient(farthest-side,transparent 80%,#000 81%)}
+.vx-ring b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:20px}
+.spin-only .vx-ring i{animation:vxspin .9s linear infinite}
+@keyframes vxspin{to{transform:rotate(360deg)}}
+.vx-stage{flex-direction:column;padding:0 10px}
+.vx-view{min-height:0}
+.vx .vx-rail{width:100%;flex-direction:row;order:2;justify-content:space-around;padding:8px 0}
+.vx .vx-rail button{min-width:58px;background:transparent}
+.vx .vx-rail button.on{background:#242424;color:#19c8ff}
+.vx-panel{height:22dvh;border-radius:22px 22px 0 0;padding:14px}
+.vx button{border-radius:14px}
+.vx #vxDone{background:linear-gradient(135deg,#1a5dff,#7a3cff);padding:8px 20px}
+.vx input[type=range]{accent-color:#19c8ff}
 </style>`);
 
 document.querySelector(".upload-buttons").insertAdjacentHTML("afterend", `
-<button type="button" class="vx-open" id="vxOpen" hidden>${icon("scissors")} Edit</button>
-<button type="button" class="vx-open" id="vxDraft" hidden>${icon("folder")} Open saved draft</button>
-<div class="bar" id="bar" hidden><span id="barText"></span><progress id="barFill" max="100" value="0"></progress></div>`);
+<button type="button" class="vx-open" id="vxOpen" hidden>${icon("scissors")} Edit</button>`);
 
 document.body.insertAdjacentHTML("beforeend", `
+<div class="vx-load" id="vxLoad" hidden role="status"><div class="vx-card"><div class="vx-ring"><i></i><b id="vxPercent"></b></div><span id="vxLabel"></span></div></div>
 <div class="vx" id="vx" hidden>
   <div class="vx-top"><button id="vxClose">Don't edit</button><button id="vxUndo" aria-label="Undo">${icon("undo")}</button><button id="vxRedo" aria-label="Redo">${icon("redo")}</button><span></span>
-    <button id="vxSave">Save draft</button><button id="vxDone" class="on">Done</button></div>
+    <button id="vxDone" class="on">Done</button></div>
   <div class="vx-msg" id="vxMsg"></div>
   <div class="vx-stage"><div class="vx-view"><canvas id="vxCanvas" width="720" height="1280"></canvas></div><div class="vx-rail" id="vxRail"></div></div>
   <div class="vx-time"><button id="vxPlay" aria-label="Play">${icon("play")}</button><input type="range" id="vxSeek" min="0" max="1" step="0.01" value="0"><span id="vxClock"></span></div>
@@ -117,16 +133,32 @@ const prev = document.createElement("canvas");   // end of the previous clip
 const soft = document.createElement("canvas");  // blurred background
 let lastId = null, prevId = null;
 
-export function showProgress(text, percent) {
-    const label = `${text} ${Math.round(percent)}%`;
-    $("bar").hidden = false;
-    $("barText").textContent = label;
-    $("barFill").value = percent;
-    $("vxMsg").textContent = label;
+// percent = null means the step cannot be measured, so the ring just spins
+export function showProgress(text, percent = null) {
+    const box = $("vxLoad"), known = percent !== null;
+    const value = known ? Math.round(clamp(percent, 0, 100)) : 0;
+    box.hidden = false;
+    box.classList.toggle("spin-only", !known);
+    box.style.setProperty("--p", known ? value : 25);
+    $("vxPercent").textContent = known ? `${value}%` : "";
+    $("vxLabel").textContent = text;
 }
 export function hideProgress() {
-    $("bar").hidden = true;
-    $("vxMsg").textContent = "";
+    $("vxLoad").hidden = true;
+}
+
+// Reads the file piece by piece so there is a real percentage to show
+async function readFile(file, label) {
+    showProgress(label, 0);
+    if (!file.stream) return;
+    const reader = file.stream().getReader();
+    let done = 0;
+    for (;;) {
+        const part = await reader.read();
+        if (part.done) return;
+        done += part.value.length;
+        showProgress(label, done / file.size * 100);
+    }
 }
 export function stopPreview() {
     playing?.abort();
@@ -223,6 +255,8 @@ async function addClips(files) {
         if (file.size > 200 * 1024 * 1024) { alert("Each file must be under 200 MB."); continue; }
         const clip = newClip(file, type, 5);
         try {
+            await readFile(file, type === "video" ? "Loading video..." : "Loading photo...");
+            showProgress("Preparing...");
             const item = await load(clip, type);
             if (type === "video") {
                 clip.dur = item.el.duration;
@@ -478,7 +512,7 @@ async function play({ record = false } = {}) {
             stream.addTrack(output.stream.getAudioTracks()[0]);
             const type = ["video/mp4;codecs=avc1,mp4a.40.2", "video/webm;codecs=vp8,opus", "video/webm"]
                 .find((x) => MediaRecorder.isTypeSupported(x));
-            // Keep the file under the 20 MB upload limit
+            // Keeps made videos well under the upload limit
             const bits = Math.floor(Math.min(P.quality > 480 ? 2500000 : 1200000, 17 * 8e6 / length - 128000));
             recorder = new MediaRecorder(stream, { mimeType: type, videoBitsPerSecond: bits, audioBitsPerSecond: 128000 });
             recorder.ondataavailable = (e) => chunks.push(e.data);
@@ -568,6 +602,17 @@ async function makePhoto() {
     return new File([result], "post.jpg", { type: "image/jpeg" });
 }
 
+export const ready = () => loading;
+
+// Only trimmed or rotated: Cloudinary can do that, so the phone records nothing
+export function serverEdit() {
+    const c = P?.clips[0];
+    if (!c || c.type !== "video" || P.layers.length || P.song || c.filter !== "None") return null;
+    const parts = [`so_${c.start.toFixed(1)},eo_${c.end.toFixed(1)}`];
+    if (c.rotate) parts.push(`a_${c.rotate}`);
+    return parts.join("/");
+}
+
 export async function makeVideo() {
     await loading;
     if (isStill()) return makePhoto();
@@ -629,24 +674,28 @@ function slider(label, target, key, min, max, stepSize = 0.05, after) {
     input.onchange = () => { commit(); strip(); };
 }
 
-function picker(mark, label, accept, fn, extra = {}) {
-    button(label, () => {
-        stopPreview();
-        const input = Object.assign(document.createElement("input"), { type: "file", accept, ...extra });
-        input.onchange = async () => {
-            if (!input.files.length) return;
-            $("vxMsg").textContent = "Loading...";
-            try {
-                await fn([...input.files]);
-                commit();
-            } catch (error) {
-                alert("Could not add that file. " + error.message);
-            }
-            $("vxMsg").textContent = "";
-            refresh();
-        };
-        input.click();
-    }, false, mark);
+function pickSound() {
+    stopPreview();
+    unlockAudio();
+    const input = Object.assign(document.createElement("input"), { type: "file", accept: "audio/*" });
+    input.onchange = async () => {
+        const file = input.files[0];
+        if (!file) return;
+        try {
+            await readFile(file, "Adding sound...");
+            showProgress("Preparing sound...");
+            await decode(file);
+            P.song = { file, name: file.name, offset: 0, at: 0, volume: 1, fadeIn: false, fadeOut: true };
+            const only = P.clips[0];
+            if (only.type === "photo" && only.end === 5) only.end = 15;
+            commit();
+        } catch (error) {
+            alert("Could not add that sound. " + error.message);
+        }
+        hideProgress();
+        refresh();
+    };
+    input.click();
 }
 
 function addLayer(more) {
@@ -660,33 +709,17 @@ function addLayer(more) {
 }
 
 function layerControls(l) {
-    if (l.kind === "text") {
-        const box = el("textarea", { rows: 2, value: l.text });
-        box.oninput = () => { l.text = box.value; draw(); };
-        box.onchange = commit;
-        chips(FONTS, l.font, (v) => { l.font = v; });
-        for (const key of ["color", "bgColor"]) {
-            const row = el("label", { textContent: key === "color" ? "Text colour " : "Background colour " });
-            const input = el("input", { type: "color", value: l[key] }, row);
-            input.oninput = () => { l[key] = input.value; draw(); };
-            input.onchange = commit;
-        }
-        toggle("Bold", l, "bold"); toggle("Outline", l, "outline"); toggle("Shadow", l, "shadow"); toggle("Background", l, "bg");
-    }
-    note("Animation (drag the item on the video to move it)");
-    chips(l.kind === "text" ? ["None", "Fade", "Pop", "Rise", "Typing"] : ["None", "Fade", "Pop", "Rise"], l.anim, (v) => { l.anim = v; });
+    const box = el("textarea", { rows: 2, value: l.text });
+    box.oninput = () => { l.text = box.value; draw(); };
+    box.onchange = commit;
+    const row = el("label", { textContent: "Text colour " });
+    const input = el("input", { type: "color", value: l.color }, row);
+    input.oninput = () => { l.color = input.value; draw(); };
+    input.onchange = commit;
+    toggle("Background", l, "bg");
     slider("Size", l, "size", 0.03, 0.4, 0.005);
-    slider("Rotate", l, "rot", -180, 180, 1);
-    slider("See-through", l, "opacity", 0.1, 1);
-    slider("Shows at", l, "from", 0, total(), 0.1);
-    slider("Hides at", l, "to", 0, total(), 0.1);
-    button("Duplicate", () => change(() => {
-        const twin = { ...l, id: uid(), y: Math.min(0.9, l.y + 0.08) };
-        if (l.kind === "image") media.set(twin.id, media.get(l.id));
-        P.layers.push(twin);
-        selLayer = twin.id;
-    }));
     button("Delete", () => change(() => { P.layers = P.layers.filter((x) => x !== l); selLayer = null; }), false, "trash");
+    note("Drag it on the picture to move it.");
 }
 
 function layerList(kind) {
@@ -700,133 +733,31 @@ function layerList(kind) {
 const PANELS = {
     Clip() {
         const c = current();
-        const i = P.clips.indexOf(c);
-        const move = (by) => change(() => { P.clips.splice(i, 1); P.clips.splice(clamp(i + by, 0, P.clips.length), 0, c); });
-        picker("plus", "Add media", "image/*,video/*", addClips, { multiple: true });
-        picker("video", "Record", "video/*", addClips, { capture: "environment" });
-        picker("camera", "Selfie", "video/*", addClips, { capture: "user" });
-        button("Split here", async () => {
-            const at = clipAt(playhead);
-            const cut = at.c.start + at.local * at.c.speed;
-            if (cut - at.c.start < 0.2 || at.c.end - cut < 0.2) return alert("Move the time bar to the middle of a clip first.");
-            stopPreview();
-            const second = { ...at.c, id: uid(), start: cut, trans: "None" };
-            await load(second, second.type);
-            change(() => { at.c.end = cut; P.clips.splice(at.i + 1, 0, second); });
-        }, false, "scissors");
-        button("Duplicate", async () => {
-            const twin = { ...c, id: uid() };
-            await load(twin, twin.type);
-            change(() => P.clips.splice(i + 1, 0, twin));
-        });
-        button("Move", () => move(-1), false, "left");
-        button("Move", () => move(1)).insertAdjacentHTML("beforeend", " " + icon("right", 16));
-        button("Rotate", () => change(() => { c.rotate = (c.rotate + 90) % 360; }), false, "rotate");
-        button("Delete", () => {
-            if (P.clips.length === 1) return alert("A video needs at least one clip.");
-            change(() => { P.clips.splice(i, 1); selClip = null; playhead = 0; });
-        }, false, "trash");
         if (c.type === "video") {
             slider("Start", c, "start", 0, c.dur, 0.1, () => { c.start = Math.min(c.start, c.end - 0.2); seekClip(c, false); });
             slider("End", c, "end", 0, c.dur, 0.1, () => { c.end = Math.max(c.end, c.start + 0.2); seekClip(c, true); });
-            slider("Speed", c, "speed", 0.25, 3, 0.25);
-            slider("Clip sound", c, "volume", 0, 1);
-        } else slider("Seconds", c, "end", 1, 30, 0.5);
-        slider("Zoom", c, "zoom", 0.5, 3);
-        slider("Left / right", c, "x", -0.5, 0.5, 0.01);
-        slider("Up / down", c, "y", -0.5, 0.5, 0.01);
+        }
+        button("Rotate", () => change(() => { c.rotate = (c.rotate + 90) % 360; }), false, "rotate");
     },
     Sound() {
-        picker("music", P.song ? "Change music" : "Add music from phone", "audio/*,video/*", async ([file]) => {
-            unlockAudio();
-            await decode(file);
-            P.song = { file, name: file.name, offset: 0, at: 0, volume: 1, fadeIn: false, fadeOut: true };
-            const only = P.clips[0];
-            if (P.clips.length === 1 && only.type === "photo" && only.end === 5) only.end = 15;
-        });
+        button(P.song ? "Change music" : "Add music", pickSound, false, "music");
         if (!P.song) return note("Pick a song saved on your phone. Use music you have the right to post.");
         note(P.song.name || "Music");
-        slider("Start song from (s)", P.song, "offset", 0, buffers.get(P.song.file)?.duration || 180, 0.5);
-        slider("Comes in at (s)", P.song, "at", 0, total(), 0.1);
         slider("Music volume", P.song, "volume", 0, 1);
-        toggle("Fade in", P.song, "fadeIn");
-        toggle("Fade out", P.song, "fadeOut");
-        button("Remove music", () => change(() => { P.song = null; }));
-        note("The video's own sound volume is under Clip.");
+        button("Remove music", () => change(() => { P.song = null; }), false, "trash");
     },
     Text() {
         button("Add text", () => change(() => addLayer({ y: 0.3 })), false, "plus");
         layerList("text");
     },
-    Captions() {
-        button("Caption at this time", () => change(() => addLayer({
-            text: "Caption", y: 0.82, size: 0.055, bg: true, bgColor: "#000000", outline: false,
-            from: playhead, to: Math.min(total(), playhead + 3)
-        })), false, "plus");
-        note("Type captions yourself. Automatic captions are not included.");
-        layerList("text");
-    },
     Stickers() {
-        EMOJIS.forEach((e) => button(e, () => change(() => addLayer({ text: e, y: 0.68, size: 0.18, outline: false, anim: "Pop" }))));
+        EMOJIS.forEach((e) => button(e, () => change(() => addLayer({ text: e, y: 0.68, size: 0.18, outline: false }))));
         layerList("text");
-    },
-    Overlay() {
-        picker("plus", "Add photo on top", "image/*", async ([file]) => {
-            const id = uid();
-            await load({ id, file }, "photo");
-            addLayer({ id, kind: "image", file, text: "", x: 0.75, y: 0.15, size: 0.1 });
-        });
-        layerList("image");
-    },
-    Effects() {
-        const c = current();
-        chips(EFFECTS, c.fx, (v) => { c.fx = v; });
-        note("Applies to the selected clip. Split a clip to use an effect on one part.");
     },
     Filters() {
         const c = current();
         chips(Object.keys(FILTERS), c.filter, (v) => { c.filter = v; });
-        slider("Strength", c, "strength", 0, 1);
-        slider("Brightness", c, "bright", 0.5, 1.5);
-        slider("Contrast", c, "contrast", 0.5, 1.5);
-        slider("Saturation", c, "sat", 0, 2);
-        slider("Warmth", c, "warm", -1, 1);
-        if (!("filter" in pen)) note("This browser cannot show filters. Use Chrome on Android or a computer.");
-    },
-    Transitions() {
-        const c = current();
-        if (P.clips.indexOf(c) === 0) return note("Add or split a clip, then tap the second clip to choose how it comes in.");
-        chips(TRANSITIONS, c.trans, (v) => { c.trans = v; });
-        slider("Seconds", c, "transTime", 0.2, 1.5, 0.1);
-    },
-    Voice() {
-        button(micRecorder ? "Stop recording" : "Record from this time", record, Boolean(micRecorder), micRecorder ? "stop" : "mic");
-        P.voices.forEach((v, i) => {
-            note(`Voiceover ${i + 1}`);
-            slider("Starts at", v, "at", 0, total(), 0.1);
-            slider("Volume", v, "volume", 0, 1);
-            button("Delete voiceover", () => change(() => P.voices.splice(i, 1)), false, "trash");
-        });
-    },
-    Format() {
-        note("Screen shape");
-        chips(Object.keys(RATIOS), P.ratio, (v) => { P.ratio = v; });
-        note("Selected clip");
-        chips(["Fit", "Fill"], current().fit, (v) => { current().fit = v; });
-        note("Quality");
-        chips(["480p", "720p"], `${P.quality}p`, (v) => { P.quality = parseInt(v); });
-    },
-    Export() {
-        button("Save video to phone", async () => {
-            try {
-                save(await makeVideo());
-            } catch (error) {
-                if (error.name !== "AbortError") alert(error.message);
-            }
-            hideProgress();
-        }, false, "download");
-        button("Save this frame as cover", () => canvas.toBlob((b) => save(new File([b], "cover.png", { type: "image/png" }))), false, "image");
-        note("Exporting takes as long as the video. Keep this screen open. The pause button stops it.");
+        if (!("filter" in pen)) note("This browser cannot show filters. Use Chrome.");
     }
 };
 
@@ -834,37 +765,6 @@ function seekClip(c, atEnd) {
     let from = 0;
     for (const other of P.clips) { if (other === c) break; from += clipLength(other); }
     seek(from + (atEnd ? Math.max(0, clipLength(c) - 0.05) : 0));
-}
-
-function save(file) {
-    const url = URL.createObjectURL(file);
-    Object.assign(document.createElement("a"), { href: url, download: "vitalstar-" + file.name }).click();
-    setTimeout(() => URL.revokeObjectURL(url), 60000);
-}
-
-async function record() {
-    if (micRecorder) { micRecorder.stop(); stopPreview(); return; }
-    try {
-        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-        const chunks = [], at = playhead >= total() - 0.1 ? 0 : playhead;
-        micRecorder = new MediaRecorder(stream);
-        micRecorder.ondataavailable = (e) => chunks.push(e.data);
-        micRecorder.onstop = () => {
-            stream.getTracks().forEach((t) => t.stop());
-            const file = new Blob(chunks, { type: micRecorder.mimeType });
-            micRecorder = null;
-            change(() => P.voices.push({ file, at, volume: 1 }));
-        };
-        playhead = at;
-        micRecorder.start();
-        panel();
-        await play();
-        if (micRecorder?.state === "recording") micRecorder.stop();
-    } catch (error) {
-        if (error.name === "AbortError") return;
-        micRecorder = null;
-        alert("Microphone not available: " + error.message);
-    }
 }
 
 function panel() {
@@ -896,8 +796,7 @@ function refresh() {
     seek(playhead);
 }
 
-[["scissors", "Clip"], ["music", "Sound"], ["text", "Text"], ["smile", "Stickers"], ["spark", "Effects"], ["filter", "Filters"],
- ["swap", "Transitions"], ["caption", "Captions"], ["mic", "Voice"], ["image", "Overlay"], ["frame", "Format"], ["download", "Export"]].forEach(([mark, name]) => {
+[["scissors", "Clip"], ["music", "Sound"], ["text", "Text"], ["smile", "Stickers"], ["filter", "Filters"]].forEach(([mark, name]) => {
     const b = el("button", { type: "button" }, $("vxRail"));
     b.dataset.tool = name;
     el("b", { innerHTML: icon(mark, 22) }, b);
@@ -960,8 +859,7 @@ canvas.onpointerdown = (e) => {
     selLayer = hit.id;
     drag = { layer: hit, dx: hit.x - x, dy: hit.y - y };
     canvas.setPointerCapture(e.pointerId);
-    if (hit.kind === "image") openTool("Overlay");
-    else if (!["Text", "Captions", "Stickers"].includes(tool)) openTool("Text");
+    if (!["Text", "Stickers"].includes(tool)) openTool("Text");
     else panel();
 };
 canvas.onpointermove = (e) => {
@@ -972,49 +870,6 @@ canvas.onpointermove = (e) => {
     draw();
 };
 canvas.onpointerup = canvas.onpointercancel = () => { if (drag) { drag = null; commit(); } };
-
-// ---------- Drafts (kept on this phone) ----------
-function store(mode, fn) {
-    return new Promise((resolve, reject) => {
-        const open = indexedDB.open("vitalstar-editor", 1);
-        open.onupgradeneeded = () => open.result.createObjectStore("drafts");
-        open.onerror = () => reject(open.error);
-        open.onsuccess = () => {
-            const tx = open.result.transaction("drafts", mode);
-            const request = fn(tx.objectStore("drafts"));
-            tx.oncomplete = () => { open.result.close(); resolve(request.result); };
-            tx.onerror = tx.onabort = () => { open.result.close(); reject(tx.error); };
-        };
-    });
-}
-
-$("vxSave").onclick = async () => {
-    try {
-        await store("readwrite", (s) => s.put({ project: copy(P), text: $("postText")?.value || "" }, "one"));
-        $("vxDraft").hidden = false;
-        alert("Draft saved on this phone. It replaces any older draft.");
-    } catch (error) {
-        alert("Could not save the draft: " + (error?.message || "not enough space"));
-    }
-};
-
-$("vxDraft").onclick = async () => {
-    try {
-        const draft = await store("readonly", (s) => s.get("one"));
-        if (!draft) return;
-        restoring = draft.project;
-        if ($("postText")) $("postText").value = draft.text;
-        const first = draft.project.clips[0];
-        const input = first.type === "video" ? videoInput : imageInput;
-        const data = new DataTransfer();
-        data.items.add(new File([first.file], first.file.name || "draft", { type: first.file.type }));
-        input.files = data.files;
-        input.dispatchEvent(new Event("change"));
-    } catch (error) {
-        alert("Could not open the draft: " + error.message);
-    }
-};
-store("readonly", (s) => s.get("one")).then((d) => { $("vxDraft").hidden = !d; }).catch(() => {});
 
 // ---------- Picking a file on the page ----------
 function reset() {
@@ -1033,7 +888,7 @@ function picked(input, limit, name) {
     reset();
     if (!file) return;
     if (!draft && file.size > limit * 1024 * 1024) {
-        alert(`That ${name} is too big. The maximum is ${limit} MB.`);
+        alert(`This ${name} is ${(file.size / 1048576).toFixed(1)} MB. The limit is ${limit} MB. Please choose a ${name === "video" ? "shorter" : "smaller"} one.`);
         input.value = "";
         // Let create-post.js finish first, then clear its preview
         setTimeout(() => ["imagePreview", "videoPreview"].forEach((id) => {
@@ -1059,9 +914,9 @@ function picked(input, limit, name) {
         selClip = null;
         commit();
         $("vxOpen").hidden = false;
-    })().catch((error) => { P = null; alert("Editor: " + error.message); });
+    })().catch((error) => { P = null; alert("Editor: " + error.message); }).finally(hideProgress);
     loading.then(openEditor);
 }
 
 imageInput.addEventListener("change", () => picked(imageInput, 4, "image"));
-videoInput.addEventListener("change", () => picked(videoInput, 20, "video"));
+videoInput.addEventListener("change", () => picked(videoInput, 40, "video"));
