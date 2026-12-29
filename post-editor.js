@@ -111,6 +111,7 @@ document.head.insertAdjacentHTML("beforeend", `<style>
 </style>`);
 
 document.querySelector(".upload-buttons").insertAdjacentHTML("afterend", `
+<p class="bar" id="vxNote" hidden>Preview of your edits (still picture). Tap Edit to play it.</p>
 <button type="button" class="vx-open" id="vxOpen" hidden>${icon("scissors")} Edit</button>`);
 
 document.body.insertAdjacentHTML("beforeend", `
@@ -279,9 +280,11 @@ function setSize() {
     const first = media.get(P.clips[0].id)?.el;
     const ratio = RATIOS[P.ratio] ||
         (first ? (first.videoWidth || first.width) / (first.videoHeight || first.height) : 9 / 16);
+    const turned = !RATIOS[P.ratio] && P.clips[0].rotate % 180 !== 0;
+    const shape = turned ? 1 / ratio : ratio;
     const long = (previewing ? 360 : P.quality) * 16 / 9;
-    const w = Math.round((ratio >= 1 ? long : long * ratio) / 2) * 2;
-    const h = Math.round((ratio >= 1 ? long / ratio : long) / 2) * 2;
+    const w = Math.round((shape >= 1 ? long : long * shape) / 2) * 2;
+    const h = Math.round((shape >= 1 ? long / shape : long) / 2) * 2;
     if (canvas.width === w && canvas.height === h && scene.width === w && scene.height === h) return;
     for (const target of [canvas, scene, last, prev]) { target.width = w; target.height = h; }
     lastId = prevId = null;
@@ -326,10 +329,16 @@ function drawClip(ctx, c, local) {
 
     ctx.save();
     const warm = c.warm > 0 ? `sepia(${c.warm * 0.5})` : c.warm < 0 ? `hue-rotate(${-c.warm * 30}deg)` : "";
-    const plain = c.filter === "None" && c.bright === 1 && c.contrast === 1 && c.sat === 1 && !warm && c.fx !== "Blur";
-    if (!plain) ctx.filter = `${FILTERS[c.filter](c.strength)} brightness(${c.bright}) contrast(${c.contrast}) saturate(${c.sat}) ${warm} ${c.fx === "Blur" ? "blur(6px)" : ""}`;
+    const video = c.type === "video" ? VIDEO_FILTERS[c.filter] : null;
+    const look = video ? video.css || "" : FILTERS[c.filter](c.strength);
+    const plain = !look && c.bright === 1 && c.contrast === 1 && c.sat === 1 && !warm && c.fx !== "Blur";
+    if (!plain) ctx.filter = `${look} brightness(${c.bright}) contrast(${c.contrast}) saturate(${c.sat}) ${warm} ${c.fx === "Blur" ? "blur(6px)" : ""}`;
     paint((c.fit === "Fill" ? cover : contain) * zoom, dx, dy);
     ctx.restore();
+    if (video?.tint) {
+        ctx.fillStyle = video.tint;
+        ctx.fillRect(0, 0, w, h);
+    }
 
     if (c.fx === "Mirror") {
         ctx.save();
@@ -570,7 +579,7 @@ async function play({ record = false } = {}) {
                     } else playhead = Math.min(length, playhead + tick);
                     playingId = c.id;
                     draw();
-                    if (record) showProgress("Making your video...", playhead / length * 100);
+                    if (record) showProgress("Step 1 of 2: Making video...", playhead / length * 100);
                     if (playhead >= length) resolve();
                 } catch (error) {
                     reject(error);
@@ -618,13 +627,57 @@ async function makePhoto() {
 
 export const ready = () => loading;
 
-// Only trimmed or rotated: Cloudinary can do that, so the phone records nothing
-export function serverEdit() {
+// Video filters that Cloudinary can also apply
+const VIDEO_FILTERS = {
+    None: {},
+    "B & W": { css: "grayscale(1)", cloud: "e_saturation:-100" },
+    Warm: { tint: "rgba(255,140,0,.14)" },
+    Cool: { tint: "rgba(0,120,255,.14)" },
+    Vivid: { css: "saturate(1.4) contrast(1.15)", cloud: "e_saturation:40/e_contrast:15" },
+    Fade: { css: "contrast(.7) brightness(1.15)", cloud: "e_contrast:-30/e_brightness:15" }
+};
+
+// Text, stickers and tint go into one see-through picture to lay on the video
+async function makeOverlay(c) {
+    const tint = VIDEO_FILTERS[c.filter].tint;
+    if (!P.layers.length && !tint) return null;
+    setSize();
+    pen.clearRect(0, 0, canvas.width, canvas.height);
+    if (tint) {
+        pen.fillStyle = tint;
+        pen.fillRect(0, 0, canvas.width, canvas.height);
+    }
+    for (const l of P.layers) drawLayer({ ...l, anim: "None", from: 0, to: Infinity }, 0);
+    const blob = await new Promise((done) => canvas.toBlob(done, "image/png"));
+    draw();
+    if (!blob) throw new Error("Could not prepare your text and stickers.");
+    return new File([blob], "overlay.png", { type: "image/png" });
+}
+
+// Videos are never recorded on the phone: Cloudinary applies the edits
+export async function serverEdit() {
     const c = P?.clips[0];
-    if (!c || c.type !== "video" || P.layers.length || P.song || c.filter !== "None") return null;
-    const parts = [`so_${c.start.toFixed(1)},eo_${c.end.toFixed(1)}`];
-    if (c.rotate) parts.push(`a_${c.rotate}`);
-    return parts.join("/");
+    if (!c || c.type !== "video") return null;
+    await loadAll();
+    const overlay = await makeOverlay(c);
+    const song = P.song;
+    const length = (c.end - c.start).toFixed(1);
+    return {
+        files: [overlay, song?.file].filter(Boolean),
+        // ids are the Cloudinary names of those files, in the same order
+        build(ids) {
+            const list = [...ids];
+            const parts = [`so_${c.start.toFixed(1)},eo_${c.end.toFixed(1)}`, "c_limit,w_1280,h_1280"];
+            if (c.rotate) parts.push(`a_${c.rotate}`);
+            if (VIDEO_FILTERS[c.filter].cloud) parts.push(VIDEO_FILTERS[c.filter].cloud);
+            if (overlay) parts.push(`l_${list.shift()}/c_scale,fl_relative,w_1.0,h_1.0/fl_layer_apply`);
+            if (song) {
+                const volume = song.volume < 1 ? `/e_volume:${Math.round((song.volume - 1) * 100)}` : "";
+                parts.push(`l_video:${list.shift()},du_${length}${volume}/fl_layer_apply`);
+            }
+            return parts.join("/");
+        }
+    };
 }
 
 export async function makeVideo() {
@@ -770,7 +823,7 @@ const PANELS = {
     },
     Filters() {
         const c = current();
-        chips(Object.keys(FILTERS), c.filter, (v) => { c.filter = v; });
+        chips(Object.keys(c.type === "video" ? VIDEO_FILTERS : FILTERS), c.filter, (v) => { c.filter = v; });
         if (!("filter" in pen)) note("This browser cannot show filters. Use Chrome.");
     }
 };
@@ -845,13 +898,38 @@ $("vxClose").onclick = async () => {
     await restore(0);
     history = history.slice(0, 1);
     closeEditor();
+    showOriginal();
 };
 $("vxDone").onclick = async () => {
     closeEditor();
-    if (!isStill() || !hasEdits()) return;
-    const file = await makePhoto();
-    $("imagePreview").src = URL.createObjectURL(file);
+    const video = P?.clips[0].type === "video";
+    if (!hasEdits()) return showOriginal();
+    showProgress("Preparing preview...");
+    try {
+        if (video) {
+            seek(0);
+            await new Promise((done) => setTimeout(done, 700));
+        }
+        const file = await makePhoto();
+        $("imagePreview").src = URL.createObjectURL(file);
+        $("imagePreview").style.display = "block";
+        $("videoPreview").pause();
+        $("videoPreview").style.display = "none";
+        $("vxNote").hidden = !video && isStill();
+    } catch (error) {
+        alert("Your edits are kept, but the preview could not be shown. " + error.message);
+    }
+    hideProgress();
 };
+function showOriginal() {
+    $("vxNote").hidden = true;
+    if (P?.clips[0].type !== "video") {
+        if (P) $("imagePreview").src = URL.createObjectURL(P.clips[0].file);
+        return;
+    }
+    $("imagePreview").style.display = "none";
+    $("videoPreview").style.display = "block";
+}
 $("vxUndo").onclick = () => restore(step - 1);
 $("vxRedo").onclick = () => restore(step + 1);
 $("vxPlay").onclick = () => playing ? stopPreview() : play().catch((e) => { if (e.name !== "AbortError") alert(e.message); });
@@ -903,6 +981,7 @@ function reset() {
     history = []; step = 0; playhead = 0;
     selClip = selLayer = lastId = prevId = null;
     $("vxOpen").hidden = true;
+    $("vxNote").hidden = true;
 }
 
 function picked(input, limit, name) {
@@ -931,7 +1010,7 @@ function picked(input, limit, name) {
         const kept = await input.copy.catch(() => {
             throw new Error("Your phone could not read this file. If it is stored online, download it first, then pick it again.");
         });
-        P = { ratio: file.type.startsWith("image") ? "Original" : "9:16", quality: navigator.deviceMemory <= 4 ? 480 : 720, clips: [], layers: [], voices: [], song: null };
+        P = { ratio: "Original", quality: navigator.deviceMemory <= 4 ? 480 : 720, clips: [], layers: [], voices: [], song: null };
         if (draft) {
             P = copy(draft);
             await loadAll();
