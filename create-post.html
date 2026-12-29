@@ -8,15 +8,15 @@
     <!-- theme.js first: applies the theme saved from Edit Profile before paint -->
     <script>
 // If create-post.js has not loaded, say why. It replaces this when it runs.
-let loadError = "";
+const loadErrors = new Set();
 addEventListener("error", (e) => {
-    loadError = e.message || "Could not load " + (e.target.src || "a script");
+    loadErrors.add(e.message || "Could not load " + (e.target.src || "a script"));
 }, true);
 addEventListener("unhandledrejection", (e) => {
-    loadError = String(e.reason?.message || e.reason);
+    loadErrors.add(String(e.reason?.message || e.reason));
 });
-window.createPost = () => alert(loadError
-    ? "Posting is not working: " + loadError
+window.createPost = () => alert(loadErrors.size
+    ? "Posting is not working:\n" + [...loadErrors].join("\n")
     : "Still loading. Wait a few seconds and try again. If this stays, create-post.js or firebase.js did not load.");
 </script>
 <script src="theme.js"></script>
