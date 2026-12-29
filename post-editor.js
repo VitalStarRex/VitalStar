@@ -114,6 +114,7 @@ const pen = canvas.getContext("2d");
 const scene = document.createElement("canvas");  // current clip only
 const last = document.createElement("canvas");   // last frame drawn
 const prev = document.createElement("canvas");   // end of the previous clip
+const soft = document.createElement("canvas");  // blurred background
 let lastId = null, prevId = null;
 
 export function showProgress(text, percent) {
@@ -189,9 +190,23 @@ function loadVideo(file) {
     });
 }
 
+// Full-size phone photos use a lot of memory, so keep a smaller copy
+async function loadPhoto(file) {
+    const full = await createImageBitmap(file);
+    const scale = 1600 / Math.max(full.width, full.height);
+    if (scale >= 1) return full;
+    const small = await createImageBitmap(full, {
+        resizeWidth: Math.round(full.width * scale),
+        resizeHeight: Math.round(full.height * scale),
+        resizeQuality: "high"
+    });
+    full.close();
+    return small;
+}
+
 async function load(item, type) {
     if (media.has(item.id)) return media.get(item.id);
-    const el = type === "video" ? await loadVideo(item.file) : await createImageBitmap(item.file);
+    const el = type === "video" ? await loadVideo(item.file) : await loadPhoto(item.file);
     if (type === "video") el.onseeked = () => { if (!playing) draw(); };
     media.set(item.id, { el, gain: null });
     return media.get(item.id);
@@ -255,10 +270,16 @@ function drawClip(ctx, c, local) {
 
     // Soft background behind videos that do not fill the screen
     if (c.fit === "Fit" && cover - contain > 0.001) {
-        ctx.save();
-        ctx.filter = "blur(24px) brightness(.5)";
-        paint(cover * 1.1, 0, 0);
-        ctx.restore();
+        // Shrinking then stretching blurs it, much faster than a blur filter
+        const k = 24, tiny = soft.getContext("2d");
+        soft.width = Math.ceil(w / k);
+        soft.height = Math.ceil(h / k);
+        tiny.translate(soft.width / 2, soft.height / 2);
+        tiny.rotate(c.rotate * Math.PI / 180);
+        tiny.drawImage(el, -sw * cover / k / 2, -sh * cover / k / 2, sw * cover / k, sh * cover / k);
+        ctx.drawImage(soft, 0, 0, w, h);
+        ctx.fillStyle = "rgba(0,0,0,.5)";
+        ctx.fillRect(0, 0, w, h);
     }
 
     let zoom = c.zoom, dx = c.x * w, dy = c.y * h;
@@ -267,7 +288,8 @@ function drawClip(ctx, c, local) {
 
     ctx.save();
     const warm = c.warm > 0 ? `sepia(${c.warm * 0.5})` : c.warm < 0 ? `hue-rotate(${-c.warm * 30}deg)` : "";
-    ctx.filter = `${FILTERS[c.filter](c.strength)} brightness(${c.bright}) contrast(${c.contrast}) saturate(${c.sat}) ${warm} ${c.fx === "Blur" ? "blur(6px)" : ""}`;
+    const plain = c.filter === "None" && c.bright === 1 && c.contrast === 1 && c.sat === 1 && !warm && c.fx !== "Blur";
+    if (!plain) ctx.filter = `${FILTERS[c.filter](c.strength)} brightness(${c.bright}) contrast(${c.contrast}) saturate(${c.sat}) ${warm} ${c.fx === "Blur" ? "blur(6px)" : ""}`;
     paint((c.fit === "Fill" ? cover : contain) * zoom, dx, dy);
     ctx.restore();
 
@@ -526,7 +548,29 @@ async function play({ record = false } = {}) {
     }
 }
 
+// A photo stays a photo unless it has sound or a moving effect
+const isStill = () => P?.clips.length === 1 && P.clips[0].type === "photo" && !P.song && !P.voices.length &&
+    !["Pulse", "Shake", "Glitch"].includes(P.clips[0].fx);
+
+async function makePhoto() {
+    await loadAll();
+    const layers = P.layers, at = playhead;
+    // Show every text and sticker fully, without its animation
+    P.layers = layers.map((l) => ({ ...l, anim: "None", from: 0, to: Infinity }));
+    playhead = 0;
+    lastId = prevId = null;
+    draw();
+    const blob = new Promise((done) => canvas.toBlob(done, "image/jpeg", 0.9));
+    P.layers = layers;
+    playhead = at;
+    const result = await blob;
+    if (!result) throw new Error("Could not save the edited photo.");
+    return new File([result], "post.jpg", { type: "image/jpeg" });
+}
+
 export async function makeVideo() {
+    await loading;
+    if (isStill()) return makePhoto();
     const file = await play({ record: true });
     if (!file) throw new Error("Video export was stopped.");
     return file;
@@ -889,7 +933,12 @@ $("vxClose").onclick = async () => {
     history = history.slice(0, 1);
     closeEditor();
 };
-$("vxDone").onclick = closeEditor;
+$("vxDone").onclick = async () => {
+    closeEditor();
+    if (!isStill() || !hasEdits()) return;
+    const file = await makePhoto();
+    $("imagePreview").src = URL.createObjectURL(file);
+};
 $("vxUndo").onclick = () => restore(step - 1);
 $("vxRedo").onclick = () => restore(step + 1);
 $("vxPlay").onclick = () => playing ? stopPreview() : play().catch((e) => { if (e.name !== "AbortError") alert(e.message); });
@@ -994,7 +1043,7 @@ function picked(input, limit, name) {
         return;
     }
     loading = (async () => {
-        P = { ratio: "9:16", quality: 720, clips: [], layers: [], voices: [], song: null };
+        P = { ratio: file.type.startsWith("image") ? "Original" : "9:16", quality: navigator.deviceMemory <= 4 ? 480 : 720, clips: [], layers: [], voices: [], song: null };
         if (draft) {
             P = copy(draft);
             await loadAll();
