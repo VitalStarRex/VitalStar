@@ -6,7 +6,20 @@
     <title>Create Post - VitalStar</title>
 
     <!-- theme.js first: applies the theme saved from Edit Profile before paint -->
-    <script src="theme.js"></script>
+    <script>
+// If create-post.js has not loaded, say why. It replaces this when it runs.
+let loadError = "";
+addEventListener("error", (e) => {
+    loadError = e.message || "Could not load " + (e.target.src || "a script");
+}, true);
+addEventListener("unhandledrejection", (e) => {
+    loadError = String(e.reason?.message || e.reason);
+});
+window.createPost = () => alert(loadError
+    ? "Posting is not working: " + loadError
+    : "Still loading. Wait a few seconds and try again. If this stays, create-post.js or firebase.js did not load.");
+</script>
+<script src="theme.js"></script>
     <style>
 /* Colors follow data-theme, which theme.js sets (Edit Profile -> Theme) */
 :root{--bg:#000;--text:#fff;--muted:#bdbdbd;--glass:#000;--edge:#333;--field:#000;--field-border:#333;--head:transparent;--post-bg:#fff;--post-text:#000;color-scheme:dark}
