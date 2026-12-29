@@ -76,6 +76,16 @@ body:not(.has-post) .post-card,body.text-only .stage{display:none}
     background:linear-gradient(135deg,#1a5dff,#7a3cff);
 }
 
+/* ---------- Polish ---------- */
+.header h2{font-weight:800}
+.post-btn{background:linear-gradient(135deg,#1a5dff,#7a3cff);color:#fff;box-shadow:0 6px 18px rgba(90,60,255,.35)}
+.post-card{box-shadow:0 10px 30px rgba(0,0,0,.18)}
+.stage{border-width:1.5px;background:rgba(127,127,127,.07)}
+.upload-buttons .tile{height:96px;align-items:center;justify-content:center;gap:8px;text-align:center;transition:transform .15s,border-color .2s}
+.tile b{line-height:0;color:#19c8ff}
+.upload-buttons .tile:nth-child(2) b{color:#a23bff}
+.upload-buttons .tile:nth-child(3) b{color:#ff3ec9}
+.tile:hover{border-color:#7a3cff}
 </style>
 </head>
 <body>
@@ -92,7 +102,7 @@ body:not(.has-post) .post-card,body.text-only .stage{display:none}
     <div class="post-card">
         <div class="who"><span id="userInitial">V</span><b id="userName">VitalStar User</b></div>
         <div class="stage">
-            <div class="ph"><svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:middle"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="m4 18 5-5 4 4 3-3 4 4"/></svg><br>Your photo or video shows here<small>Photo up to 4 MB · Video up to 20 MB</small></div>
+            <div class="ph"><svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:middle"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="m4 18 5-5 4 4 3-3 4 4"/></svg><br>Your photo or video shows here<small>Photo up to 4 MB · Video up to 40 MB</small></div>
             <img id="imagePreview" class="preview" style="display:none;" alt="Selected photo">
             <video id="videoPreview" class="preview" controls playsinline style="display:none;"></video>
         </div>
