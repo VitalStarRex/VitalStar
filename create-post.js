@@ -31,7 +31,9 @@ let editor = {
     makeVideo: async () => null,
     stopPreview() {},
     showProgress() {},
-    hideProgress() {}
+    hideProgress() {},
+    ready: async () => {},
+    serverEdit: () => null
 };
 
 try {
@@ -41,7 +43,7 @@ try {
     alert("Editor error (post-editor.js): " + error.message);
 }
 
-const { hasEdits, makeVideo, stopPreview, showProgress, hideProgress } = editor;
+const { hasEdits, makeVideo, stopPreview, showProgress, hideProgress, ready, serverEdit } = editor;
 
 
 // Show the person's name at the top of the card
@@ -274,11 +276,11 @@ async function uploadToCloudinary(file) {
             : "image";
 
 
-    // Last check before uploading: images 4 MB, videos 20 MB
-    const limit = type === "video" ? 20 : 4;
+    // Last check before uploading: images 4 MB, videos 40 MB
+    const limit = type === "video" ? 40 : 4;
 
     if (file.size > limit * 1024 * 1024) {
-        throw new Error(`Your ${type} is too big. The maximum is ${limit} MB.`);
+        throw new Error(`This ${type} is ${(file.size / 1048576).toFixed(1)} MB. The limit is ${limit} MB.`);
     }
 
 
@@ -299,6 +301,8 @@ async function uploadToCloudinary(file) {
 
 
     // XMLHttpRequest (not fetch) because it reports upload progress
+    showProgress("Uploading...", 0);
+
     return new Promise((resolve, reject) => {
 
         const request = new XMLHttpRequest();
@@ -403,8 +407,13 @@ window.createPost = async function () {
     try {
 
         // Make the edited video first (needs the tap for sound)
+        await ready();
+
+        const changes =
+            videoFile && hasEdits() ? serverEdit() : null;
+
         const edited =
-            (imageFile || videoFile) && hasEdits()
+            !changes && (imageFile || videoFile) && hasEdits()
                 ? await makeVideo()
                 : null;
 
@@ -478,12 +487,20 @@ window.createPost = async function () {
                     videoFile
                 );
 
+            if (changes) {
+                videoUrl = videoUrl
+                    .replace("/upload/", `/upload/${changes}/`)
+                    .replace(/\.\w+$/, ".mp4");
+            }
+
         }
 
 
         // ====================================================
         // SAVE POST TO FIRESTORE
         // ====================================================
+
+        showProgress("Saving your post...");
 
         await addDoc(
             collection(
@@ -587,6 +604,8 @@ window.createPost = async function () {
         // ====================================================
         // SUCCESS
         // ====================================================
+
+        hideProgress();
 
         alert(
             "Post created successfully!"
