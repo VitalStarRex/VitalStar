@@ -9,11 +9,11 @@
     <script src="theme.js"></script>
     <style>
 /* Colors follow data-theme, which theme.js sets (Edit Profile -> Theme) */
-:root{--bg:#0a0b24;--text:#fff;--muted:#dfe3ff;--glass:rgba(255,255,255,.12);--edge:rgba(255,255,255,.3);--field:#1c1e45;--field-border:#444a86;--head:transparent;--post-bg:#fff;--post-text:#14183a;--b1:rgba(25,200,255,.85);--b2:rgba(255,62,201,.75);--b3:rgba(106,60,255,.8);color-scheme:dark}
-:root[data-theme="light"]{--bg:#f4f6ff;--text:#14183a;--muted:#4a5178;--glass:rgba(255,255,255,.7);--edge:rgba(90,100,200,.28);--field:#fff;--field-border:#cdd5f3;--post-bg:#14183a;--post-text:#fff;--b1:rgba(25,200,255,.3);--b2:rgba(255,62,201,.24);--b3:rgba(106,60,255,.22);color-scheme:light}
+:root{--bg:#000;--text:#fff;--muted:#bdbdbd;--glass:#000;--edge:#333;--field:#000;--field-border:#333;--head:transparent;--post-bg:#fff;--post-text:#000;color-scheme:dark}
+:root[data-theme="light"]{--bg:#fff;--text:#000;--muted:#555;--glass:#fff;--edge:#ddd;--field:#fff;--field-border:#ddd;--post-bg:#000;--post-text:#fff;color-scheme:light}
 .vs-theming,.vs-theming *{transition:background-color .3s,color .3s,border-color .3s!important}
 *{margin:0;padding:0;box-sizing:border-box;font-family:system-ui,-apple-system,Roboto,Arial,sans-serif}
-body{min-height:100vh;color:var(--text);background:radial-gradient(circle at 10% 12%,var(--b1),transparent 40%),radial-gradient(circle at 95% 45%,var(--b2),transparent 45%),radial-gradient(circle at 20% 92%,var(--b3),transparent 45%),var(--bg);background-attachment:fixed;padding-bottom:calc(100px + env(safe-area-inset-bottom))}
+body{min-height:100vh;color:var(--text);background:var(--bg);padding-bottom:calc(100px + env(safe-area-inset-bottom))}
 
 .header{position:relative;display:flex;align-items:center;gap:10px;max-width:520px;margin:auto;padding:14px}
 .header a{color:var(--text);text-decoration:none;font-size:32px;line-height:1;padding:0 6px}
@@ -37,19 +37,18 @@ body.posting .progress-line{opacity:1}
 .preview{width:100%!important;height:auto!important;max-height:320px;object-fit:contain!important;margin:0!important;border-radius:16px!important}
 .stage:has(.preview[style*="block"]) .ph{display:none}
 
-.upload-buttons{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
-.tile{height:108px;padding:14px;border-radius:22px;display:flex;flex-direction:column;justify-content:space-between;color:#fff;font-size:15px;font-weight:800;cursor:pointer}
+.upload-buttons{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:14px}
+.tile{height:108px;padding:14px;border-radius:22px;display:flex;flex-direction:column;justify-content:space-between;font-size:15px;font-weight:800;cursor:pointer}
 .tile b{font-size:32px}
 .tile:active{transform:scale(.96)}
-.t1{background:linear-gradient(135deg,#0aa7d8,#2456d6)}
-.t2{background:linear-gradient(135deg,#ff3ec9,#a11fb0)}
-.t3{background:linear-gradient(135deg,#22c55e,#0f7a55)}
-.t4{background:linear-gradient(135deg,#ff9d1e,#e8541a)}
+button.tile{align-items:flex-start;text-align:left}
+body:not(.has-post) .post-card,body.text-only .stage{display:none}
+.tile{background:var(--bg);color:var(--text);border:1px solid var(--edge)}
 
 /* ---------- BOTTOM NAV (same as Home) ---------- */
 .bottom-nav{
-    --vs-nav-bg:rgba(7,16,46,.93);--vs-card-border:rgba(70,130,255,.55);
-    --vs-dim:#8396c4;--vs-text:#fff;--vs-cyan:#19c8ff;--vs-ring:#050b1f;
+    --vs-nav-bg:#000;--vs-card-border:#333;
+    --vs-dim:#8396c4;--vs-text:#fff;--vs-cyan:#19c8ff;--vs-ring:#000;
     position:fixed;left:0;right:0;bottom:0;z-index:1000;
     width:100%;height:calc(72px + env(safe-area-inset-bottom));
     padding:5px 8px env(safe-area-inset-bottom);
@@ -59,7 +58,7 @@ body.posting .progress-line{opacity:1}
     border-top:1px solid var(--vs-card-border);
 }
 :root[data-theme="light"] .bottom-nav{
-    --vs-nav-bg:rgba(255,255,255,.97);--vs-card-border:#cdd5f3;
+    --vs-nav-bg:#fff;--vs-card-border:#ddd;
     --vs-dim:#6b7298;--vs-text:#14183a;--vs-cyan:#1565d8;--vs-ring:#fff;
 }
 .bottom-nav a{flex:1;min-width:0;padding:5px 2px;text-align:center;text-decoration:none;color:var(--vs-dim);transition:.2s}
@@ -93,17 +92,17 @@ body.posting .progress-line{opacity:1}
     <div class="post-card">
         <div class="who"><span id="userInitial">V</span><b id="userName">VitalStar User</b></div>
         <div class="stage">
-            <div class="ph">🖼️ Your photo or video shows here<small>Photo up to 4 MB · Video up to 20 MB</small></div>
+            <div class="ph"><svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:middle"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="m4 18 5-5 4 4 3-3 4 4"/></svg><br>Your photo or video shows here<small>Photo up to 4 MB · Video up to 20 MB</small></div>
             <img id="imagePreview" class="preview" style="display:none;" alt="Selected photo">
             <video id="videoPreview" class="preview" controls playsinline style="display:none;"></video>
         </div>
+        <textarea id="postText" rows="3" maxlength="500" placeholder="Write something…"></textarea>
     </div>
 
     <div class="upload-buttons">
-        <label for="postImage" class="tile t1"><b>📷</b>Photo</label>
-        <label for="postVideo" class="tile t2"><b>🎥</b>Video</label>
-        <label for="postImage" class="tile t3" data-go="edSong"><b>🎵</b>Photo + Song</label>
-        <label for="postVideo" class="tile t4" data-go="edVideoTools"><b>✂️</b>Video editor</label>
+        <button type="button" class="tile" id="textTile"><b><svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6V4h14v2M12 4v16M9 20h6"/></svg></b>Text</button>
+        <label for="postImage" class="tile"><b><svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:middle"><path d="M4 7h3l2-3h6l2 3h3v13H4z"/><circle cx="12" cy="13" r="4"/></svg></b>Image</label>
+        <label for="postVideo" class="tile"><b><svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:middle"><rect x="2" y="6" width="14" height="12" rx="3"/><path d="m16 10 6-3v10l-6-3"/></svg></b>Video</label>
     </div>
     <input type="file" id="postImage" accept="image/*" hidden>
     <input type="file" id="postVideo" accept="video/*" hidden>
@@ -139,22 +138,41 @@ body.posting .progress-line{opacity:1}
 
 </nav>
 
-<!-- "Photo + Song" and "Video editor" jump to their tools -->
+<!-- Only the three choices show until one is picked -->
 <script>
 (function(){
-    var target = "";
+    var image = document.getElementById("postImage");
+    var video = document.getElementById("postVideo");
+    var text = document.getElementById("postText");
 
-    document.querySelectorAll(".tile").forEach(function(tile){
-        tile.addEventListener("click", function(){ target = tile.dataset.go || ""; });
+    var textOnly = false;
+
+    function show(){
+        var picked = image.files.length || video.files.length;
+        document.body.classList.toggle("has-post", Boolean(textOnly || picked));
+        document.body.classList.toggle("text-only", Boolean(textOnly && !picked));
+        text.placeholder = picked ? "Describe your post… #hashtags" : "Write something…";
+    }
+
+    [image, video].forEach(function(input){
+        // The short wait lets a file that is too big be removed first
+        input.addEventListener("change", function(){ setTimeout(function(){
+                if (input.files.length) textOnly = false;
+                show();
+            }); });
     });
 
-    ["postImage", "postVideo"].forEach(function(id){
-        document.getElementById(id).addEventListener("change", function(){
-            setTimeout(function(){
-                var tool = document.getElementById(target);
-                if (tool) tool.scrollIntoView({ behavior: "smooth", block: "center" });
-            }, 200);
+    document.getElementById("textTile").addEventListener("click", function(){
+        image.value = video.value = "";
+        ["imagePreview", "videoPreview"].forEach(function(id){
+            var preview = document.getElementById(id);
+            preview.removeAttribute("src");
+            preview.style.display = "none";
         });
+        image.dispatchEvent(new Event("change"));
+        textOnly = true;
+        show();
+        text.focus();
     });
 })();
 </script>
