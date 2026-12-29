@@ -11,7 +11,6 @@
 // ============================================================
 
 import { auth, db } from "./firebase.js";
-import { hasEdits, makeVideo, stopPreview, showProgress, hideProgress } from "./post-editor.js";
 
 import {
     onAuthStateChanged
@@ -24,6 +23,25 @@ import {
     doc,
     getDoc
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+
+// Load the editor separately: if it is broken, photo and video posting still work
+let editor = {
+    hasEdits: () => false,
+    makeVideo: async () => null,
+    stopPreview() {},
+    showProgress() {},
+    hideProgress() {}
+};
+
+try {
+    editor = await import("./post-editor.js");
+} catch (error) {
+    console.error("post-editor.js failed to load:", error);
+    alert("Editor error (post-editor.js): " + error.message);
+}
+
+const { hasEdits, makeVideo, stopPreview, showProgress, hideProgress } = editor;
 
 
 // Show the person's name at the top of the card
@@ -344,11 +362,12 @@ window.createPost = async function () {
 
     if (
         !imageFile &&
-        !videoFile
+        !videoFile &&
+        !text
     ) {
 
         alert(
-            "Choose a photo or video first."
+            "Write something, or choose an image or video first."
         );
 
         return;
