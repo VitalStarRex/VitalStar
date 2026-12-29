@@ -132,6 +132,7 @@ const last = document.createElement("canvas");   // last frame drawn
 const prev = document.createElement("canvas");   // end of the previous clip
 const soft = document.createElement("canvas");  // blurred background
 let lastId = null, prevId = null;
+let previewing = false, playingId = null;
 
 // percent = null means the step cannot be measured, so the ring just spins
 export function showProgress(text, percent = null) {
@@ -205,11 +206,12 @@ function loadVideo(file) {
         const el = document.createElement("video");
         el.playsInline = true;
         el.preload = "auto";
-        const fail = () => reject(new Error("This phone cannot open that video."));
-        const timer = setTimeout(fail, 20000);
+        const fail = () => reject(new Error("The editor could not open this video. You can still tap Post to share it without edits."));
+        const timer = setTimeout(fail, 45000);
         const ready = () => {
             if (!Number.isFinite(el.duration) || el.readyState < 2) return;
             clearTimeout(timer);
+            el.muted = false;
             el.onloadeddata = el.ondurationchange = el.onseeked = null;
             el.currentTime = 0;
             resolve(el);
@@ -218,7 +220,9 @@ function loadVideo(file) {
         el.onloadedmetadata = () => { if (!Number.isFinite(el.duration)) el.currentTime = 1e7; };
         el.onloadeddata = el.ondurationchange = el.onseeked = ready;
         el.onerror = () => { clearTimeout(timer); fail(); };
+        el.muted = true;
         el.src = URL.createObjectURL(file);
+        el.load();
     });
 }
 
@@ -275,7 +279,7 @@ function setSize() {
     const first = media.get(P.clips[0].id)?.el;
     const ratio = RATIOS[P.ratio] ||
         (first ? (first.videoWidth || first.width) / (first.videoHeight || first.height) : 9 / 16);
-    const long = P.quality * 16 / 9;
+    const long = (previewing ? 360 : P.quality) * 16 / 9;
     const w = Math.round((ratio >= 1 ? long : long * ratio) / 2) * 2;
     const h = Math.round((ratio >= 1 ? long / ratio : long) / 2) * 2;
     if (canvas.width === w && canvas.height === h && scene.width === w && scene.height === h) return;
@@ -473,6 +477,8 @@ async function play({ record = false } = {}) {
     try {
         await loading;
         await loadAll();
+        previewing = !record;
+        playingId = null;
         setSize();
         const length = total();
         if (record && !window.MediaRecorder) throw new Error("This browser cannot export videos. Try Chrome.");
@@ -547,18 +553,22 @@ async function play({ record = false } = {}) {
                     if (record && document.hidden) throw new Error("Keep VitalStar open while your video is being made.");
                     const tick = audio.currentTime - clock;
                     clock += tick;
-                    const { c, local } = clipAt(playhead);
+                    const { c, local, from } = clipAt(playhead);
                     const el = media.get(c.id).el;
-                    let waiting = false;
                     for (const other of videos) if (other !== el && !other.paused) other.pause();
                     if (c.type === "video") {
                         el.playbackRate = c.speed;
-                        const want = c.start + local * c.speed;
-                        if (!el.seeking && Math.abs(el.currentTime - want) > 0.4 && want < el.duration - 0.1) el.currentTime = want;
+                        if (playingId !== c.id) el.currentTime = c.start + local * c.speed;
                         if (el.paused && !el.ended) el.play().catch(() => {});
-                        waiting = el.seeking;
-                    }
-                    if (!waiting) playhead = Math.min(length, playhead + tick);
+                        // A slow phone just plays slower, without jumping around
+                        if (!el.seeking) {
+                            const at = el.ended ? c.end : el.currentTime;
+                            const done = at >= c.end - 0.05;
+                            const next = done ? from + clipLength(c) : from + (at - c.start) / c.speed;
+                            playhead = Math.min(length, Math.max(playhead, next));
+                        }
+                    } else playhead = Math.min(length, playhead + tick);
+                    playingId = c.id;
                     draw();
                     if (record) showProgress("Making your video...", playhead / length * 100);
                     if (playhead >= length) resolve();
@@ -578,7 +588,11 @@ async function play({ record = false } = {}) {
         nodes.forEach((n) => n.stop());
         videos.forEach((v) => v.pause());
         stream?.getVideoTracks().forEach((t) => t.stop());
-        if (playing === control) { playing = null; $("vxPlay").innerHTML = icon("play"); }
+        if (playing === control) {
+            playing = null;
+            previewing = false;
+            $("vxPlay").innerHTML = icon("play");
+        }
     }
 }
 
@@ -875,6 +889,16 @@ canvas.onpointerup = canvas.onpointercancel = () => { if (drag) { drag = null; c
 function reset() {
     stopPreview();
     P = null;
+    // Phones can only hold a few videos open, so release the old ones
+    for (const { el } of media.values()) {
+        if (el instanceof HTMLVideoElement) {
+            el.onseeked = el.onerror = null;
+            el.pause();
+            URL.revokeObjectURL(el.src);
+            el.removeAttribute("src");
+            el.load();
+        }
+    }
     media.clear();
     history = []; step = 0; playhead = 0;
     selClip = selLayer = lastId = prevId = null;
@@ -886,6 +910,7 @@ function picked(input, limit, name) {
     const draft = restoring;
     restoring = null;
     reset();
+    input.copy = null;
     if (!file) return;
     if (!draft && file.size > limit * 1024 * 1024) {
         alert(`This ${name} is ${(file.size / 1048576).toFixed(1)} MB. The limit is ${limit} MB. Please choose a ${name === "video" ? "shorter" : "smaller"} one.`);
@@ -897,7 +922,15 @@ function picked(input, limit, name) {
         }));
         return;
     }
+    // Copy the file now, while the phone still lets us read it
+    input.copy = file.arrayBuffer().then((data) => new File([data], file.name, { type: file.type }));
+    input.copy.catch(() => {});
+
     loading = (async () => {
+        showProgress("Reading your file...");
+        const kept = await input.copy.catch(() => {
+            throw new Error("Your phone could not read this file. If it is stored online, download it first, then pick it again.");
+        });
         P = { ratio: file.type.startsWith("image") ? "Original" : "9:16", quality: navigator.deviceMemory <= 4 ? 480 : 720, clips: [], layers: [], voices: [], song: null };
         if (draft) {
             P = copy(draft);
@@ -906,7 +939,7 @@ function picked(input, limit, name) {
             if (P.song) await decode(P.song.file);
             pristine = null;
         } else {
-            await addClips([file]);
+            await addClips([kept]);
             if (!P.clips.length) { P = null; return; }
             // A long video is trimmed to the limit, so it must be re-made
             pristine = P.clips[0].dur > MAX_SECONDS + 0.5 && P.clips[0].type === "video" ? null : signature();
