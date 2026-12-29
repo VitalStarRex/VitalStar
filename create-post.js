@@ -446,7 +446,12 @@ window.createPost = async function () {
         let videoUrl = "";
 
 
-        if (edited) {
+        if (edited && edited.type.startsWith("image")) {
+
+            imageUrl =
+                await uploadToCloudinary(edited);
+
+        } else if (edited) {
 
             // Cloudinary serves it as MP4 so every phone can play it
             videoUrl =
