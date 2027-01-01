@@ -101,7 +101,6 @@ button:active{transform:scale(.98)}
     <button type="button" class="back">‹ Back</button>
     <input id="fullName" placeholder="Nick Name" maxlength="20" autocomplete="name">
     <input id="username" placeholder="Username (max 15)" maxlength="15" autocomplete="username">
-    <div class="phone"><button type="button" id="code_c" value="+234" aria-label="Country code">NG +234 ▾</button><input id="phone" type="tel" inputmode="tel" placeholder="801 234 5678" autocomplete="tel-national"></div>
     <input id="email" type="email" placeholder="Email" autocomplete="email">
     <input id="password" type="password" placeholder="Password (6+ characters)" autocomplete="new-password">
     <input id="confirmPassword" type="password" placeholder="Confirm Password" autocomplete="new-password">
@@ -113,30 +112,22 @@ button:active{transform:scale(.98)}
   </form>
 
   <form id="codeForm" hidden>
-    <input id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6-digit SMS code">
-    <button type="submit">Verify phone number</button>
-    <button type="button" class="plain" id="backBtn">Change number or resend</button>
+    <button type="submit">I have verified my email</button>
+    <button type="button" class="plain" id="backBtn">Resend email</button>
   </form>
 
   <div id="msg" role="status"></div>
-  <div id="recaptcha"></div>
   <p class="foot">Already have an account? <a href="login.html">Login</a></p>
   </div>
 </div>
 
-<dialog id="sheet" aria-label="Choose your country">
-  <h2>Choose your country</h2>
-  <input id="search" type="search" placeholder="Search country or code" autocomplete="off" aria-label="Search country or code">
-  <div id="list"></div>
-</dialog>
-
 <script type="module">
 import { auth, db } from "./firebase.js";
-import { createUserWithEmailAndPassword, signInWithEmailAndPassword, GoogleAuthProvider, signInWithPopup, RecaptchaVerifier, linkWithPhoneNumber } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { createUserWithEmailAndPassword, signInWithEmailAndPassword, GoogleAuthProvider, signInWithPopup, sendEmailVerification } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { doc, getDoc, setDoc, collection, query, where, getDocs, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const $ = (id) => document.getElementById(id);
-let verifier, confirmation, profile;
+let profile;
 
 const say = (text) => $("msg").textContent = text;
 const busy = (on) => document.querySelectorAll("button").forEach(b => b.disabled = on);
@@ -144,13 +135,8 @@ const busy = (on) => document.querySelectorAll("button").forEach(b => b.disabled
 function readDetails() {
   const google = $("registerForm").dataset.view === "google";
   const username = $("username").value.trim().toLowerCase();
-  let phone = $("phone").value.replace(/[\s()-]/g, "");
-  if (!phone.startsWith("+")) phone = $("code_c").value + phone.replace(/^0/, "");
-  if (google && !$("fullName").value.trim()) throw new Error("Enter your Nick Name.");
-  if (!google && !username) throw new Error("Enter a username.");
-  if (!/^\+\d{8,15}$/.test(phone)) throw new Error("Enter your phone number with country code.");
   if (!$("agreeTerms").checked) throw new Error("Please agree to the Terms and Privacy Policy.");
-  return { username: google ? "" : username, phone, fullName: $("fullName").value.trim() };
+  return { username: google ? "" : username, fullName: $("fullName").value.trim() };
 }
 
 async function run(task) {
@@ -158,9 +144,7 @@ async function run(task) {
   try { await task(); }
   catch (e) {
     const messages = {
-      "auth/invalid-verification-code": "That code is wrong. Check the SMS and try again.",
-      "auth/account-exists-with-different-credential": "This phone number or email belongs to another account.",
-      "auth/credential-already-in-use": "This phone number belongs to another account.",
+      "auth/account-exists-with-different-credential": "This email belongs to another account.",
       "auth/invalid-credential": "This email already has an account. Enter its password or log in.",
       "auth/too-many-requests": "Too many attempts. Try again later."
     };
@@ -180,25 +164,20 @@ async function googleUsername(user) {
 async function afterSignIn(details) {
   const user = auth.currentUser;
   const existing = await getDoc(doc(db, "users", user.uid));
-  if (existing.exists() && user.phoneNumber) return location.href = "home.html";
+  if (existing.exists() && user.emailVerified) return location.href = "home.html";
 
   if (!existing.exists()) {
     if (!details.username) details.username = await googleUsername(user);
     else if (await isTaken(details.username)) throw new Error("Username already exists. Choose another and try again.");
   }
   profile = { ...details, fullName: details.fullName || user.displayName?.slice(0, 20) || details.username };
-  if (user.phoneNumber) return saveProfile();
+  if (user.emailVerified) return saveProfile();
 
-  verifier ??= new RecaptchaVerifier(auth, "recaptcha", { size: "invisible" });
-  try {
-    confirmation = await linkWithPhoneNumber(user, details.phone, verifier);
-  } catch (e) {
-    verifier.clear(); verifier = null; $("recaptcha").innerHTML = "";
-    throw e;
-  }
+  await sendEmailVerification(user);
   $("registerForm").hidden = true;
   $("codeForm").hidden = false;
-  say("We sent a code to " + details.phone);
+  document.querySelector("h1").textContent = "Check your email";
+  say("Tap the link sent to " + user.email + " (check spam too), then return here.");
 }
 
 async function saveProfile() {
@@ -241,60 +220,20 @@ $("googleBtn").addEventListener("click", () => run(async () => {
 $("codeForm").addEventListener("submit", (e) => {
   e.preventDefault();
   run(async () => {
-    if (!auth.currentUser.phoneNumber) await confirmation.confirm($("code").value.trim());
+    await auth.currentUser.reload();
+    if (!auth.currentUser.emailVerified) throw new Error("Not verified yet. Tap the link in your email first.");
     await saveProfile();
   });
 });
-
-const names = new Intl.DisplayNames(["en"], { type: "region" });
-const flag = (c) => String.fromCodePoint(...[...c].map(l => 127397 + l.charCodeAt(0)));
-$("list").innerHTML = "AD376 AE971 AF93 AG1 AI1 AL355 AM374 AO244 AR54 AS1 AT43 AU61 AW297 AX358 AZ994 BA387 BB1 BD880 BE32 BF226 BG359 BH973 BI257 BJ229 BL590 BM1 BN673 BO591 BQ599 BR55 BS1 BT975 BW267 BY375 BZ501 CA1 CC61 CD243 CF236 CG242 CH41 CI225 CK682 CL56 CM237 CN86 CO57 CR506 CU53 CV238 CW599 CX61 CY357 CZ420 DE49 DJ253 DK45 DM1 DO1 DZ213 EC593 EE372 EG20 EH212 ER291 ES34 ET251 FI358 FJ679 FK500 FM691 FO298 FR33 GA241 GB44 GD1 GE995 GF594 GG44 GH233 GI350 GL299 GM220 GN224 GP590 GQ240 GR30 GT502 GU1 GW245 GY592 HK852 HN504 HR385 HT509 HU36 ID62 IE353 IL972 IM44 IN91 IO246 IQ964 IR98 IS354 IT39 JE44 JM1 JO962 JP81 KE254 KG996 KH855 KI686 KM269 KN1 KP850 KR82 KW965 KY1 KZ7 LA856 LB961 LC1 LI423 LK94 LR231 LS266 LT370 LU352 LV371 LY218 MA212 MC377 MD373 ME382 MF590 MG261 MH692 MK389 ML223 MM95 MN976 MO853 MP1 MQ596 MR222 MS1 MT356 MU230 MV960 MW265 MX52 MY60 MZ258 NA264 NC687 NE227 NF672 NG234 NI505 NL31 NO47 NP977 NR674 NU683 NZ64 OM968 PA507 PE51 PF689 PG675 PH63 PK92 PL48 PM508 PR1 PS970 PT351 PW680 PY595 QA974 RE262 RO40 RS381 RU7 RW250 SA966 SB677 SC248 SD249 SE46 SG65 SH290 SI386 SJ47 SK421 SL232 SM378 SN221 SO252 SR597 SS211 ST239 SV503 SX1 SY963 SZ268 TC1 TD235 TG228 TH66 TJ992 TK690 TL670 TM993 TN216 TO676 TR90 TT1 TV688 TW886 TZ255 UA380 UG256 US1 UY598 UZ998 VA39 VC1 VE58 VG1 VI1 VN84 VU678 WF681 WS685 XK383 YE967 YT262 ZA27 ZM260 ZW263".split(" ")
-  .map(x => [names.of(x.slice(0, 2)), x.slice(0, 2), "+" + x.slice(2)])
-  .sort((a, b) => a[0].localeCompare(b[0]))
-  .map(([n, c, d]) => `<button type="button" value="${d}" data-s="${c}"><span>${flag(c)} ${n}</span><span>${d}</span></button>`)
-  .join("");
-$("search").addEventListener("input", (e) => {
-  const q = e.target.value.trim().toLowerCase();
-  for (const b of $("list").children) b.hidden = !b.textContent.toLowerCase().includes(q);
-});
-
-$("code_c").addEventListener("click", () => {
-  $("search").value = "";
-  $("search").dispatchEvent(new Event("input"));
-  $("sheet").showModal();
-});
-$("sheet").addEventListener("click", (e) => {
-  const item = e.target.closest("button");
-  if (item) {
-    $("code_c").value = item.value;
-    $("code_c").textContent = item.dataset.s + " " + item.value + " ▾";
-  }
-  if (item || e.target === $("sheet")) $("sheet").close();
-});
-
-function showView() {
-  const view = ["google", "email"].includes(location.hash.slice(1)) ? location.hash.slice(1) : "start";
-  $("registerForm").dataset.view = view;
-  $("registerForm").hidden = false;
-  $("fullName").placeholder = "Nick Name";
-  $("codeForm").hidden = true;
-  document.querySelector("h1").textContent = { start: "Create your account", google: "Sign up with Google", email: "Sign up with email" }[view];
-  say("");
-}
-addEventListener("hashchange", showView);
-showView();
-document.querySelectorAll(".pick").forEach(b => b.addEventListener("click", () => location.hash = b.dataset.go));
-document.querySelector(".back").addEventListener("click", () => location.hash = "");
 
 $("showPass").addEventListener("change", (e) => {
   $("password").type = $("confirmPassword").type = e.target.checked ? "text" : "password";
 });
 
-$("backBtn").addEventListener("click", () => {
-  $("codeForm").hidden = true;
-  $("registerForm").hidden = false;
-  say("");
-});
+$("backBtn").addEventListener("click", () => run(async () => {
+  await sendEmailVerification(auth.currentUser);
+  say("Email sent again. Check your inbox and spam folder.");
+}));
 </script>
 </body>
 </html>
