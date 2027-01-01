@@ -4,144 +4,204 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>VitalStar Register</title>
+<meta name="color-scheme" content="light dark">
 <style>
+:root{--bg:#f3f4f6;--card:#fff;--text:#16181d;--muted:#5f6673;--line:#d5d9e0;--accent:#3447b8;--on:#fff}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1115;--card:#181b21;--text:#eceef2;--muted:#9ba2ae;--line:#323741;--accent:#a3b0ff;--on:#12152b}}
 *{box-sizing:border-box}
-body{margin:0;min-height:100vh;padding:20px;display:flex;justify-content:center;align-items:center;font-family:Arial,sans-serif;color:#fff;background:linear-gradient(135deg,#080020,#19004d,#00334d,#51004d);background-size:300% 300%;animation:neonBackground 12s ease infinite}
-@keyframes neonBackground{0%{background-position:0% 50%}50%{background-position:100% 50%}100%{background-position:0% 50%}}
-.container{width:100%;max-width:390px;padding:27px 25px;border:1px solid #00f0ff;border-radius:18px;background:rgba(8,5,30,.92);box-shadow:0 0 14px #00eaff,0 0 34px rgba(180,0,255,.65)}
-h1{text-align:center;margin:0 0 20px;color:#00f0ff;text-shadow:0 0 12px #00eaff}
-.field{margin-bottom:13px}
-input:not([type=checkbox]){width:100%;padding:13px 14px;border:1px solid #a64dff;border-radius:9px;background:#10082b;color:#fff;font-size:15px;outline:none}
-input::placeholder{color:#bdb2d4}
-input:focus{border-color:#00f0ff;box-shadow:0 0 10px #00cfff}
-.hint{display:block;margin:5px 2px 0;color:#9fefff;font-size:11px}
-.password-wrap{position:relative}
-.password-wrap input{padding-right:75px!important}
-.toggle{position:absolute;right:8px;top:7px;width:auto;padding:6px 9px;border:1px solid #00f0ff;border-radius:7px;background:transparent;color:#00f0ff;font-size:12px;cursor:pointer}
-.terms{display:flex;align-items:flex-start;gap:9px;margin:7px 0 17px;color:#e8e0f8;font-size:13px;line-height:1.5}
-.terms input{width:17px;height:17px;margin:2px 0 0;flex-shrink:0;accent-color:#00dfff}
-.terms a{color:#00f0ff;font-weight:bold;text-decoration:none}
-.main-btn{width:100%;padding:13px;border:0;border-radius:9px;background:linear-gradient(90deg,#00dfff,#9b28ff,#ff20b8);color:white;font-size:17px;font-weight:bold;cursor:pointer;box-shadow:0 0 14px #00bfff}
-.main-btn:hover{filter:brightness(1.12)}
-.main-btn:disabled{opacity:.65;cursor:wait}
-.footer{text-align:center;margin:18px 0 0;color:#e4d9ff;font-size:14px}
-.footer a{color:#00f0ff;text-decoration:none;font-weight:bold}
+[hidden]{display:none!important}
+body{margin:0;min-height:100vh;padding:20px 16px;display:flex;justify-content:center;align-items:center;font-family:system-ui,-apple-system,Roboto,sans-serif;background:var(--bg);color:var(--text)}
+.container{width:100%;max-width:400px;padding:28px 22px;background:var(--card);border:1px solid var(--line);border-radius:14px}
+.brand{margin:0 0 4px;color:var(--accent);font-weight:700}
+h1{margin:0 0 22px;font-size:24px;letter-spacing:-.01em}
+input:not([type=checkbox]){width:100%;margin-bottom:12px;padding:14px;border:1px solid var(--line);border-radius:8px;background:transparent;color:var(--text);font:16px inherit;font-family:inherit}
+input::placeholder{color:var(--muted)}
+input:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.terms{display:flex;gap:10px;margin:4px 0 18px;font-size:13px;line-height:1.5;color:var(--muted)}
+.terms input{width:18px;height:18px;flex-shrink:0;accent-color:var(--accent)}
+.show{justify-content:flex-start;margin:-2px 0 14px}
+a{color:var(--accent);font-weight:600;text-decoration:none}
+button{width:100%;padding:14px;margin-bottom:10px;border:1px solid var(--accent);border-radius:8px;background:var(--accent);color:var(--on);font:600 16px system-ui,sans-serif;cursor:pointer}
+button.plain{background:transparent;border-color:var(--line);color:var(--text)}
+button:disabled{opacity:.55;cursor:wait}
+#msg{min-height:20px;margin:6px 0;text-align:center;font-size:14px}
+p.foot{text-align:center;font-size:14px;color:var(--muted);margin-bottom:0}
+
+.container{padding:0;overflow:hidden;border-radius:22px;box-shadow:0 18px 50px rgba(15,18,60,.22)}
+.hero{position:relative}.hero svg{display:block;width:100%;height:190px}
+.name{position:absolute;left:0;right:0;bottom:30px;text-align:center;color:#fff;font-size:30px;font-weight:800;letter-spacing:-.02em}
+.body{padding:22px}
+h1{text-align:center}
+input:not([type=checkbox]){padding-left:46px;border-radius:12px;background-color:var(--bg);background-repeat:no-repeat;background-position:15px center;background-size:20px}
+button{border-radius:12px}
+button[type=submit]{background:linear-gradient(100deg,#3b3fb0,#7a4cc2);border:0;color:#fff}
+input#fullName{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23868e9c' stroke-width='1.8' stroke-linecap='round'%3E%3Cpath d='M12 12a4 4 0 100-8 4 4 0 000 8zM4 21c1-8 15-8 16 0'/%3E%3C/svg%3E")}
+input#username{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23868e9c' stroke-width='1.8' stroke-linecap='round'%3E%3Cpath d='M16 12a4 4 0 10-4 4c3 0 4-2 4-4v2c0 3 5 3 5-2a9 9 0 10-4 7.500'/%3E%3C/svg%3E")}
+input#phone{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23868e9c' stroke-width='1.8' stroke-linecap='round'%3E%3Cpath d='M7 3h10v18H7zM11 18h2'/%3E%3C/svg%3E")}
+input#email{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23868e9c' stroke-width='1.8' stroke-linecap='round'%3E%3Cpath d='M3 6h18v12H3zM3 7l9 7 9-7'/%3E%3C/svg%3E")}
+input#password{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23868e9c' stroke-width='1.8' stroke-linecap='round'%3E%3Cpath d='M6 11h12v10H6zM8 11V8a4 4 0 018 0v3'/%3E%3C/svg%3E")}
+input#confirmPassword{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23868e9c' stroke-width='1.8' stroke-linecap='round'%3E%3Cpath d='M6 11h12v10H6zM8 11V8a4 4 0 018 0v3'/%3E%3C/svg%3E")}
+input#code{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23868e9c' stroke-width='1.8' stroke-linecap='round'%3E%3Cpath d='M6 11h12v10H6zM8 11V8a4 4 0 018 0v3'/%3E%3C/svg%3E")}
 </style>
 </head>
 <body>
 <div class="container">
-  <h1>✦ VitalStar Register ✦</h1>
+  <header class="hero">
+    <svg viewBox="0 0 400 190" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <defs>
+        <linearGradient id="sky" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#171c55"/><stop offset=".55" stop-color="#3b3fb0"/><stop offset="1" stop-color="#7a4cc2"/></linearGradient>
+        <radialGradient id="glow"><stop stop-color="#ffd98a" stop-opacity=".7"/><stop offset="1" stop-color="#ffd98a" stop-opacity="0"/></radialGradient>
+      </defs>
+      <path fill="url(#sky)" d="M0 0h400v190H0z"/>
+      <path d="M22 52L70 28l48 34 82-16 74 20 52-40 52 30M70 28L48 104M326 26l28 84" stroke="#fff" stroke-opacity=".28" fill="none"/>
+      <g fill="#fff"><circle cx="22" cy="52" r="3"/><circle cx="70" cy="28" r="5"/><circle cx="118" cy="62" r="3"/><circle cx="274" cy="66" r="3"/><circle cx="326" cy="26" r="5"/><circle cx="378" cy="56" r="3"/><circle cx="48" cy="104" r="4"/><circle cx="354" cy="110" r="4"/></g>
+      <circle cx="200" cy="66" r="62" fill="url(#glow)"/>
+      <path fill="#ffd98a" d="M200 26c5 25 15 35 40 40-25 5-35 15-40 40-5-25-15-35-40-40 25-5 35-15 40-40z"/>
+      <path fill="#fff" fill-opacity=".09" d="M0 150q100-40 200-8t200-12v60H0z"/>
+    </svg>
+    <div class="name">VitalStar</div>
+  </header>
+  <div class="body">
+  <h1>Create your account</h1>
+
   <form id="registerForm">
-    <div class="field">
-      <input type="text" id="fullName" placeholder="Nick Name / Full Name" maxlength="20" autocomplete="name" required>
-      <small class="hint">Maximum 20 characters</small>
-    </div>
-    <div class="field">
-      <input type="text" id="username" placeholder="Username" maxlength="15" autocomplete="username" required>
-      <small class="hint">Maximum 15 characters</small>
-    </div>
-    <div class="field">
-      <input type="email" id="email" placeholder="Email" autocomplete="email" required>
-    </div>
-    <div class="field password-wrap">
-      <input type="password" id="password" placeholder="Password" autocomplete="new-password" required>
-      <button class="toggle" type="button" data-target="password">Show</button>
-    </div>
-    <div class="field password-wrap">
-      <input type="password" id="confirmPassword" placeholder="Confirm Password" autocomplete="new-password" required>
-      <button class="toggle" type="button" data-target="confirmPassword">Show</button>
-    </div>
-    <div class="terms">
-      <input type="checkbox" id="agreeTerms" required>
-      <label for="agreeTerms">I agree to the <a href="terms.html" target="_blank" rel="noopener">Terms of Service</a> and <a href="privacy.html" target="_blank" rel="noopener">Privacy Policy</a>.</label>
-    </div>
-    <button type="submit" id="registerBtn" class="main-btn">Register</button>
+    <input id="fullName" placeholder="Nick Name / Full Name" maxlength="20" autocomplete="name">
+    <input id="username" placeholder="Username (max 15)" maxlength="15" autocomplete="username">
+    <input id="phone" type="tel" placeholder="Phone, e.g. +2348012345678" autocomplete="tel">
+    <input id="email" type="email" placeholder="Email" autocomplete="email">
+    <input id="password" type="password" placeholder="Password (6+ characters)" autocomplete="new-password">
+    <input id="confirmPassword" type="password" placeholder="Confirm Password" autocomplete="new-password">
+    <label class="terms show"><input type="checkbox" id="showPass"><span>Show passwords</span></label>
+    <label class="terms"><input type="checkbox" id="agreeTerms">
+      <span>I agree to the <a href="terms.html" target="_blank" rel="noopener">Terms of Service</a> and <a href="privacy.html" target="_blank" rel="noopener">Privacy Policy</a>.</span></label>
+    <button type="submit">Register with email</button>
+    <button type="button" class="plain" id="googleBtn">Continue with Google</button>
   </form>
-  <p class="footer">Already have an account? <a href="login.html">Login</a></p>
+
+  <form id="codeForm" hidden>
+    <input id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6-digit SMS code">
+    <button type="submit">Verify phone number</button>
+    <button type="button" class="plain" id="backBtn">Change number or resend</button>
+  </form>
+
+  <div id="msg" role="status"></div>
+  <div id="recaptcha"></div>
+  <p class="foot">Already have an account? <a href="login.html">Login</a></p>
+  </div>
 </div>
 
 <script type="module">
 import { auth, db } from "./firebase.js";
-import { createUserWithEmailAndPassword } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { doc, setDoc, collection, query, where, getDocs, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { createUserWithEmailAndPassword, signInWithEmailAndPassword, GoogleAuthProvider, signInWithPopup, RecaptchaVerifier, linkWithPhoneNumber } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { doc, getDoc, setDoc, collection, query, where, getDocs, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
-const form = document.getElementById("registerForm");
-const registerBtn = document.getElementById("registerBtn");
-const agreeTerms = document.getElementById("agreeTerms");
+const $ = (id) => document.getElementById(id);
+let verifier, confirmation, profile;
 
-document.querySelectorAll(".toggle").forEach((button) => {
-  button.addEventListener("click", () => {
-    const input = document.getElementById(button.dataset.target);
-    const show = input.type === "password";
-    input.type = show ? "text" : "password";
-    button.textContent = show ? "Hide" : "Show";
+const say = (text) => $("msg").textContent = text;
+const busy = (on) => document.querySelectorAll("button").forEach(b => b.disabled = on);
+
+function readDetails() {
+  const username = $("username").value.trim().toLowerCase();
+  let phone = $("phone").value.replace(/[\s()-]/g, "");
+  if (/^0\d{10}$/.test(phone)) phone = "+234" + phone.slice(1); // Nigerian local format
+  if (!username) throw new Error("Enter a username.");
+  if (!/^\+\d{8,15}$/.test(phone)) throw new Error("Enter your phone number with country code.");
+  if (!$("agreeTerms").checked) throw new Error("Please agree to the Terms and Privacy Policy.");
+  return { username, phone, fullName: $("fullName").value.trim() };
+}
+
+async function run(task) {
+  busy(true); say("Please wait...");
+  try { await task(); }
+  catch (e) {
+    const messages = {
+      "auth/invalid-verification-code": "That code is wrong. Check the SMS and try again.",
+      "auth/account-exists-with-different-credential": "This phone number or email belongs to another account.",
+      "auth/credential-already-in-use": "This phone number belongs to another account.",
+      "auth/invalid-credential": "This email already has an account. Enter its password or log in.",
+      "auth/too-many-requests": "Too many attempts. Try again later."
+    };
+    say(messages[e.code] || e.message);
+  } finally { busy(false); }
+}
+
+async function afterSignIn(details) {
+  const user = auth.currentUser;
+  const existing = await getDoc(doc(db, "users", user.uid));
+  if (existing.exists() && user.phoneNumber) return location.href = "home.html";
+
+  if (!existing.exists()) {
+    const snap = await getDocs(query(collection(db, "users"), where("username", "==", details.username)));
+    if (!snap.empty) throw new Error("Username already exists. Choose another and try again.");
+  }
+  profile = { ...details, fullName: details.fullName || user.displayName?.slice(0, 20) || details.username };
+  if (user.phoneNumber) return saveProfile();
+
+  verifier ??= new RecaptchaVerifier(auth, "recaptcha", { size: "invisible" });
+  try {
+    confirmation = await linkWithPhoneNumber(user, details.phone, verifier);
+  } catch (e) {
+    verifier.clear(); verifier = null; $("recaptcha").innerHTML = "";
+    throw e;
+  }
+  $("registerForm").hidden = true;
+  $("codeForm").hidden = false;
+  say("We sent a code to " + details.phone);
+}
+
+async function saveProfile() {
+  const user = auth.currentUser;
+  await user.getIdToken(true); // so security rules can see the verified number
+  const ref = doc(db, "users", user.uid);
+  if ((await getDoc(ref)).exists()) return location.href = "home.html";
+  await setDoc(ref, {
+    uid: user.uid, fullName: profile.fullName, username: profile.username, email: user.email,
+    profilePic: "default.png", bio: "", online: true,
+    lastSeen: serverTimestamp(), createdAt: serverTimestamp(),
+    agreedToTerms: true, termsAgreedAt: serverTimestamp()
+  });
+  location.href = "edit-profile.html";
+}
+
+$("registerForm").addEventListener("submit", (e) => {
+  e.preventDefault();
+  run(async () => {
+    const details = readDetails();
+    const email = $("email").value.trim(), password = $("password").value;
+    if (!details.fullName || !email) throw new Error("Enter your name and email.");
+    if (password !== $("confirmPassword").value) throw new Error("Passwords do not match.");
+    try { await createUserWithEmailAndPassword(auth, email, password); }
+    catch (err) {
+      if (err.code !== "auth/email-already-in-use") throw err;
+      await signInWithEmailAndPassword(auth, email, password); // finish an unverified signup
+    }
+    await afterSignIn(details);
   });
 });
 
-form.addEventListener("submit", async (event) => {
-  event.preventDefault();
+$("googleBtn").addEventListener("click", () => run(async () => {
+  const details = readDetails();
+  await signInWithPopup(auth, new GoogleAuthProvider());
+  await afterSignIn(details);
+}));
 
-  const fullName = document.getElementById("fullName").value.trim();
-  const username = document.getElementById("username").value.trim().toLowerCase();
-  const email = document.getElementById("email").value.trim();
-  const password = document.getElementById("password").value;
-  const confirmPassword = document.getElementById("confirmPassword").value;
+$("codeForm").addEventListener("submit", (e) => {
+  e.preventDefault();
+  run(async () => {
+    if (!auth.currentUser.phoneNumber) await confirmation.confirm($("code").value.trim());
+    await saveProfile();
+  });
+});
 
-  if (fullName.length > 20) {
-    alert("Nickname / Full Name must not exceed 20 characters.");
-    return;
-  }
-  if (username.length > 15) {
-    alert("Username must not exceed 15 characters.");
-    return;
-  }
-  if (!agreeTerms.checked) {
-    alert("Please agree to the Terms of Service and Privacy Policy.");
-    return;
-  }
-  if (password !== confirmPassword) {
-    alert("Passwords do not match.");
-    return;
-  }
+$("showPass").addEventListener("change", (e) => {
+  $("password").type = $("confirmPassword").type = e.target.checked ? "text" : "password";
+});
 
-  // Prevent double taps from triggering multiple signups.
-  registerBtn.disabled = true;
-  registerBtn.textContent = "Registering...";
-
-  try {
-    const q = query(collection(db, "users"), where("username", "==", username));
-    const snap = await getDocs(q);
-
-    if (!snap.empty) {
-      alert("Username already exists.");
-      return;
-    }
-
-    const cred = await createUserWithEmailAndPassword(auth, email, password);
-
-    // Keep the existing Firestore user fields and signup flow.
-    await setDoc(doc(db, "users", cred.user.uid), {
-      uid: cred.user.uid,
-      fullName: fullName,
-      username: username,
-      email: email,
-      profilePic: "default.png",
-      bio: "",
-      online: true,
-      lastSeen: serverTimestamp(),
-      createdAt: serverTimestamp(),
-      agreedToTerms: true,
-      termsAgreedAt: serverTimestamp()
-    });
-
-    alert("Registration successful!");
-    window.location.href = "edit-profile.html";
-  } catch (error) {
-    alert(error.message);
-  } finally {
-    registerBtn.disabled = false;
-    registerBtn.textContent = "Register";
-  }
+$("backBtn").addEventListener("click", () => {
+  $("codeForm").hidden = true;
+  $("registerForm").hidden = false;
+  say("");
 });
 </script>
 </body>
