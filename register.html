@@ -55,7 +55,7 @@ input#code{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.
 #sheet button span:last-child{color:var(--muted);padding-left:12px}
 #sheet button span:first-child{text-align:left}
 [data-view=start]>:not(.pick),[data-view=google]>.pick,[data-view=email]>.pick{display:none}
-[data-view=google]>:is(#fullName,#email,#password,#confirmPassword,.show,[type=submit]),[data-view=email]>#googleBtn{display:none}
+[data-view=google]>:is(#username,#email,#password,#confirmPassword,.show,[type=submit]),[data-view=email]>#googleBtn{display:none}
 .back{width:auto;padding:4px 0;margin-bottom:12px;background:none;border:0;color:var(--accent)}
 button{min-height:52px;transition:transform .1s}
 button:active{transform:scale(.98)}
@@ -99,7 +99,7 @@ button:active{transform:scale(.98)}
     <button type="button" class="pick main" data-go="email"><i class="badge"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18v12H3zM3 7l9 7 9-7"/></svg></i><span>Register with email</span></button>
     <button type="button" class="pick plain" data-go="google"><i class="badge"><img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" alt=""></i><span>Continue with Google</span></button>
     <button type="button" class="back">‹ Back</button>
-    <input id="fullName" placeholder="Nick Name / Full Name" maxlength="20" autocomplete="name">
+    <input id="fullName" placeholder="Nick Name" maxlength="20" autocomplete="name">
     <input id="username" placeholder="Username (max 15)" maxlength="15" autocomplete="username">
     <div class="phone"><button type="button" id="code_c" value="+234" aria-label="Country code">NG +234 ▾</button><input id="phone" type="tel" inputmode="tel" placeholder="801 234 5678" autocomplete="tel-national"></div>
     <input id="email" type="email" placeholder="Email" autocomplete="email">
@@ -142,13 +142,15 @@ const say = (text) => $("msg").textContent = text;
 const busy = (on) => document.querySelectorAll("button").forEach(b => b.disabled = on);
 
 function readDetails() {
+  const google = $("registerForm").dataset.view === "google";
   const username = $("username").value.trim().toLowerCase();
   let phone = $("phone").value.replace(/[\s()-]/g, "");
   if (!phone.startsWith("+")) phone = $("code_c").value + phone.replace(/^0/, "");
-  if (!username) throw new Error("Enter a username.");
+  if (google && !$("fullName").value.trim()) throw new Error("Enter your Nick Name.");
+  if (!google && !username) throw new Error("Enter a username.");
   if (!/^\+\d{8,15}$/.test(phone)) throw new Error("Enter your phone number with country code.");
   if (!$("agreeTerms").checked) throw new Error("Please agree to the Terms and Privacy Policy.");
-  return { username, phone, fullName: $("fullName").value.trim() };
+  return { username: google ? "" : username, phone, fullName: $("fullName").value.trim() };
 }
 
 async function run(task) {
@@ -166,14 +168,23 @@ async function run(task) {
   } finally { busy(false); }
 }
 
+const isTaken = async (name) => !(await getDocs(query(collection(db, "users"), where("username", "==", name)))).empty;
+
+async function googleUsername(user) {
+  const base = (user.displayName || user.email.split("@")[0]).normalize("NFD").toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 15) || "user";
+  let name = base;
+  for (let n = 2; await isTaken(name); n++) name = base.slice(0, 15 - String(n).length) + n;
+  return name;
+}
+
 async function afterSignIn(details) {
   const user = auth.currentUser;
   const existing = await getDoc(doc(db, "users", user.uid));
   if (existing.exists() && user.phoneNumber) return location.href = "home.html";
 
   if (!existing.exists()) {
-    const snap = await getDocs(query(collection(db, "users"), where("username", "==", details.username)));
-    if (!snap.empty) throw new Error("Username already exists. Choose another and try again.");
+    if (!details.username) details.username = await googleUsername(user);
+    else if (await isTaken(details.username)) throw new Error("Username already exists. Choose another and try again.");
   }
   profile = { ...details, fullName: details.fullName || user.displayName?.slice(0, 20) || details.username };
   if (user.phoneNumber) return saveProfile();
@@ -210,7 +221,7 @@ $("registerForm").addEventListener("submit", (e) => {
   run(async () => {
     const details = readDetails();
     const email = $("email").value.trim(), password = $("password").value;
-    if (!details.fullName || !email) throw new Error("Enter your name and email.");
+    if (!details.fullName || !email) throw new Error("Enter your Nick Name and email.");
     if (password !== $("confirmPassword").value) throw new Error("Passwords do not match.");
     try { await createUserWithEmailAndPassword(auth, email, password); }
     catch (err) {
@@ -265,6 +276,7 @@ function showView() {
   const view = ["google", "email"].includes(location.hash.slice(1)) ? location.hash.slice(1) : "start";
   $("registerForm").dataset.view = view;
   $("registerForm").hidden = false;
+  $("fullName").placeholder = "Nick Name";
   $("codeForm").hidden = true;
   document.querySelector("h1").textContent = { start: "Create your account", google: "Sign up with Google", email: "Sign up with email" }[view];
   say("");
