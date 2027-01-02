@@ -3155,8 +3155,7 @@ function paintGifts() {
     const owned = giftOwned?.[id] > 0;
     const short = !owned && giftBalance !== null && giftBalance < price;
 
-    $("giftInfo").textContent = `${icon} ${name}. They get ${naira(price * 57 / 100)} when they open it.` +
-        (short ? " Your wallet balance is too low." : "");
+    $("giftInfo").textContent = `${icon} ${name}` + (short ? ". Your wallet balance is too low." : "");
 
     $("giftSend").textContent = giftBusy ? "Sending…"
         : owned ? "Send gift" : `Buy for ${naira(price)} and send`;
