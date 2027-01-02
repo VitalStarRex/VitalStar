@@ -4,491 +4,178 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>VitalStar Login</title>
-
+<meta name="color-scheme" content="light dark">
 <style>
+:root{--bg:#f3f4f6;--card:#fff;--text:#16181d;--muted:#5f6673;--line:#d5d9e0;--accent:#3447b8;--on:#fff}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1115;--card:#181b21;--text:#eceef2;--muted:#9ba2ae;--line:#323741;--accent:#a3b0ff;--on:#12152b}}
 *{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;min-height:100vh;padding:20px 16px;display:flex;justify-content:center;align-items:center;font-family:system-ui,-apple-system,Roboto,sans-serif;background:var(--bg);color:var(--text)}
+.container{width:100%;max-width:400px;padding:28px 22px;background:var(--card);border:1px solid var(--line);border-radius:14px}
+.brand{margin:0 0 4px;color:var(--accent);font-weight:700}
+h1{margin:0 0 22px;font-size:24px;letter-spacing:-.01em}
+input:not([type=checkbox]){width:100%;margin-bottom:12px;padding:14px;border:1px solid var(--line);border-radius:8px;background:transparent;color:var(--text);font:16px inherit;font-family:inherit}
+input::placeholder{color:var(--muted)}
+input:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.terms{display:flex;gap:10px;margin:4px 0 18px;font-size:13px;line-height:1.5;color:var(--muted)}
+.terms input{width:18px;height:18px;flex-shrink:0;accent-color:var(--accent)}
+.show{justify-content:flex-start;margin:-2px 0 14px}
+a{color:var(--accent);font-weight:600;text-decoration:none}
+button{width:100%;padding:14px;margin-bottom:10px;border:1px solid var(--accent);border-radius:8px;background:var(--accent);color:var(--on);font:600 16px system-ui,sans-serif;cursor:pointer}
+button.plain{background:transparent;border-color:var(--line);color:var(--text)}
+button:disabled{opacity:.55;cursor:wait}
+#msg{min-height:20px;margin:6px 0;text-align:center;font-size:14px}
+p.foot{text-align:center;font-size:14px;color:var(--muted);margin-bottom:0}
 
-body{
-margin:0;
-min-height:100vh;
-padding:20px;
-display:flex;
-justify-content:center;
-align-items:center;
-font-family:Arial,sans-serif;
-color:#fff;
-background:linear-gradient(135deg,#080020,#19004d,#00334d,#51004d);
-background-size:300% 300%;
-animation:neonBackground 12s ease infinite
-}
-
-@keyframes neonBackground{
-0%{background-position:0% 50%}
-50%{background-position:100% 50%}
-100%{background-position:0% 50%}
-}
-
-.box{
-width:100%;
-max-width:360px;
-padding:30px 25px;
-border:1px solid #00f0ff;
-border-radius:18px;
-text-align:center;
-background:rgba(8,5,30,.91);
-box-shadow:0 0 14px #00eaff,0 0 34px rgba(180,0,255,.65)
-}
-
-h1{
-margin:0 0 8px;
-color:#00f0ff;
-text-shadow:0 0 12px #00eaff
-}
-
-.subtitle{
-margin:0 0 22px;
-color:#e4d9ff
-}
-
-input{
-width:100%;
-padding:13px 14px;
-margin:8px 0 14px;
-border:1px solid #a64dff;
-border-radius:9px;
-background:#10082b;
-color:#fff;
-font-size:15px;
-outline:none
-}
-
-input::placeholder{color:#bdb2d4}
-
-input:focus{
-border-color:#00f0ff;
-box-shadow:0 0 10px #00cfff
-}
-
-.password-wrap{position:relative}
-
-.password-wrap input{padding-right:75px}
-
-.toggle{
-position:absolute;
-right:8px;
-top:17px;
-width:auto;
-padding:6px 9px;
-border:1px solid #00f0ff;
-border-radius:7px;
-background:transparent;
-color:#00f0ff;
-font-size:12px;
-cursor:pointer
-}
-
-.main-btn{
-width:100%;
-padding:13px;
-border:0;
-border-radius:9px;
-background:linear-gradient(90deg,#00dfff,#9b28ff,#ff20b8);
-color:white;
-font-size:17px;
-font-weight:bold;
-cursor:pointer;
-box-shadow:0 0 14px #00bfff
-}
-
-.main-btn:disabled{
-opacity:.65;
-cursor:wait
-}
-
-a{
-color:#00f0ff;
-text-decoration:none;
-font-weight:bold
-}
-
-a:hover{text-decoration:underline}
-
-.footer{
-margin:20px 0 0;
-color:#e4d9ff;
-font-size:14px
-}
+.container{padding:0;overflow:hidden;border-radius:22px;box-shadow:0 18px 50px rgba(15,18,60,.22)}
+.hero{position:relative}.hero svg{display:block;width:100%;height:190px}
+.name{position:absolute;left:0;right:0;bottom:30px;text-align:center;color:#fff;font-size:30px;font-weight:800;letter-spacing:-.02em}
+.body{padding:22px}
+h1{text-align:center}
+input:not([type=checkbox]){padding-left:46px;border-radius:12px;background-color:var(--bg);background-repeat:no-repeat;background-position:15px center;background-size:20px}
+button{border-radius:12px}
+button[type=submit]{background:linear-gradient(100deg,#3b3fb0,#7a4cc2);border:0;color:#fff}
+input#fullName{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23868e9c' stroke-width='1.8' stroke-linecap='round'%3E%3Cpath d='M12 12a4 4 0 100-8 4 4 0 000 8zM4 21c1-8 15-8 16 0'/%3E%3C/svg%3E")}
+input#username{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23868e9c' stroke-width='1.8' stroke-linecap='round'%3E%3Cpath d='M16 12a4 4 0 10-4 4c3 0 4-2 4-4v2c0 3 5 3 5-2a9 9 0 10-4 7.500'/%3E%3C/svg%3E")}
+input#phone{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23868e9c' stroke-width='1.8' stroke-linecap='round'%3E%3Cpath d='M7 3h10v18H7zM11 18h2'/%3E%3C/svg%3E")}
+input#email{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23868e9c' stroke-width='1.8' stroke-linecap='round'%3E%3Cpath d='M3 6h18v12H3zM3 7l9 7 9-7'/%3E%3C/svg%3E")}
+input#password{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23868e9c' stroke-width='1.8' stroke-linecap='round'%3E%3Cpath d='M6 11h12v10H6zM8 11V8a4 4 0 018 0v3'/%3E%3C/svg%3E")}
+input#confirmPassword{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23868e9c' stroke-width='1.8' stroke-linecap='round'%3E%3Cpath d='M6 11h12v10H6zM8 11V8a4 4 0 018 0v3'/%3E%3C/svg%3E")}
+input#code{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23868e9c' stroke-width='1.8' stroke-linecap='round'%3E%3Cpath d='M6 11h12v10H6zM8 11V8a4 4 0 018 0v3'/%3E%3C/svg%3E")}
+.phone{display:flex;gap:8px;margin-bottom:12px}
+.phone #code_c{flex:0 0 112px;width:112px;margin:0;padding:0;background:var(--bg);color:var(--text);border:1px solid var(--line);font-weight:500}
+#sheet{width:100%;max-width:420px;max-height:70vh;margin:auto auto 0;padding:18px;border:0;border-radius:22px 22px 0 0;background:var(--card);color:var(--text)}
+#sheet::backdrop{background:rgba(5,7,20,.6)}
+#sheet h2{margin:0 0 8px;font-size:18px}
+#sheet button{display:flex;justify-content:space-between;margin:0;padding:15px 4px;background:none;color:var(--text);border:0;border-bottom:1px solid var(--line);border-radius:0;font-weight:500}
+.phone input:not([type=checkbox]){flex:1;min-width:0;margin:0}
+#sheet[open]{display:flex;flex-direction:column;height:70vh}
+#sheet input:not([type=checkbox]){flex-shrink:0;padding-left:14px}
+#list{overflow-y:auto;flex:1}
+#sheet button span:last-child{color:var(--muted);padding-left:12px}
+#sheet button span:first-child{text-align:left}
+[data-view=start]>:not(.pick),[data-view=google]>.pick,[data-view=email]>.pick{display:none}
+[data-view=google]>:is(#username,#email,#password,#confirmPassword,.show,[type=submit]),[data-view=email]>#googleBtn{display:none}
+.back{width:auto;padding:4px 0;margin-bottom:12px;background:none;border:0;color:var(--accent)}
+button{min-height:52px;transition:transform .1s}
+button:active{transform:scale(.98)}
+.pick{display:flex;align-items:center;justify-content:center;position:relative;height:56px;margin-bottom:14px;border-radius:14px}
+.pick svg{position:absolute;left:18px;width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.pick.main{border:0;background:linear-gradient(100deg,#3b3fb0,#7a4cc2);color:#fff;box-shadow:0 8px 20px rgba(82,64,190,.35)}
+.pick.plain{border:1.5px solid var(--line)}
+.back{min-height:0}
+[data-view=start]>.pick{display:flex}
+.badge{position:absolute;left:11px;display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.25)}
+.badge svg,.badge img{position:static;width:20px;height:20px}
+.badge svg{color:#3b3fb0}
+.pick-g{position:relative;height:56px;border-radius:14px}
+.pick-g .badge{top:10px}
+.hero .home{position:absolute;top:12px;left:12px;z-index:1;display:flex;align-items:center;gap:6px;min-height:40px;padding:0 14px;border-radius:20px;background:rgba(10,12,40,.5);color:#fff;font-size:14px}
+.hero .home svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round}
+#msg{margin:0;padding:12px 18px;font-size:14px;font-weight:600;line-height:1.4;text-align:center;color:#fff}
+#msg:empty{display:none}
+#msg.info{background:#2563eb}
+#msg.ok{background:#15803d}
+#msg.error{background:#c62828}
+@keyframes spin{to{transform:rotate(360deg)}}
+#msg.info::before{vertical-align:middle;margin-right:10px}
+#msg.info::before,button.loading::after{content:"";display:inline-block;width:18px;height:18px;border:3px solid currentColor;border-right-color:transparent;border-radius:50%;animation:spin .7s linear infinite}
+button.loading{position:relative}
+button.loading::after{position:absolute;right:18px;top:calc(50% - 9px)}
+.pick-g{margin-top:4px}
 </style>
 </head>
-
 <body>
-
-<div class="box">
-
-<h1>✦ VitalStar ✦</h1>
-
-<p class="subtitle">
-Welcome back! Login to continue.
-</p>
-
-<form id="loginForm">
-
-<input
-id="username"
-type="text"
-placeholder="Username"
-maxlength="15"
-autocomplete="username"
-required
->
-
-<div class="password-wrap">
-
-<input
-id="password"
-type="password"
-placeholder="Password"
-autocomplete="current-password"
-required
->
-
-<button
-class="toggle"
-type="button"
-id="togglePassword"
->Show</button>
-
+<div class="container">
+  <header class="hero">
+    <a class="home" href="home.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v10h14V10M10 20v-6h4v6"/></svg>Home</a>
+    <svg viewBox="0 0 400 190" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <defs>
+        <linearGradient id="sky" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#171c55"/><stop offset=".55" stop-color="#3b3fb0"/><stop offset="1" stop-color="#7a4cc2"/></linearGradient>
+        <radialGradient id="glow"><stop stop-color="#ffd98a" stop-opacity=".7"/><stop offset="1" stop-color="#ffd98a" stop-opacity="0"/></radialGradient>
+      </defs>
+      <path fill="url(#sky)" d="M0 0h400v190H0z"/>
+      <path d="M22 52L70 28l48 34 82-16 74 20 52-40 52 30M70 28L48 104M326 26l28 84" stroke="#fff" stroke-opacity=".28" fill="none"/>
+      <g fill="#fff"><circle cx="22" cy="52" r="3"/><circle cx="70" cy="28" r="5"/><circle cx="118" cy="62" r="3"/><circle cx="274" cy="66" r="3"/><circle cx="326" cy="26" r="5"/><circle cx="378" cy="56" r="3"/><circle cx="48" cy="104" r="4"/><circle cx="354" cy="110" r="4"/></g>
+      <circle cx="200" cy="66" r="62" fill="url(#glow)"/>
+      <path fill="#ffd98a" d="M200 26c5 25 15 35 40 40-25 5-35 15-40 40-5-25-15-35-40-40 25-5 35-15 40-40z"/>
+      <path fill="#fff" fill-opacity=".09" d="M0 150q100-40 200-8t200-12v60H0z"/>
+    </svg>
+    <div class="name">VitalStar</div>
+  </header>
+  <div id="msg" role="status"></div>
+  <div class="body">
+  <h1>Welcome back</h1>
+  <form id="loginForm">
+    <input id="email" type="email" placeholder="Email" autocomplete="email" required>
+    <input id="password" type="password" placeholder="Password" autocomplete="current-password" required>
+    <label class="terms show"><input type="checkbox" id="showPass"><span>Show password</span></label>
+    <button type="submit">Login</button>
+    <button type="button" class="plain pick-g" id="googleBtn"><i class="badge"><img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" alt=""></i><span>Continue with Google</span></button>
+  </form>
+  <p class="foot">Don't have an account? <a href="register.html">Register</a></p>
+  </div>
 </div>
-
-<button
-class="main-btn"
-type="submit"
-id="loginBtn"
->Login</button>
-
-</form>
-
-<p class="footer">
-Don't have an account?
-<a href="register.html">Register</a>
-</p>
-
-</div>
-
 
 <script type="module">
-
 import { auth, db } from "./firebase.js";
+import { signInWithEmailAndPassword, signInWithPopup, GoogleAuthProvider, sendEmailVerification, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { doc, getDoc, updateDoc, deleteField } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
-import {
-signInWithEmailAndPassword
-} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+const $ = (id) => document.getElementById(id);
+const say = (text, type = "info") => { $("msg").textContent = text; $("msg").className = type; };
+const busy = (on) => {
+  document.querySelectorAll("button").forEach(b => { b.disabled = on; if (!on) b.classList.remove("loading"); });
+  if (on && document.activeElement?.tagName === "BUTTON") document.activeElement.classList.add("loading");
+};
 
-import {
-collection,
-query,
-where,
-getDocs,
-doc,
-updateDoc,
-deleteField
-} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-
-import {
-signOut
-} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-
-
-const form = document.getElementById("loginForm");
-
-const loginBtn = document.getElementById("loginBtn");
-
-const passwordInput = document.getElementById("password");
-
-
-// ============================================================
-// SHOW / HIDE PASSWORD
-// ============================================================
-
-document.getElementById("togglePassword")
-.addEventListener("click", function(){
-
-const show = passwordInput.type === "password";
-
-passwordInput.type = show ? "text" : "password";
-
-this.textContent = show ? "Hide" : "Show";
-
-});
-
-
-// ============================================================
-// LOGIN
-// ============================================================
-
-form.addEventListener("submit", async (event)=>{
-
-event.preventDefault();
-
-const username = document
-.getElementById("username")
-.value
-.trim()
-.toLowerCase();
-
-const password = passwordInput.value;
-
-
-if(username.length > 15){
-
-alert("Username must not exceed 15 characters.");
-
-return;
-
+async function run(task) {
+  busy(true); say("Please wait...");
+  try { await task(); }
+  catch (e) {
+    console.error(e);
+    const messages = {
+      "auth/invalid-credential": "Incorrect email or password.",
+      "auth/wrong-password": "Incorrect email or password.",
+      "auth/too-many-requests": "Too many attempts. Try again later.",
+      "auth/popup-closed-by-user": "Google sign-in was closed."
+    };
+    say(messages[e.code] || e.message, "error");
+  } finally { busy(false); }
 }
 
-
-loginBtn.disabled = true;
-
-loginBtn.textContent = "Logging in...";
-
-
-try{
-
-
-// ==========================================================
-// FIND USERNAME IN FIRESTORE
-// ==========================================================
-
-const q = query(
-collection(db,"users"),
-where("username","==",username)
-);
-
-const snap = await getDocs(q);
-
-
-if(snap.empty){
-
-alert("Username not found.");
-
-return;
-
+// Only verified emails get in
+async function enter(user) {
+  if (user.emailVerified) return location.href = "home.html";
+  try { await sendEmailVerification(user); }
+  finally { await signOut(auth); }
+  say("Verify your email first. We sent a link to " + user.email + ". Tap it, then log in again.", "ok");
 }
 
-
-if(snap.size > 1){
-
-alert("Multiple accounts use this username. Please contact VitalStar support.");
-
-return;
-
+async function emailLogin() {
+  const { user } = await signInWithEmailAndPassword(auth, $("email").value.trim(), $("password").value);
+  const ref = doc(db, "users", user.uid);
+  const profile = await getDoc(ref);
+  if (!profile.exists()) {
+    await signOut(auth);
+    throw new Error("You didn't finish registering. Register again with the same email and password.");
+  }
+  // Keep the stored email in step after an email change
+  if (profile.data().email !== user.email) await updateDoc(ref, { email: user.email, pendingEmail: deleteField() });
+  await enter(user);
 }
 
-
-const userDoc = snap.docs[0];
-
-const userData = userDoc.data();
-
-const userRef = doc(db,"users",userDoc.id);
-
-
-// ==========================================================
-// GET STORED EMAILS
-// ==========================================================
-
-const currentEmail = userData.email || "";
-
-const pendingEmail = userData.pendingEmail || "";
-
-
-if(!currentEmail && !pendingEmail){
-
-alert("No login email found for this account.");
-
-return;
-
-}
-
-
-// ==========================================================
-// LOGIN USING CURRENT EMAIL
-// ==========================================================
-
-let credential = null;
-
-let loginError = null;
-
-
-if(currentEmail){
-
-try{
-
-credential = await signInWithEmailAndPassword(
-auth,
-currentEmail,
-password
-);
-
-}catch(error){
-
-loginError = error;
-
-}
-
-}
-
-
-// ==========================================================
-// TRY PENDING EMAIL IF CURRENT EMAIL FAILS
-// ==========================================================
-
-if(
-!credential &&
-pendingEmail &&
-pendingEmail.toLowerCase() !== currentEmail.toLowerCase()
-){
-
-if(
-loginError?.code === "auth/invalid-credential" ||
-loginError?.code === "auth/user-not-found"
-){
-
-try{
-
-credential = await signInWithEmailAndPassword(
-auth,
-pendingEmail,
-password
-);
-
-}catch(error){
-
-loginError = error;
-
-}
-
-}
-
-}
-
-
-// ==========================================================
-// LOGIN FAILED
-// ==========================================================
-
-if(!credential){
-
-if(
-loginError?.code === "auth/invalid-credential" ||
-loginError?.code === "auth/wrong-password"
-){
-
-throw new Error("Incorrect username or password.");
-
-}
-
-if(loginError?.code === "auth/too-many-requests"){
-
-throw new Error("Too many login attempts. Please try again later.");
-
-}
-
-throw new Error(
-loginError?.message || "Login failed. Please try again."
-);
-
-}
-
-
-// ==========================================================
-// VERIFY ACCOUNT ID
-// ==========================================================
-
-if(credential.user.uid !== userDoc.id){
-
-await signOut(auth);
-
-throw new Error(
-"Account verification failed. Please contact VitalStar support."
-);
-
-}
-
-
-// ==========================================================
-// AUTOMATIC FIRESTORE EMAIL SYNCHRONIZATION
-// ==========================================================
-
-const authenticatedEmail = credential.user.email || "";
-
-if(!authenticatedEmail){
-
-await signOut(auth);
-
-throw new Error("Firebase did not return an email for this account.");
-
-}
-
-
-if(
-authenticatedEmail.toLowerCase() !==
-currentEmail.toLowerCase()
-){
-
-// If a pending email exists, only synchronize when
-// Firebase's authenticated email matches that pending email.
-
-if(
-!pendingEmail ||
-authenticatedEmail.toLowerCase() ===
-pendingEmail.toLowerCase()
-){
-
-await updateDoc(userRef,{
-
-email: authenticatedEmail,
-
-pendingEmail: deleteField()
-
-});
-
-}
-
-}else if(pendingEmail){
-
-// Existing email still works, so the pending change
-// has not yet been confirmed. Keep it for later.
-
-console.log("Pending email verification is still awaiting completion.");
-
-}
-
-
-// ==========================================================
-// LOGIN SUCCESS
-// ==========================================================
-
-window.location.href = "home.html";
-
-
-}catch(error){
-
-console.error("VitalStar Login Error:",error);
-
-alert(error.message || "Login failed.");
-
-}finally{
-
-loginBtn.disabled = false;
-
-loginBtn.textContent = "Login";
-
-}
-
-});
-
+$("loginForm").addEventListener("submit", (e) => { e.preventDefault(); run(emailLogin); });
+
+$("googleBtn").addEventListener("click", () => run(async () => {
+  const { user } = await signInWithPopup(auth, new GoogleAuthProvider());
+  if (!(await getDoc(doc(db, "users", user.uid))).exists()) return location.href = "register.html#google";
+  await enter(user);
+}));
+
+$("showPass").addEventListener("change", (e) => $("password").type = e.target.checked ? "text" : "password");
+addEventListener("offline", () => say("No internet connection.", "error"));
+addEventListener("online", () => say("You are back online.", "ok"));
 </script>
-
 </body>
 </html>
