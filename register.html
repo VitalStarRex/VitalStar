@@ -77,6 +77,11 @@ button:active{transform:scale(.98)}
 #msg.info{background:#2563eb}
 #msg.ok{background:#15803d}
 #msg.error{background:#c62828}
+@keyframes spin{to{transform:rotate(360deg)}}
+#msg.info::before{vertical-align:middle;margin-right:10px}
+#msg.info::before,button.loading::after{content:"";display:inline-block;width:18px;height:18px;border:3px solid currentColor;border-right-color:transparent;border-radius:50%;animation:spin .7s linear infinite}
+button.loading{position:relative}
+button.loading::after{position:absolute;right:18px;top:calc(50% - 9px)}
 </style>
 </head>
 <body>
@@ -134,7 +139,10 @@ const $ = (id) => document.getElementById(id);
 let profile;
 
 const say = (text, type = "info") => { $("msg").textContent = text; $("msg").className = type; };
-const busy = (on) => document.querySelectorAll("button").forEach(b => b.disabled = on);
+const busy = (on) => {
+  document.querySelectorAll("button").forEach(b => { b.disabled = on; if (!on) b.classList.remove("loading"); });
+  if (on && document.activeElement?.tagName === "BUTTON") document.activeElement.classList.add("loading");
+};
 
 function readDetails() {
   const google = $("registerForm").dataset.view === "google";
@@ -229,6 +237,9 @@ $("codeForm").addEventListener("submit", (e) => {
     await saveProfile();
   });
 });
+
+addEventListener("offline", () => say("No internet connection.", "error"));
+addEventListener("online", () => say("You are back online.", "ok"));
 
 function showView() {
   const view = ["google", "email"].includes(location.hash.slice(1)) ? location.hash.slice(1) : "start";
