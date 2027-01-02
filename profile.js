@@ -1042,7 +1042,9 @@ function setupFooterPlus() {
 
     plus.dataset.vitalstarCreatePostBound = "true";
 
-    // The link keeps its own address; it is only blocked while loading
+    // Opens the post creator; blocked while the profile loads
+    plus.setAttribute("href", "create-post.html");
+
     plus.addEventListener("click", event => {
 
         if (plus.classList.contains("vitalstar-plus-locked"))
