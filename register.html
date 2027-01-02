@@ -72,6 +72,11 @@ button:active{transform:scale(.98)}
 .pick-g .badge{top:10px}
 .hero .home{position:absolute;top:12px;left:12px;z-index:1;display:flex;align-items:center;gap:6px;min-height:40px;padding:0 14px;border-radius:20px;background:rgba(10,12,40,.5);color:#fff;font-size:14px}
 .hero .home svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round}
+#msg{margin:0;padding:12px 18px;font-size:14px;font-weight:600;line-height:1.4;text-align:center;color:#fff}
+#msg:empty{display:none}
+#msg.info{background:#2563eb}
+#msg.ok{background:#15803d}
+#msg.error{background:#c62828}
 </style>
 </head>
 <body>
@@ -92,6 +97,7 @@ button:active{transform:scale(.98)}
     </svg>
     <div class="name">VitalStar</div>
   </header>
+  <div id="msg" role="status"></div>
   <div class="body">
   <h1>Create your account</h1>
 
@@ -115,8 +121,6 @@ button:active{transform:scale(.98)}
     <button type="submit">I have verified my email</button>
     <button type="button" class="plain" id="backBtn">Resend email</button>
   </form>
-
-  <div id="msg" role="status"></div>
   <p class="foot">Already have an account? <a href="login.html">Login</a></p>
   </div>
 </div>
@@ -129,7 +133,7 @@ import { doc, getDoc, setDoc, collection, query, where, getDocs, serverTimestamp
 const $ = (id) => document.getElementById(id);
 let profile;
 
-const say = (text) => $("msg").textContent = text;
+const say = (text, type = "info") => { $("msg").textContent = text; $("msg").className = type; };
 const busy = (on) => document.querySelectorAll("button").forEach(b => b.disabled = on);
 
 function readDetails() {
@@ -148,7 +152,7 @@ async function run(task) {
       "auth/invalid-credential": "This email already has an account. Enter its password or log in.",
       "auth/too-many-requests": "Too many attempts. Try again later."
     };
-    say(messages[e.code] || e.message);
+    say(messages[e.code] || e.message, "error");
   } finally { busy(false); }
 }
 
@@ -177,7 +181,7 @@ async function afterSignIn(details) {
   $("registerForm").hidden = true;
   $("codeForm").hidden = false;
   document.querySelector("h1").textContent = "Check your email";
-  say("Tap the link sent to " + user.email + " (check spam too), then return here.");
+  say("Tap the link sent to " + user.email + " (check spam too), then return here.", "ok");
 }
 
 async function saveProfile() {
@@ -226,13 +230,27 @@ $("codeForm").addEventListener("submit", (e) => {
   });
 });
 
+function showView() {
+  const view = ["google", "email"].includes(location.hash.slice(1)) ? location.hash.slice(1) : "start";
+  $("registerForm").dataset.view = view;
+  $("registerForm").hidden = false;
+  $("codeForm").hidden = true;
+  $("fullName").placeholder = "Nick Name";
+  document.querySelector("h1").textContent = { start: "Create your account", google: "Sign up with Google", email: "Sign up with email" }[view];
+  say("");
+}
+addEventListener("hashchange", showView);
+showView();
+document.querySelectorAll(".pick").forEach(b => b.addEventListener("click", () => location.hash = b.dataset.go));
+document.querySelector(".back").addEventListener("click", () => location.hash = "");
+
 $("showPass").addEventListener("change", (e) => {
   $("password").type = $("confirmPassword").type = e.target.checked ? "text" : "password";
 });
 
 $("backBtn").addEventListener("click", () => run(async () => {
   await sendEmailVerification(auth.currentUser);
-  say("Email sent again. Check your inbox and spam folder.");
+  say("Email sent again. Check your inbox and spam folder.", "ok");
 }));
 </script>
 </body>
