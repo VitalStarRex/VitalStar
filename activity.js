@@ -1,4 +1,5 @@
 // VitalStar active days: 5 minutes on screen in a day = 1 active day.
+// Every 2 days missed in a row takes 1 day away.
 // Add to every page:  <script type="module" src="activity.js"></script>
 import { auth, db } from "./firebase.js";
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
@@ -10,6 +11,16 @@ let timer = null;
 
 // Days change at midnight UTC (1 a.m. in Nigeria), the same as the rules
 const dayOf = date => date.toISOString().slice(0, 10);
+
+// Points left after missed days. Today is not "missed" until it is over.
+export function activeDays(data) {
+    const days = Number(data?.days) || 0;
+    const last = data?.claimedAt?.toMillis?.();
+    if (!last) return days;
+    const dayNumber = ms => Math.floor(ms / 86400000);
+    const missed = Math.max(0, dayNumber(Date.now()) - dayNumber(last) - 1);
+    return Math.max(0, days - Math.floor(missed / 2));
+}
 
 // Time is kept on the phone so it adds up while moving between pages
 function readSeconds(key) {
@@ -54,7 +65,15 @@ onAuthStateChanged(auth, async user => {
 
         busy = true;
         try {
-            await updateDoc(record, { days: increment(1), claimedAt: serverTimestamp() });
+            const data = (await getDoc(record)).data() || {};
+            const left = activeDays(data);
+            const lost = (Number(data.days) || 0) - left;
+
+            // Take away missed points and add today in one save
+            await updateDoc(record, {
+                days: lost > 0 ? left + 1 : increment(1),
+                claimedAt: serverTimestamp()
+            });
             clearInterval(timer);
         } catch (error) {
             console.warn("Activity not counted yet:", error); // tries again in 30 seconds
