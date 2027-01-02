@@ -7,6 +7,7 @@
 // ============================================================
 
 import { auth, db, rtdb } from "./firebase.js";
+import { activeDays } from "./activity.js";
 
 import {
     onAuthStateChanged
@@ -14,7 +15,7 @@ import {
 
 import {
     doc, getDoc, setDoc, deleteDoc, collection, query, where, getDocs,
-    addDoc, updateDoc, runTransaction, increment, serverTimestamp
+    addDoc, updateDoc, runTransaction, increment, serverTimestamp, onSnapshot
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 import {
@@ -1292,6 +1293,7 @@ const RANK_BADGES = {
     diamond: ["Diamond Star", "M6 4h12l3 5-9 11L3 9zM3 9h18"],
     gold:    ["Golden Star",  "M12 3l2.700 5.600 6.100.900-4.400 4.300 1 6.100L12 17l-5.400 2.900 1-6.100-4.400-4.300 6.100-.900z"],
     silver:  ["Silver Star",  "M12 3l2.200 6.800L21 12l-6.800 2.200L12 21l-2.200-6.800L3 12l6.800-2.200z"],
+    bronze:  ["Bronze Star",  "M12 3l2.700 5.600 6.100.900-4.400 4.300 1 6.100L12 17l-5.400 2.900 1-6.100-4.400-4.300 6.100-.900z"],
     newbie:  ["Newbie Star",  "M12 21v-9M12 12C12 8 9 6 4 6c0 4 3 6 8 6zM12 12c0-5 3-8 8-8 0 5-3 8-8 8z"]
 };
 
@@ -1308,15 +1310,20 @@ const STAR_RANKS = [
     [365, "legend"],
     [180, "diamond"],
     [90, "gold"],
-    [30, "silver"]
+    [30, "silver"],
+    [7, "bronze"]
 ];
+
+// Bronze badge colour
+document.head.insertAdjacentHTML("beforeend",
+    `<style>.details p[data-rank="bronze"]{--c:#b45309;border-radius:999px}</style>`);
 
 async function starRank(uid) {
 
     let days = 0;
 
     try {
-        days = (await getDoc(doc(db, "activity", uid))).data()?.days || 0;
+        days = activeDays((await getDoc(doc(db, "activity", uid))).data());
     } catch (error) {
         console.warn("Activity check failed:", error);
     }
@@ -2646,6 +2653,45 @@ async function saveEmailVerified(data) {
     }
 }
 
+async function rankProgress(uid) {
+
+    // Owner and Admin titles are not earned with active days
+    if (await isUserAdmin(uid))
+        return "";
+
+    let days;
+
+    try {
+        days = activeDays((await getDoc(doc(db, "activity", uid))).data());
+    } catch (error) {
+        console.warn("Rank progress failed:", error);
+        return `<p style="margin-bottom:18px;color:var(--vs-dim)">Rank progress is unavailable.</p>`;
+    }
+
+    // STAR_RANKS is highest first
+    const current = STAR_RANKS.find(([needed]) => days >= needed);
+    const next = [...STAR_RANKS].reverse().find(([needed]) => days < needed);
+    const name = RANK_BADGES[current ? current[1] : "newbie"][0];
+    const percent = next ? Math.round(days / next[0] * 100) : 100;
+    const left = next ? next[0] - days : 0;
+
+    return `
+        <div style="margin-bottom:18px">
+            <div style="display:flex;justify-content:space-between;gap:10px;font-weight:800">
+                <span>${name}</span>
+                <span>${days} active ${days === 1 ? "day" : "days"}</span>
+            </div>
+            <div role="progressbar" aria-label="Rank progress"
+                aria-valuemin="0" aria-valuemax="100" aria-valuenow="${percent}"
+                style="height:12px;margin:10px 0;border-radius:99px;background:var(--vs-chip);overflow:hidden">
+                <div style="width:${percent}%;height:100%;border-radius:99px;background:var(--vs-pri)"></div>
+            </div>
+            <small style="color:var(--vs-dim)">${next
+                ? `${left} more ${left === 1 ? "day" : "days"} to ${RANK_BADGES[next[1]][0]}`
+                : "Highest rank reached"}</small>
+        </div>`;
+}
+
 function statusRow(label, done, waiting) {
 
     const mark = done ? "M5 12.5l4.5 4.5L19 7.5" : "M7 7l10 10M17 7L7 17";
@@ -2708,9 +2754,14 @@ document.querySelector('.tabs [data-tab="status"]')?.addEventListener("click", a
 
         const done = [email, admin].filter(Boolean).length;
         const percent = done * 50;
+        const progress = await rankProgress(profileUid);
+
+        if (!stillOpen())
+            return;
 
         box.innerHTML = `
             <div style="text-align:left;color:var(--vs-text)">
+                ${progress}
                 <div style="display:flex;justify-content:space-between;gap:10px;font-weight:800">
                     <span>${done === 2 ? "Fully verified" : `${done} of 2 steps done`}</span>
                     <span>${percent}%</span>
@@ -2838,77 +2889,287 @@ document.querySelector('.tabs [data-tab="community"]')?.addEventListener("click"
 
 
 // ============================================================
-// SHARE + REPORT PROFILE
+// GIFT USER: sits right after Posts, on other people's profiles
 // ============================================================
 
-const profileLink = () =>
-    new URL(`profile.html?uid=${encodeURIComponent(profileUid)}`, window.location.href).href;
+document.head.insertAdjacentHTML("beforeend", `<style>.tabs #giftUserBtn{--icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 11h16v10H4zM3 7h18v4H3zM12 7v14M12 7C9 7 7 6 7 4.5S10 2 12 7c2-5 5-4 5-2.500S15 7 12 7'/%3E%3C/svg%3E")}</style>`);
 
-$("shareProfileBtn")?.addEventListener("click", async () => {
+const giftButton = document.createElement("button");
 
-    if (!profileUid)
+giftButton.id = "giftUserBtn";
+giftButton.type = "button";
+giftButton.textContent = "Gift User";
+giftButton.hidden = true;
+
+document.querySelector('.tabs [data-tab="posts"]')?.after(giftButton);
+
+// Gifting happens here on the profile. Items, prices and server are
+// the same as in the Gift Shop, so keep the two lists matching.
+const GIFT_URL = "https://dianyuelopltzxpqhofb.supabase.co/functions/v1/gifts";
+const GIFT_KEY = "sb_publishable_zhN5XgU9fBK13yIsoEOXhQ_pPTHWyyl";
+
+const GIFT_ITEMS = [
+  ['rose','🌹','Rose',20],
+  ['chocolate','🍫','Chocolate',140],
+  ['lollipop','🍭','Lollipop',260],
+  ['candy','🍬','Candy',380],
+  ['cookie','🍪','Cookie',500],
+  ['donut','🍩','Donut',620],
+  ['cupcake','🧁','Cupcake',740],
+  ['ice cream','🍦','Ice cream',860],
+  ['strawberry','🍓','Strawberry',980],
+  ['cherries','🍒','Cherries',1100],
+  ['tulip','🌷','Tulip',1220],
+  ['sunflower','🌻','Sunflower',1340],
+  ['daisy','🌼','Daisy',1460],
+  ['blossom','🌸','Blossom',1580],
+  ['hibiscus','🌺','Hibiscus',1700],
+  ['bouquet','💐','Bouquet',1820],
+  ['lucky clover','🍀','Lucky clover',1940],
+  ['cactus','🌵','Cactus',2060],
+  ['plant','🪴','Plant',2180],
+  ['apple','🍎','Apple',2300],
+  ['watermelon','🍉','Watermelon',2420],
+  ['pineapple','🍍','Pineapple',2540],
+  ['mango','🥭','Mango',2660],
+  ['grapes','🍇','Grapes',2780],
+  ['banana','🍌','Banana',2900],
+  ['coffee','☕','Coffee',3020],
+  ['tea','🍵','Tea',3140],
+  ['juice','🧃','Juice',3260],
+  ['soda','🥤','Soda',3380],
+  ['bubble tea','🧋','Bubble tea',3500],
+  ['pizza','🍕','Pizza',3620],
+  ['burger','🍔','Burger',3740],
+  ['fries','🍟','Fries',3850],
+  ['taco','🌮','Taco',3970],
+  ['popcorn','🍿','Popcorn',4090],
+  ['balloon','🎈','Balloon',4210],
+  ['party popper','🎉','Party popper',4330],
+  ['confetti','🎊','Confetti',4450],
+  ['love letter','💌','Love letter',4570],
+  ['heart box','💝','Heart box',4690],
+  ['heart','❤️','Heart',4810],
+  ['sparkle heart','💖','Sparkle heart',4930],
+  ['star','⭐','Star',5050],
+  ['glowing star','🌟','Glowing star',5170],
+  ['rainbow','🌈','Rainbow',5290],
+  ['moon','🌙','Moon',5410],
+  ['sun','☀️','Sun',5530],
+  ['fire','🔥','Fire',5650],
+  ['snowflake','❄️','Snowflake',5770],
+  ['puppy','🐶','Puppy',5890],
+  ['kitten','🐱','Kitten',6010],
+  ['bunny','🐰','Bunny',6130],
+  ['panda','🐼','Panda',6250],
+  ['koala','🐨','Koala',6370],
+  ['fox','🦊','Fox',6490],
+  ['lion','🦁','Lion',6610],
+  ['tiger','🐯','Tiger',6730],
+  ['frog','🐸','Frog',6850],
+  ['penguin','🐧','Penguin',6970],
+  ['butterfly','🦋','Butterfly',7090],
+  ['dolphin','🐬','Dolphin',7210],
+  ['unicorn','🦄','Unicorn',7330],
+  ['dragon','🐉','Dragon',7450],
+  ['peacock','🦚','Peacock',7570],
+  ['football','⚽','Football',7690],
+  ['basketball','🏀','Basketball',7810],
+  ['tennis ball','🎾','Tennis ball',7930],
+  ['table tennis','🏓','Table tennis',8050],
+  ['boxing glove','🥊','Boxing glove',8170],
+  ['game pad','🎮','Game pad',8290],
+  ['dice','🎲','Dice',8410],
+  ['puzzle','🧩','Puzzle',8530],
+  ['dartboard','🎯','Dartboard',8650],
+  ['kite','🪁','Kite',8770],
+  ['guitar','🎸','Guitar',8890],
+  ['piano','🎹','Piano',9010],
+  ['drum','🥁','Drum',9130],
+  ['microphone','🎤','Microphone',9250],
+  ['headphones','🎧','Headphones',9370],
+  ['books','📚','Books',9490],
+  ['pen','🖊️','Pen',9610],
+  ['paint set','🎨','Paint set',9730],
+  ['camera','📷','Camera',9850],
+  ['watch','⌚','Watch',9970],
+  ['glasses','👓','Glasses',10090],
+  ['sunglasses','🕶️','Sunglasses',10210],
+  ['sneakers','👟','Sneakers',10330],
+  ['heels','👠','Heels',10450],
+  ['dress','👗','Dress',10570],
+  ['t-shirt','👕','T-shirt',10690],
+  ['cap','🧢','Cap',10810],
+  ['top hat','🎩','Top hat',10930],
+  ['handbag','👜','Handbag',11050],
+  ['backpack','🎒','Backpack',11170],
+  ['scarf','🧣','Scarf',11280],
+  ['lipstick','💄','Lipstick',11400],
+  ['umbrella','🌂','Umbrella',11520],
+  ['phone','📱','Phone',11640],
+  ['laptop','💻','Laptop',11760],
+  ['computer','🖥️','Computer',11880],
+  ['tv','📺','TV',12000],
+  ['candle','🕯️','Candle',12120],
+  ['cake','🎂','Cake',12240],
+  ['teddy','🧸','Teddy bear',12360],
+  ['trophy','🏆','Trophy',12480],
+  ['ring','💍','Ring',12600],
+  ['necklace','📿','Necklace',12720],
+  ['house','🏠','House',12840],
+  ['castle','🏰','Castle',12960],
+  ['island','🏝️','Island',13080],
+  ['crown','👑','Crown',13200],
+  ['gold medal','🥇','Gold medal',13320],
+  ['silver coin','🪙','Silver coin',13440],
+  ['silver spoon','🥄','Silver spoon',13560],
+  ['silver key','🔑','Silver key',13680],
+  ['silver bell','🔔','Silver bell',13800],
+  ['silver medal','🥈','Silver medal',13920],
+  ['silver bar','⬜','Silver bar',14040],
+  ['gold coins','💰','Gold coins',14160],
+  ['gold star','🌟','Gold star',14280],
+  ['gold key','🗝️','Gold key',14400],
+  ['gold bell','🛎️','Gold bell',14520],
+  ['gold ring','💍','Gold ring',14640],
+  ['gold chain','📿','Gold chain',14760],
+  ['gold bar','🟨','Gold bar',14880],
+  ['diamond','💎','Diamond',15000]
+];
+const GIFT_MEANING = {"Candy": "Life is sweeter with a friend like you", "Cookie": "I saved the best one for you", "Coffee": "Let's sit and catch up soon", "Juice": "You refresh my days", "Soda": "Fun starts when you arrive", "Bubble tea": "Come and hang out with me", "Pizza": "I'd share my last slice with you", "Burger": "Lunch is on me, my friend", "Fries": "Everything is better with you beside me", "Taco": "Good food, better company", "Popcorn": "Save me a seat on movie night", "Football": "You're always on my team", "Table tennis": "I enjoy every round with you", "Game pad": "Player two will always be you", "Dice": "I'd take any chance with you", "Kitten": "Your friendship makes me smile", "Dolphin": "You make every day more joyful", "Watch": "My time with you is well spent", "T-shirt": "You belong with us", "TV": "Let's watch our favourite together", "Banana": "Nobody makes me laugh like you", "Rose": "My love for you keeps blooming", "Chocolate": "You make my life sweet", "Strawberry": "You are lovely inside and out", "Cherries": "We are better as a pair", "Love letter": "There are words my heart wants you to read", "Heart box": "My heart is yours to keep", "Heart": "I care about you deeply", "Sparkle heart": "You light up my heart", "Penguin": "I choose you for life", "Guitar": "You are my favourite song", "Piano": "Together we are in harmony", "Puzzle": "You are the piece I was missing", "Dress": "You take my breath away", "Lipstick": "Your smile is beautiful", "Gold ring": "My promise to you is forever", "Gold key": "You hold the key to my heart", "Gold chain": "Nothing can break our bond", "Ring": "Will you spend your life with me?", "Necklace": "Keep me close to your heart", "House": "Home is wherever you are", "Island": "I want time alone with you", "Crown": "You rule my heart", "Diamond": "My love for you cannot be broken", "Mango": "You are the sweetest part of my day", "Lucky clover": "I wish you the best of luck", "Apple": "I wish you good health", "Pineapple": "Welcome, and may you feel at home", "Grapes": "May you always have plenty", "Blossom": "Best wishes for your new beginning", "Rainbow": "May better days find you", "Moon": "Sleep well and sweet dreams", "Sun": "Good morning, have a bright day", "Kite": "May you fly higher than ever", "Backpack": "Travel safely and come back well", "Silver coin": "May good fortune follow you", "Silver spoon": "May you never lack", "Silver key": "May new doors open for you", "Silver bell": "May good news reach you soon", "Silver bar": "I wish you steady success", "Gold coins": "May you prosper in all you do", "Laptop": "I wish you success in your work", "Plant": "May you keep growing", "Castle": "May all your big dreams come true", "Cake": "Happy birthday, make a wish", "Cupcake": "A little joy for your big day", "Ice cream": "Enjoy your day, you deserve a treat", "Donut": "May your year be full and sweet", "Lollipop": "Stay young at heart", "Balloon": "Let your happiness rise today", "Candle": "Another year for your light to shine", "Bouquet": "I celebrate the day you were born", "Teddy bear": "A birthday hug to keep", "Handbag": "Treat yourself today", "Party popper": "Congratulations, you did it", "Confetti": "This calls for a celebration", "Star": "You did a great job", "Glowing star": "You shone brighter than everyone", "Peacock": "Be proud of what you achieved", "Trophy": "You are a true champion", "Silver medal": "So proud of how far you came", "Gold medal": "You are number one", "Gold star": "Your work is outstanding", "Gold bell": "Ring it out, your win is big", "Top hat": "Here's to your new level", "Gold bar": "Your effort is pure gold", "Sunflower": "Keep facing the light", "Cactus": "You can survive the hard seasons", "Fire": "Keep that fire burning", "Fox": "You are smart enough to figure it out", "Lion": "Be brave, you are strong", "Tiger": "Your strength is bigger than the challenge", "Frog": "Take the leap", "Butterfly": "Your change is beautiful", "Dragon": "Rise with great strength", "Basketball": "Aim high and take the shot", "Tennis ball": "It's your turn now", "Boxing glove": "Don't stop fighting", "Dartboard": "Stay focused and hit your goal", "Drum": "I'm cheering loudly for you", "Microphone": "Your voice matters", "Books": "Keep learning, it will pay off", "Pen": "You can write your own story", "Paint set": "Colour the world your way", "Sunglasses": "Your future is bright", "Sneakers": "Keep moving, one step at a time", "Heels": "Stand tall", "Computer": "Build the thing you dream of", "Tulip": "You are special to me", "Daisy": "My wishes for you are pure", "Hibiscus": "Your beauty never goes unnoticed", "Watermelon": "Rest and cool down", "Tea": "Take it easy, I'm thinking of you", "Snowflake": "There is nobody else like you", "Puppy": "I will always be loyal to you", "Bunny": "Sending you soft hugs", "Panda": "I wish you peace and calm", "Koala": "Hold on to me when you need to", "Unicorn": "You bring magic into my life", "Camera": "Thank you for the memories", "Glasses": "I see how hard you try", "Cap": "I've got you covered", "Scarf": "Stay warm, I care", "Umbrella": "I will shelter you in the storm", "Headphones": "I'm here to listen", "Phone": "Call me anytime"};
+
+document.head.insertAdjacentHTML("beforeend", `<style>
+    #giftBox{margin:auto;width:min(420px,94vw);max-height:88vh;padding:16px;border:1px solid var(--vs-card-border);border-radius:24px;background:var(--vs-card);color:var(--vs-text);overflow:auto}
+    #giftBox::backdrop{background:rgba(0,0,0,.65)}
+    #giftBox [hidden]{display:none}
+    #giftBox h3{overflow-wrap:anywhere}
+    #giftGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px;max-height:50vh;overflow:auto}
+    #giftGrid button{padding:10px 4px;border:1px solid var(--vs-card-border);border-radius:14px;background:var(--vs-chip);color:var(--vs-text);font-size:12px;cursor:pointer}
+    #giftGrid b{display:block;font-size:30px}
+    #giftGrid span{display:block}
+    #giftBox textarea{width:100%;margin-top:10px;padding:11px;border:1px solid var(--vs-card-border);border-radius:12px;background:var(--vs-input);color:var(--vs-text);font-size:16px;resize:none}
+    #giftBox .go{width:100%;margin-top:10px;padding:12px;border:1px solid var(--vs-card-border);border-radius:99px;background:var(--vs-chip);color:var(--vs-text);font-weight:700;cursor:pointer}
+    #giftSend.go{background:var(--vs-pri);color:#fff}
+    #giftBox button:disabled{opacity:.55}
+    #giftStatus{margin-top:10px;font-size:14px;line-height:1.5}
+</style>`);
+
+document.body.insertAdjacentHTML("beforeend", `
+<dialog id="giftBox" aria-labelledby="giftTitle">
+    <h3 id="giftTitle"></h3>
+    <p>Wallet: <b id="giftBalance">…</b></p>
+    <div id="giftGrid"></div>
+    <div id="giftChosen" hidden>
+        <p id="giftInfo" style="margin-top:12px;line-height:1.5"></p>
+        <textarea id="giftNote" rows="2" maxlength="200" aria-label="Note"></textarea>
+        <button type="button" class="go" id="giftSend"></button>
+        <button type="button" class="go" id="giftBack">Choose another gift</button>
+    </div>
+    <p id="giftStatus" role="status"></p>
+    <button type="button" class="go" id="giftClose">Close</button>
+</dialog>`);
+
+let giftBalance = null, giftOwned = null, giftChosen = null, giftBusy = false;
+let giftStops = [];
+
+const naira = amount => "₦" + amount.toLocaleString("en-NG");
+
+// Unconfirmed requests keep their ID, so a retry can't charge or send twice.
+// The keys match the Gift Shop's.
+const giftMemory = {};
+const giftRequestId = () => Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 10);
+
+async function giftOnce(key, make, body) {
+
+    const stored = `gift-request:${currentUser.uid}:${key}`;
+    let id = giftMemory[stored];
+
+    try { id ||= localStorage.getItem(stored); } catch {}
+    id ||= make();
+    giftMemory[stored] = id;
+    try { localStorage.setItem(stored, id); } catch {}
+
+    const forget = () => {
+        delete giftMemory[stored];
+        try { localStorage.removeItem(stored); } catch {}
+    };
+
+    const response = await fetch(GIFT_URL, {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json",
+            apikey: GIFT_KEY,
+            Authorization: `Bearer ${GIFT_KEY}`,
+            "X-Firebase-ID-Token": await currentUser.getIdToken()
+        },
+        body: JSON.stringify({ ...body, requestId: id }),
+        signal: AbortSignal.timeout(20000)
+    }).catch(() => { throw new Error("No connection. Check your network and try again."); });
+
+    const data = await response.json().catch(() => null);
+
+    if (!response.ok) {
+        // A clear "no" from the server; other failures stay uncertain
+        if (response.status >= 400 && response.status < 500 && ![408, 409, 425, 429].includes(response.status))
+            forget();
+        throw new Error(data?.error || "The gift service is unavailable.");
+    }
+
+    if (!data)
+        throw new Error("No reply from the gift service. Try again.");
+
+    forget();
+    return data;
+}
+
+function paintGifts() {
+
+    $("giftBalance").textContent = giftBalance === null ? "…" : naira(giftBalance);
+    $("giftGrid").hidden = !!giftChosen;
+    $("giftChosen").hidden = !giftChosen;
+    $("giftClose").disabled = giftBusy;
+
+    if (!giftChosen) {
+
+        // Gifts you already have come first
+        const have = item => giftOwned?.[item[0]] || 0;
+
+        $("giftGrid").innerHTML = [...GIFT_ITEMS]
+            .sort((a, b) => (have(b) > 0) - (have(a) > 0))
+            .map(item => `<button type="button" data-gift="${item[0]}"><b>${item[1]}</b>${item[2]}
+                <span>${have(item) ? `You have ${have(item)}` : naira(item[3])}</span></button>`)
+            .join("");
+        return;
+    }
+
+    const [id, icon, name, price] = giftChosen;
+    const owned = giftOwned?.[id] > 0;
+    const short = !owned && giftBalance !== null && giftBalance < price;
+
+    $("giftInfo").textContent = `${icon} ${name}. They get ${naira(price * 57 / 100)} when they open it.` +
+        (short ? " Your wallet balance is too low." : "");
+
+    $("giftSend").textContent = giftBusy ? "Sending…"
+        : owned ? "Send gift" : `Buy for ${naira(price)} and send`;
+
+    $("giftSend").disabled = giftBusy || giftBalance === null || giftOwned === null || short;
+    $("giftBack").disabled = giftBusy;
+    $("giftNote").disabled = giftBusy;
+}
+
+function stopGiftWatch() {
+
+    giftStops.forEach(stop => stop());
+    giftStops = [];
+}
+
+giftButton.addEventListener("click", async () => {
+
+    if (!currentUser || !profileUid || currentUser.uid === profileUid)
         return;
 
-    const url = profileLink();
+    giftButton.disabled = true;
+    const friends = await checkIfFriends(currentUser.uid, profileUid);
+    giftButton.disabled = false;
 
-    try {
-
-        if (navigator.share) {
-            await navigator.share({ title: "VitalStar profile", url });
-        } else {
-            await navigator.clipboard.writeText(url);
-            alert("Profile link copied.");
-        }
-
-    } catch (error) {
-
-        // Closing the share sheet is not an error
-        if (error.name !== "AbortError")
-            prompt("Copy this profile link:", url);
-    }
-});
-
-// Report shows only on someone else's profile
-onAuthStateChanged(auth, user => {
-
-    const button = $("reportProfileBtn");
-
-    if (button)
-        button.hidden = !user || user.uid === profileUid;
-});
-
-$("reportProfileBtn")?.addEventListener("click", async event => {
-
-    const user = auth.currentUser;
-    const reason = user && prompt("Why are you reporting this profile?")?.trim();
-
-    if (!reason)
-        return;
-
-    const button = event.currentTarget;
-    button.disabled = true;
-
-    try {
-
-        // Same fields the Admin Panel reads; the link gets its own button there
-        await addDoc(collection(db, "reports"), {
-            uid: user.uid,
-            email: user.email || "",
-            category: "Abuse or inappropriate content",
-            details: `${reason.slice(0, 3500)}\n\nProfile UID: ${profileUid}\n${profileLink()}`,
-            status: "open",
-            createdAt: serverTimestamp()
-        });
-
-        alert("Report sent. Thank you.");
-
-    } catch (error) {
-
-        console.error("Report profile error:", error);
-        alert("Unable to send report.");
-
-    } finally {
-
-        button.disabled = false;
-    }
-});
+    // Checked first, so nobody pays for 
