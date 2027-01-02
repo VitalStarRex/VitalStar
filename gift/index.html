@@ -146,6 +146,8 @@ html[data-theme="light"] #serror:not(:empty){color:#b4234a}
 <body>
 <header><a class="back" href="../home.html" aria-label="Back to home">←</a><h1>Gift Shop</h1><a class="coins" href="../wallet.html" aria-label="Open wallet"><span id="coins">₦…</span></a></header>
 
+<p id="forwho" hidden style="margin:8px 0;padding:12px 14px;border:1px solid var(--line);border-radius:14px;font-size:14px;line-height:1.5"></p>
+
 <div class="tabs" role="tablist">
   <button role="tab" data-view="store" aria-selected="true">Shop</button>
   <button role="tab" data-view="inventory" aria-selected="false">Inventory (<span id="count">0</span>)</button>
@@ -153,11 +155,12 @@ html[data-theme="light"] #serror:not(:empty){color:#b4234a}
 <section id="store">
   <nav id="cats"></nav>
   <div class="grid" id="shop"></div>
+  <div id="bar"></div>
 </section>
 <section id="inventory" hidden>
-  <div id="inbox"></div>
   <h2>Gifts you bought</h2>
   <div id="mine"></div>
+  <div id="inbox"></div>
 </section>
 <div id="toast" role="status"></div>
 <dialog id="send" aria-labelledby="sname">
@@ -327,7 +330,23 @@ const tint = (icon, name) => name.endsWith(' bar') ? `<span class="ingot ${name 
 const MEANING = {"Candy": "Life is sweeter with a friend like you", "Cookie": "I saved the best one for you", "Coffee": "Let's sit and catch up soon", "Juice": "You refresh my days", "Soda": "Fun starts when you arrive", "Bubble tea": "Come and hang out with me", "Pizza": "I'd share my last slice with you", "Burger": "Lunch is on me, my friend", "Fries": "Everything is better with you beside me", "Taco": "Good food, better company", "Popcorn": "Save me a seat on movie night", "Football": "You're always on my team", "Table tennis": "I enjoy every round with you", "Game pad": "Player two will always be you", "Dice": "I'd take any chance with you", "Kitten": "Your friendship makes me smile", "Dolphin": "You make every day more joyful", "Watch": "My time with you is well spent", "T-shirt": "You belong with us", "TV": "Let's watch our favourite together", "Banana": "Nobody makes me laugh like you", "Rose": "My love for you keeps blooming", "Chocolate": "You make my life sweet", "Strawberry": "You are lovely inside and out", "Cherries": "We are better as a pair", "Love letter": "There are words my heart wants you to read", "Heart box": "My heart is yours to keep", "Heart": "I care about you deeply", "Sparkle heart": "You light up my heart", "Penguin": "I choose you for life", "Guitar": "You are my favourite song", "Piano": "Together we are in harmony", "Puzzle": "You are the piece I was missing", "Dress": "You take my breath away", "Lipstick": "Your smile is beautiful", "Gold ring": "My promise to you is forever", "Gold key": "You hold the key to my heart", "Gold chain": "Nothing can break our bond", "Ring": "Will you spend your life with me?", "Necklace": "Keep me close to your heart", "House": "Home is wherever you are", "Island": "I want time alone with you", "Crown": "You rule my heart", "Diamond": "My love for you cannot be broken", "Mango": "You are the sweetest part of my day", "Lucky clover": "I wish you the best of luck", "Apple": "I wish you good health", "Pineapple": "Welcome, and may you feel at home", "Grapes": "May you always have plenty", "Blossom": "Best wishes for your new beginning", "Rainbow": "May better days find you", "Moon": "Sleep well and sweet dreams", "Sun": "Good morning, have a bright day", "Kite": "May you fly higher than ever", "Backpack": "Travel safely and come back well", "Silver coin": "May good fortune follow you", "Silver spoon": "May you never lack", "Silver key": "May new doors open for you", "Silver bell": "May good news reach you soon", "Silver bar": "I wish you steady success", "Gold coins": "May you prosper in all you do", "Laptop": "I wish you success in your work", "Plant": "May you keep growing", "Castle": "May all your big dreams come true", "Cake": "Happy birthday, make a wish", "Cupcake": "A little joy for your big day", "Ice cream": "Enjoy your day, you deserve a treat", "Donut": "May your year be full and sweet", "Lollipop": "Stay young at heart", "Balloon": "Let your happiness rise today", "Candle": "Another year for your light to shine", "Bouquet": "I celebrate the day you were born", "Teddy bear": "A birthday hug to keep", "Handbag": "Treat yourself today", "Party popper": "Congratulations, you did it", "Confetti": "This calls for a celebration", "Star": "You did a great job", "Glowing star": "You shone brighter than everyone", "Peacock": "Be proud of what you achieved", "Trophy": "You are a true champion", "Silver medal": "So proud of how far you came", "Gold medal": "You are number one", "Gold star": "Your work is outstanding", "Gold bell": "Ring it out, your win is big", "Top hat": "Here's to your new level", "Gold bar": "Your effort is pure gold", "Sunflower": "Keep facing the light", "Cactus": "You can survive the hard seasons", "Fire": "Keep that fire burning", "Fox": "You are smart enough to figure it out", "Lion": "Be brave, you are strong", "Tiger": "Your strength is bigger than the challenge", "Frog": "Take the leap", "Butterfly": "Your change is beautiful", "Dragon": "Rise with great strength", "Basketball": "Aim high and take the shot", "Tennis ball": "It's your turn now", "Boxing glove": "Don't stop fighting", "Dartboard": "Stay focused and hit your goal", "Drum": "I'm cheering loudly for you", "Microphone": "Your voice matters", "Books": "Keep learning, it will pay off", "Pen": "You can write your own story", "Paint set": "Colour the world your way", "Sunglasses": "Your future is bright", "Sneakers": "Keep moving, one step at a time", "Heels": "Stand tall", "Computer": "Build the thing you dream of", "Tulip": "You are special to me", "Daisy": "My wishes for you are pure", "Hibiscus": "Your beauty never goes unnoticed", "Watermelon": "Rest and cool down", "Tea": "Take it easy, I'm thinking of you", "Snowflake": "There is nobody else like you", "Puppy": "I will always be loyal to you", "Bunny": "Sending you soft hugs", "Panda": "I wish you peace and calm", "Koala": "Hold on to me when you need to", "Unicorn": "You bring magic into my life", "Camera": "Thank you for the memories", "Glasses": "I see how hard you try", "Cap": "I've got you covered", "Scarf": "Stay warm, I care", "Umbrella": "I will shelter you in the storm", "Headphones": "I'm here to listen", "Phone": "Call me anytime"};
 const $ = id => document.getElementById(id);
 let user = null, balance = null, owned = null, stops = [], busy = false;
+let selected = null;
 let authReady = false, loadFailed = false, buying = null, opening = 0;
+
+// Set when the shop is opened from Gift User on a profile
+const giftTo = new URLSearchParams(location.search).get('to') || '';
+
+async function showGiftTarget(){
+  $('forwho').hidden = true;
+  if (!giftTo || !user || giftTo === user.uid) return;
+  let name = 'this person';
+  try {
+    const p = (await getDoc(doc(db,'users',giftTo))).data() || {};
+    name = p.fullName || p.username || name;
+  } catch (err) { console.warn(err); }
+  $('forwho').textContent = `Gift for ${name}: buy a gift, then open Inventory and tap Send gift.`;
+  $('forwho').hidden = false;
+}
 
 const spinner = '<span class="spin" aria-hidden="true"></span>';
 const loading = text => `<span class="loading" role="status">${spinner}${text}</span>`;
@@ -404,12 +423,11 @@ function render(){
   if (balance !== null) $('coins').textContent = '₦' + balance.toLocaleString('en-NG', {minimumFractionDigits: 2, maximumFractionDigits: 2});
   else $('coins').innerHTML = waiting ? '<span class="spin" role="img" aria-label="Loading balance"></span>' : '₦…';
 
-  $('shop').innerHTML = ITEMS.filter(i => cat === 'All' || CATS[cat].includes(i[2])).map(item => {
-    const [id, , name, price] = item;
-    const active = buying === id;
-    const off = busy || balance === null || balance < price;
-    return card(item, MEANING[name], `<button data-id="${id}" aria-busy="${active}" ${off ? 'disabled' : ''}>${active ? spinner + 'Buying…' : `<span>Buy</span><span>₦${price.toLocaleString('en-US')}</span>`}</button>`);
-  }).join('');
+  $('shop').innerHTML = ITEMS.filter(i => cat === 'All' || CATS[cat].includes(i[2])).map(([id, icon, name, price]) =>
+    `<button type="button" class="gift ${tone(name)}" data-id="${id}" aria-pressed="${selected === id}">
+      ${owned?.[id] > 0 ? `<em>×${owned[id]}</em>` : ''}<span class="ico">${tint(icon, name)}</span><b>${name}</b><small>₦${price.toLocaleString('en-US')}</small></button>`
+  ).join('');
+  renderBar();
 
   const mine = ITEMS.filter(i => owned?.[i[0]] > 0);
   const pendingGifts = !authReady || (user && owned === null && !loadFailed);
@@ -418,6 +436,22 @@ function render(){
   $('mine').innerHTML = pendingGifts ? loading('Loading your gifts…')
     : mine.map(item => card(item, `You have ${owned[item[0]]}`, `<button data-id="${item[0]}">Send gift</button>`)).join('')
     || (!user ? 'Log in to see your gifts.' : owned === null ? 'Could not load your gifts. Refresh the page.' : 'No gifts yet. Buy one in the shop and it shows here.');
+}
+
+// Bar at the bottom for the gift that is tapped
+function renderBar(){
+  const item = ITEMS.find(i => i[0] === selected);
+  if (!item) { $('bar').innerHTML = '<p class="hint">Tap a gift to choose it</p>'; return; }
+  const [id, icon, name, price] = item;
+  const have = owned?.[id] || 0;
+  const short = balance !== null && balance < price;
+  const buyingThis = buying === id;
+  $('bar').innerHTML = `<span class="big">${tint(icon, name)}</span>
+    <div class="txt"><b>${name}</b><small>${short ? '<a href="../wallet.html">Top up wallet ›</a>' : MEANING[name]}</small></div>
+    <div class="acts">
+      <button type="button" data-act="buy" class="${have ? 'alt' : ''}" ${busy || balance === null || short ? 'disabled' : ''}>${buyingThis ? spinner + 'Buying…' : `Buy ₦${price.toLocaleString('en-US')}`}</button>
+      ${have ? `<button type="button" data-act="send" ${busy ? 'disabled' : ''}>Send</button>` : ''}
+    </div>`;
 }
 
 // Gifts friends sent to you
@@ -484,8 +518,17 @@ if (location.hash === '#inventory') document.querySelector('[data-view="inventor
 
 let pending;
 $('shop').onclick = e => {
-  const item = ITEMS.find(i => i[0] === e.target.closest('button')?.dataset.id);
-  if (!item || busy || balance === null || balance < item[3]) return;
+  const id = e.target.closest('button')?.dataset.id;
+  if (!id) return;
+  selected = id;
+  render();
+};
+$('bar').onclick = e => {
+  const act = e.target.closest('button')?.dataset.act;
+  const item = ITEMS.find(i => i[0] === selected);
+  if (!act || !item) return;
+  if (act === 'send') return openSend(item);
+  if (busy || balance === null || balance < item[3]) return;
   pending = item;
   const [, icon, name, price] = item;
   $('cicon').innerHTML = tint(icon, name);
@@ -528,13 +571,14 @@ async function loadFriends(){
   }));
 }
 
-$('mine').onclick = async e => {
-  const item = ITEMS.find(i => i[0] === e.target.closest('button')?.dataset.id);
+$('mine').onclick = e => openSend(ITEMS.find(i => i[0] === e.target.closest('button')?.dataset.id));
+
+async function openSend(item){
   if (!item || !user || busy || !owned?.[item[0]]) return;
   const order = sending = {item};
   $('sicon').innerHTML = tint(item[1], item[2]);
   $('sname').textContent = `Send ${item[2]}`;
-  $('smsg').textContent = `Your friend gets ₦${(item[3] * 88 / 100).toLocaleString('en-US', {minimumFractionDigits: 2})} when they open it.`;
+  $('smsg').textContent = `Your friend gets ₦${(item[3] * 57 / 100).toLocaleString('en-US', {minimumFractionDigits: 2})} when they open it.`;
   $('serror').textContent = '';
   $('note').value = MEANING[item[2]];
   $('to').replaceChildren(new Option('Loading friends…', ''));
@@ -546,6 +590,10 @@ $('mine').onclick = async e => {
     if (order !== sending) return;
     $('to').replaceChildren(new Option(friends.length ? 'Choose a friend' : 'No friends yet', ''), ...friends.map(f => { const o = new Option(f.name, f.uid); o.dataset.photo = f.photo || ''; return o; }));
     $('to').disabled = !friends.length;
+    if (giftTo) {
+      if (friends.some(f => f.uid === giftTo)) $('to').value = giftTo;
+      else $('serror').textContent = 'That person is not in your friends list.';
+    }
     setBusy(sendButton, false, 'Send');
     sendButton.disabled = !friends.length;
   } catch (err) {
@@ -555,7 +603,7 @@ $('mine').onclick = async e => {
     sendButton.disabled = true;
     $('serror').textContent = 'Could not load your friends. Close this and try again.';
   }
-};
+}
 $('scancel').onclick = () => $('send').close();
 // Keep the dialog open while a gift is on its way
 $('send').addEventListener('cancel', e => { if (busy) e.preventDefault(); });
@@ -606,6 +654,7 @@ auth.onAuthStateChanged(current => {
   $('inbox').replaceChildren();
   render();
   loadInbox();
+  showGiftTarget();
   if (!user) { toast('Please log in to VitalStar to use the shop.'); return; }
   const failed = err => { console.error(err); loadFailed = true; render(); toast('Could not load your wallet or gifts.'); };
   stops = [
@@ -739,5 +788,31 @@ body,html[data-theme="light"] body{background:var(--bg)}
   new MutationObserver(field).observe(to, {childList:true, attributes:true, attributeFilter:['disabled']});
 })();
 </script>
+<style>
+/* Gift panel: compact tiles and a bar for the chosen gift */
+body{padding-bottom:150px}
+#shop{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.gift{position:relative;display:flex;flex-direction:column;align-items:center;gap:3px;min-width:0;padding:10px 2px 8px;border:1.5px solid transparent;border-radius:14px;background:none;color:var(--ink);cursor:pointer;transition:transform .12s,background .15s}
+.gift:active{transform:scale(.95)}
+.gift .ico{display:grid;place-items:center;height:48px;font-size:36px;filter:drop-shadow(0 6px 6px #0006)}
+.gift b{max-width:100%;font:500 11.5px Inter,system-ui,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gift small{font-size:11px;font-weight:600;color:var(--gold)}
+.gift em{position:absolute;top:4px;right:4px;padding:1px 6px;border-radius:99px;background:#1479d8;color:#fff;font-size:10px;font-style:normal;font-weight:700}
+.gift[aria-pressed=true]{border-color:#ffc83a;background:linear-gradient(#ffc83a2e,#6a3cff26)}
+.gift[aria-pressed=true] .ico{animation:pop 1.1s ease-in-out infinite}
+@keyframes pop{50%{transform:scale(1.18) rotate(-5deg)}}
+#bar{position:fixed;left:50%;bottom:0;translate:-50% 0;z-index:2;display:flex;align-items:center;gap:10px;width:100%;max-width:640px;min-height:84px;padding:12px 14px calc(12px + env(safe-area-inset-bottom));border-radius:22px 22px 0 0;border-top:1px solid var(--line);background:var(--card);box-shadow:0 -10px 28px #0005}
+#bar .hint{width:100%;text-align:center;color:var(--soft);font-size:14px}
+#bar .big{font-size:38px}
+#bar .txt{flex:1;min-width:0}
+#bar .txt b{display:block;font-size:15px}
+#bar .txt small{display:block;color:var(--soft);font-size:11.5px;line-height:1.35}
+#bar a{color:var(--gold);font-weight:700}
+#bar .acts{display:flex;flex-direction:column;gap:6px}
+#bar button{min-width:104px;padding:10px 14px;border:0;border-radius:99px;background:linear-gradient(135deg,#6a3cff,#1479d8);color:#fff;font-weight:700;font-size:13px;cursor:pointer}
+#bar button.alt{background:none;border:1px solid var(--line);color:var(--ink)}
+#bar button:disabled{opacity:.5}
+#toast{bottom:130px}
+</style>
 </body>
 </html>
