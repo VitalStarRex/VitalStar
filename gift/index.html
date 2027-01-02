@@ -578,7 +578,6 @@ async function openSend(item){
   const order = sending = {item};
   $('sicon').innerHTML = tint(item[1], item[2]);
   $('sname').textContent = `Send ${item[2]}`;
-  $('smsg').textContent = `Your friend gets ₦${(item[3] * 57 / 100).toLocaleString('en-US', {minimumFractionDigits: 2})} when they open it.`;
   $('serror').textContent = '';
   $('note').value = MEANING[item[2]];
   $('to').replaceChildren(new Option('Loading friends…', ''));
