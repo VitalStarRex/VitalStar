@@ -7,7 +7,6 @@
 // ============================================================
 
 import { auth, db, rtdb } from "./firebase.js";
-import { activeDays } from "./activity.js";
 
 import {
     onAuthStateChanged
@@ -1318,6 +1317,16 @@ const STAR_RANKS = [
 document.head.insertAdjacentHTML("beforeend",
     `<style>.details p[data-rank="bronze"]{--c:#b45309;border-radius:999px}</style>`);
 
+// Points left after missed days. Same sum as in activity.js, so keep both matching.
+function activeDays(data) {
+    const days = Number(data?.days) || 0;
+    const last = data?.claimedAt?.toMillis?.();
+    if (!last) return days;
+    const dayNumber = ms => Math.floor(ms / 86400000);
+    const missed = Math.max(0, dayNumber(Date.now()) - dayNumber(last) - 1);
+    return Math.max(0, days - Math.floor(missed / 2));
+}
+
 async function starRank(uid) {
 
     let days = 0;
@@ -2323,7 +2332,7 @@ async function loadProfile() {
         // Rank and badge fill in when ready; nothing waits for them
         // Verified = email verification + admin approval
         if (viewingOwnProfile)
-            await saveEmailVerified(data);
+            saveEmailVerified(data);
 
         const verified = data.adminVerified === true &&
             isEmailVerified(data, viewingOwnProfile);
@@ -3172,4 +3181,181 @@ giftButton.addEventListener("click", async () => {
     const friends = await checkIfFriends(currentUser.uid, profileUid);
     giftButton.disabled = false;
 
-    // Checked first, so nobody pays for 
+    // Checked first, so nobody pays for a gift they can't send
+    if (!friends) {
+        alert("You can only send gifts to friends.");
+        return;
+    }
+
+    giftBalance = giftOwned = giftChosen = null;
+    $("giftTitle").textContent = `Gift ${profileAuthor.fullName || profileAuthor.username || "this user"}`;
+    $("giftStatus").textContent = "";
+    paintGifts();
+    $("giftBox").showModal();
+
+    const failed = error => {
+        console.error("Gift wallet error:", error);
+        $("giftStatus").textContent = "Could not load your wallet or gifts. Close and try again.";
+    };
+
+    stopGiftWatch();
+
+    giftStops = [
+        onSnapshot(doc(db, "users", currentUser.uid), snap => {
+            const me = snap.data() || {};
+            giftBalance = Number(me.walletBalanceKobo ?? Number(me.walletBalance || 0) * 100) / 100;
+            paintGifts();
+        }, failed),
+        onSnapshot(collection(db, "users", currentUser.uid, "gifts"), snap => {
+            giftOwned = Object.fromEntries(snap.docs.map(g => [g.id, Number(g.data().count) || 0]));
+            paintGifts();
+        }, failed)
+    ];
+});
+
+$("giftGrid").addEventListener("click", event => {
+
+    const picked = GIFT_ITEMS.find(item => item[0] === event.target.closest("button")?.dataset.gift);
+
+    if (!picked)
+        return;
+
+    giftChosen = picked;
+    $("giftNote").value = GIFT_MEANING[picked[2]] || "";
+    $("giftStatus").textContent = "";
+    paintGifts();
+});
+
+$("giftBack").addEventListener("click", () => {
+    giftChosen = null;
+    $("giftStatus").textContent = "";
+    paintGifts();
+});
+
+$("giftSend").addEventListener("click", async () => {
+
+    if (giftBusy || !giftChosen || !giftOwned)
+        return;
+
+    const [itemId, , name] = giftChosen;
+    const to = profileUid;
+    let bought = false;
+
+    giftBusy = true;
+    $("giftStatus").textContent = "";
+    paintGifts();
+
+    try {
+
+        if (!(giftOwned[itemId] > 0)) {
+            await giftOnce(`buy:${itemId}`, giftRequestId, { action: "buy", itemId });
+            bought = true;
+            giftOwned[itemId] = 1;
+        }
+
+        await giftOnce(`send:${itemId}:${to}`,
+            () => `${giftRequestId()}-${to.replace(/[^A-Za-z0-9]/g, "").slice(0, 28)}`,
+            { action: "send", itemId, to, note: $("giftNote").value.trim() || GIFT_MEANING[name] });
+
+        giftChosen = null;
+        $("giftStatus").textContent = `${name} sent.`;
+
+    } catch (error) {
+
+        console.error("Gift error:", error);
+        $("giftStatus").textContent = error.message +
+            (bought ? ` You bought the ${name}; it is in your inventory. Tap Send gift to try again.` : "");
+
+    } finally {
+
+        giftBusy = false;
+        paintGifts();
+    }
+});
+
+$("giftClose").addEventListener("click", () => $("giftBox").close());
+
+// Stay open while a gift is on its way
+$("giftBox").addEventListener("cancel", event => { if (giftBusy) event.preventDefault(); });
+$("giftBox").addEventListener("close", stopGiftWatch);
+
+onAuthStateChanged(auth, user => {
+    giftButton.hidden = !user || !profileUid || user.uid === profileUid;
+});
+
+
+// ============================================================
+// SHARE + REPORT PROFILE
+// ============================================================
+
+const profileLink = () =>
+    new URL(`profile.html?uid=${encodeURIComponent(profileUid)}`, window.location.href).href;
+
+$("shareProfileBtn")?.addEventListener("click", async () => {
+
+    if (!profileUid)
+        return;
+
+    const url = profileLink();
+
+    try {
+
+        if (navigator.share) {
+            await navigator.share({ title: "VitalStar profile", url });
+        } else {
+            await navigator.clipboard.writeText(url);
+            alert("Profile link copied.");
+        }
+
+    } catch (error) {
+
+        // Closing the share sheet is not an error
+        if (error.name !== "AbortError")
+            prompt("Copy this profile link:", url);
+    }
+});
+
+// Report shows only on someone else's profile
+onAuthStateChanged(auth, user => {
+
+    const button = $("reportProfileBtn");
+
+    if (button)
+        button.hidden = !user || user.uid === profileUid;
+});
+
+$("reportProfileBtn")?.addEventListener("click", async event => {
+
+    const user = auth.currentUser;
+    const reason = user && prompt("Why are you reporting this profile?")?.trim();
+
+    if (!reason)
+        return;
+
+    const button = event.currentTarget;
+    button.disabled = true;
+
+    try {
+
+        // Same fields the Admin Panel reads; the link gets its own button there
+        await addDoc(collection(db, "reports"), {
+            uid: user.uid,
+            email: user.email || "",
+            category: "Abuse or inappropriate content",
+            details: `${reason.slice(0, 3500)}\n\nProfile UID: ${profileUid}\n${profileLink()}`,
+            status: "open",
+            createdAt: serverTimestamp()
+        });
+
+        alert("Report sent. Thank you.");
+
+    } catch (error) {
+
+        console.error("Report profile error:", error);
+        alert("Unable to send report.");
+
+    } finally {
+
+        button.disabled = false;
+    }
+});
