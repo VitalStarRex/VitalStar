@@ -3078,6 +3078,39 @@ document.body.insertAdjacentHTML("beforeend", `
     <button type="button" class="go" id="giftClose">Close</button>
 </dialog>`);
 
+// Big pop-up shown after a gift goes through
+document.head.insertAdjacentHTML("beforeend", `<style>
+    #giftDone{margin:auto;width:min(320px,88vw);padding:28px 20px 20px;border:2px solid #ffc83a;border-radius:28px;background:var(--vs-card);color:var(--vs-text);text-align:center;box-shadow:0 0 60px rgba(255,200,58,.45)}
+    #giftDone::backdrop{background:rgba(0,0,0,.75)}
+    #giftDone[open]{animation:giftIn .45s cubic-bezier(.2,1.6,.4,1)}
+    #giftDone .big{font-size:96px;line-height:1.2;animation:giftBeat 1s ease-in-out 3}
+    #giftDone h3{margin:12px 0 6px;font-size:22px;color:var(--vs-green)}
+    #giftDone p{line-height:1.5;overflow-wrap:anywhere}
+    #giftDone button{width:100%;margin-top:18px;padding:13px;border:0;border-radius:99px;background:var(--vs-pri);color:#fff;font-size:15px;font-weight:800;cursor:pointer}
+    @keyframes giftIn{from{transform:scale(.5);opacity:0}}
+    @keyframes giftBeat{50%{transform:scale(1.18) rotate(-6deg)}}
+    @media(prefers-reduced-motion:reduce){#giftDone,#giftDone .big{animation:none}}
+</style>`);
+
+document.body.insertAdjacentHTML("beforeend", `
+<dialog id="giftDone" aria-labelledby="giftDoneTitle">
+    <div class="big" id="giftDoneIcon"></div>
+    <h3 id="giftDoneTitle">Sent successfully!</h3>
+    <p id="giftDoneText"></p>
+    <form method="dialog"><button>OK</button></form>
+</dialog>`);
+
+function showGiftSent(icon, name) {
+
+    $("giftDoneIcon").textContent = icon;
+    $("giftDoneText").textContent =
+        `Your ${name} is on its way to ${profileAuthor.fullName || profileAuthor.username || "this user"}.`;
+
+    $("giftBox").close();
+    $("giftDone").showModal();
+    navigator.vibrate?.(120);
+}
+
 let giftBalance = null, giftOwned = null, giftChosen = null, giftBusy = false;
 let giftStops = [];
 
@@ -3236,7 +3269,7 @@ $("giftSend").addEventListener("click", async () => {
     if (giftBusy || !giftChosen || !giftOwned)
         return;
 
-    const [itemId, , name] = giftChosen;
+    const [itemId, icon, name] = giftChosen;
     const to = profileUid;
     let bought = false;
 
@@ -3257,7 +3290,7 @@ $("giftSend").addEventListener("click", async () => {
             { action: "send", itemId, to, note: $("giftNote").value.trim() || GIFT_MEANING[name] });
 
         giftChosen = null;
-        $("giftStatus").textContent = `${name} sent.`;
+        showGiftSent(icon, name);
 
     } catch (error) {
 
