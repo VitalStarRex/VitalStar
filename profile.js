@@ -827,6 +827,8 @@ window.likePost = async function(postId){
         const currentUser = userSnap.data();
 
         await addDoc(collection(db, "notifications"), {
+            uid: postData.uid,
+            fromUid: user.uid,
             receiverId: postData.uid,
             senderId: user.uid,
             senderName: currentUser.fullName || currentUser.username || "VitalStar User",
@@ -1002,28 +1004,7 @@ let postsLoading = false;
 
 function getFooterCreatePostButton() {
 
-    const byId =
-        $("createPostBtn") ||
-        $("footerCreatePost") ||
-        $("createPost");
-
-    if (byId)
-        return byId;
-
-    const footer =
-        document.querySelector("footer") ||
-        document.querySelector(".bottom-nav") ||
-        document.querySelector(".bottom-navigation") ||
-        document.querySelector("nav");
-
-    if (!footer)
-        return null;
-
-    return (
-        footer.querySelector('button[data-action="create-post"]') ||
-        footer.querySelector('button[href*="create-post"]') ||
-        footer.querySelector("button")
-    );
+    return document.querySelector(".bottom-nav .create-btn");
 }
 
 function lockFooterPlus() {
@@ -1056,27 +1037,16 @@ function setupFooterPlus() {
 
     const plus = getFooterCreatePostButton();
 
-    if (!plus)
-        return;
-
-    if (plus.tagName.toLowerCase() === "button")
-        plus.type = "button";
-
-    plus.removeAttribute("href");
-
-    if (plus.dataset.vitalstarCreatePostBound === "true")
+    if (!plus || plus.dataset.vitalstarCreatePostBound === "true")
         return;
 
     plus.dataset.vitalstarCreatePostBound = "true";
 
+    // The link keeps its own address; it is only blocked while loading
     plus.addEventListener("click", event => {
 
-        event.preventDefault();
-
         if (plus.classList.contains("vitalstar-plus-locked"))
-            return;
-
-        window.location.href = "create-post.html";
+            event.preventDefault();
     });
 }
 
@@ -1507,12 +1477,25 @@ async function createFriendNotification(targetUid, type, extra = {}) {
 
         const id = `${type}_${currentUser.uid}_${targetUid}_${Date.now()}`;
 
+        const me = (await getDoc(doc(db, "users", currentUser.uid))).data() || {};
+        const name = me.fullName || me.username || "VitalStar User";
+        const text = type === "friend_accepted"
+            ? "accepted your friend request"
+            : "sent you a friend request";
+
         await setDoc(doc(db, "notifications", id), {
             uid: targetUid,
             fromUid: currentUser.uid,
+            receiverId: targetUid,
+            senderId: currentUser.uid,
+            senderName: name,
+            senderPhoto: me.profilePicture || "",
+            senderPhotoURL: me.profilePicture || "",
+            text,
+            message: `${name} ${text}`,
             type,
             read: false,
-            createdAt: Date.now(),
+            createdAt: serverTimestamp(),
             ...extra
         });
 
@@ -2090,6 +2073,9 @@ const lockedNote = what =>
 document.head.insertAdjacentHTML("beforeend",
     "<style>#tab-about.is-locked > .a-card{display:none}</style>");
 
+// Stops the previous online-status listener
+let stopPresence = null;
+
 // null until the profile has loaded
 let groupsHidden = null;
 
@@ -2179,6 +2165,9 @@ async function loadProfile() {
 
     showLoadingIndicator("Loading profile...");
 
+    stopPresence?.();
+    stopPresence = null;
+
     $("verifiedRow")?.remove();
 
     try {
@@ -2202,11 +2191,11 @@ async function loadProfile() {
 
         const viewingOwnProfile = currentUser.uid === profileUid;
 
-        // Verification status is private: only on your own profile
+        // Everyone sees the Status tab unless its owner turned it off
         const statusTab = document.querySelector('.tabs [data-tab="status"]');
 
         if (statusTab)
-            statusTab.hidden = !viewingOwnProfile;
+            statusTab.hidden = !viewingOwnProfile && data.showStatus === false;
 
         if (editButton)
             editButton.style.display = viewingOwnProfile ? "" : "none";
@@ -2323,10 +2312,12 @@ async function loadProfile() {
         }
 
         // Rank and badge fill in when ready; nothing waits for them
-        // Visitors rely on fullyVerified; your own profile can also check the steps
-        const verified = data.fullyVerified === true || (viewingOwnProfile &&
-            currentUser.emailVerified === true && data.emailVerified !== false &&
-            !!currentUser.phoneNumber && data.adminVerified === true);
+        // Verified = email verification + admin approval
+        if (viewingOwnProfile)
+            await saveEmailVerified(data);
+
+        const verified = data.adminVerified === true &&
+            isEmailVerified(data, viewingOwnProfile);
 
         showVipBadge(profileUid);
 
@@ -2392,7 +2383,9 @@ async function loadProfile() {
 
         if (lastSeen) {
 
-            onValue(ref(rtdb, `status/${profileUid}`), snapshot => {
+            stopPresence?.();
+
+            stopPresence = onValue(ref(rtdb, `status/${profileUid}`), snapshot => {
 
                 const status = snapshot.val();
 
@@ -2624,8 +2617,32 @@ onAuthStateChanged(auth, async user => {
 
 
 // ============================================================
-// STATUS TAB (verification progress, own profile only)
+// STATUS TAB (verification progress; the owner can hide it)
 // ============================================================
+
+// Only your own sign-in can be checked directly, so the result is saved
+// on your user record for visitors to see
+function isEmailVerified(data, own) {
+
+    if (own)
+        return currentUser.emailVerified === true && data.emailVerified !== false;
+
+    return data.emailVerified === true || data.fullyVerified === true;
+}
+
+async function saveEmailVerified(data) {
+
+    // An existing false is left alone
+    if (currentUser.emailVerified !== true || data.emailVerified !== undefined)
+        return;
+
+    try {
+        await updateDoc(doc(db, "users", currentUser.uid), { emailVerified: true });
+        data.emailVerified = true;
+    } catch (error) {
+        console.warn("Could not save email status:", error);
+    }
+}
 
 function statusRow(label, done, waiting) {
 
@@ -2651,8 +2668,10 @@ document.querySelector('.tabs [data-tab="status"]')?.addEventListener("click", a
     const tab = event.currentTarget;
     const box = $("tab-other");
 
-    if (!box || !currentUser || currentUser.uid !== profileUid)
+    if (!box || !currentUser || !profileUid)
         return;
+
+    const own = currentUser.uid === profileUid;
 
     const stillOpen = () => tab.getAttribute("aria-selected") === "true";
 
@@ -2661,26 +2680,37 @@ document.querySelector('.tabs [data-tab="status"]')?.addEventListener("click", a
     try {
 
         // reload() picks up an email verified a moment ago
-        await currentUser.reload().catch(() => {});
+        if (own)
+            await currentUser.reload().catch(() => {});
 
-        const snap = await getDoc(doc(db, "users", currentUser.uid));
+        const snap = await getDoc(doc(db, "users", profileUid));
 
         if (!stillOpen())
             return;
 
-        // Not verified if either the sign-in or the user record says so
-        const email = currentUser.emailVerified === true &&
-            snap.data()?.emailVerified !== false;
-        const phone = !!currentUser.phoneNumber;
-        const admin = snap.data()?.adminVerified === true;
+        const data = snap.data() || {};
 
-        const done = [email, phone, admin].filter(Boolean).length;
-        const percent = Math.round(done / 3 * 100);
+        if (!own && data.showStatus === false) {
+            box.textContent = "This status is hidden.";
+            return;
+        }
+
+        if (own)
+            await saveEmailVerified(data);
+
+        if (!stillOpen())
+            return;
+
+        const email = isEmailVerified(data, own);
+        const admin = data.adminVerified === true;
+
+        const done = [email, admin].filter(Boolean).length;
+        const percent = done * 50;
 
         box.innerHTML = `
             <div style="text-align:left;color:var(--vs-text)">
                 <div style="display:flex;justify-content:space-between;gap:10px;font-weight:800">
-                    <span>${done === 3 ? "Fully verified" : `${done} of 3 steps done`}</span>
+                    <span>${done === 2 ? "Fully verified" : `${done} of 2 steps done`}</span>
                     <span>${percent}%</span>
                 </div>
                 <div role="progressbar" aria-label="Verification progress"
@@ -2690,16 +2720,36 @@ document.querySelector('.tabs [data-tab="status"]')?.addEventListener("click", a
                         background:linear-gradient(90deg,#0866ff,#19c8ff)"></div>
                 </div>
                 ${statusRow("Email verification", email, "Not verified")}
-                ${statusRow("Phone number verification", phone, "Not verified")}
                 ${statusRow("Admin verification", admin, "Not yet approved")}
+                ${own ? `<label style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:14px;font-weight:700">
+                    <span>Show my status to everyone</span>
+                    <input id="showStatusToggle" type="checkbox" ${data.showStatus === false ? "" : "checked"}
+                        style="width:22px;height:22px;accent-color:var(--vs-pri)">
+                </label>` : ""}
             </div>`;
+
+        $("showStatusToggle")?.addEventListener("change", async change => {
+
+            const input = change.target;
+            input.disabled = true;
+
+            try {
+                await updateDoc(doc(db, "users", currentUser.uid), { showStatus: input.checked });
+            } catch (error) {
+                console.error("Status setting error:", error);
+                input.checked = !input.checked;
+                alert("Unable to save this setting.");
+            } finally {
+                input.disabled = false;
+            }
+        });
 
     } catch (error) {
 
         console.error("Status tab error:", error);
 
         if (stillOpen())
-            box.textContent = "Unable to load your status.";
+            box.textContent = "Unable to load status.";
     }
 });
 
